@@ -74,5 +74,9 @@ it('lets Atrium\'s own integration namespaces through', function (): void {
 it('requires only PHP, Laravel and Keystone', function (): void {
     $composer = json_decode((string) file_get_contents(__DIR__.'/../../../composer.json'), true, flags: JSON_THROW_ON_ERROR);
 
-    expect(array_keys($composer['require']))->toEqualCanonicalizing(['php', 'laravel/framework', 'refactor-circus/keystone']);
+    // CI's matrix step runs `composer require orchestra/testbench --no-update`
+    // without --dev, which moves the dev dependency into require.
+    $required = array_values(array_diff(array_keys($composer['require']), ['orchestra/testbench']));
+
+    expect($required)->toEqualCanonicalizing(['php', 'laravel/framework', 'refactor-circus/keystone']);
 });
