@@ -2,7 +2,7 @@
 
 ## [Unreleased](https://github.com/Refactor-Circus/Atrium/compare/v2.0.0...main)
 
-## [v2.0.0](https://github.com/Refactor-Circus/Atrium/compare/v0.1.0...v2.0.0) - Unreleased
+## [v2.0.0](https://github.com/Refactor-Circus/Atrium/compare/v0.1.0...v2.0.0) - 2026-11-28
 
 Atrium serves the dashboard as a JSON API and renders it with a front end it ships prebuilt: one Blade page, `atrium::app`, at `atrium.client_path` (`/atrium`) loads Atrium's Vue 3 app from the package's committed `dist/`, beside the front-end **modules** packages declare (D-079 to D-087). Hosts need no Node, no build and no publish step. The Blade dashboard is removed, not kept beside it: there is no compatibility shim and no Blade fallback, and the page is the only HTML Atrium renders. Suite packages that require Atrium `^1` (or the `^0.1` releases) keep working against those releases until they move to `^2`.
 
