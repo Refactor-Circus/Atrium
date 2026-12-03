@@ -7,3 +7,6 @@ parameters:
         # Analyses the published Testing\ResetsScreenExtensions trait through its user.
         - tests/TestCase.php
     tmpDir: build/phpstan
+    # The package's own config, where env() belongs (ATRIUM_MCP_ENABLED).
+    configDirectories:
+        - %currentWorkingDirectory%/config
