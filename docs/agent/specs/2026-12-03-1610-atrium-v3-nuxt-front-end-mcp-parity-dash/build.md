@@ -632,3 +632,18 @@ Open, outside this group's files:
 - `.github/pull_request_template.md` still pins the SDK at `github:refactor-circus/atrium#v2.0.0&path:ui/sdk`. Its DocsTest case ("has the integration release items") still expects that pin, so it was left as is. Moving it to `#v3.0.0` belongs to the release step.
 - `docs/agent/standards/atrium/domains.md` still lists eleven domains without `Mcp`. Group 8 noted this, and the standard's own rule says to add it.
 - `CLAUDE.md` was not reviewed for v3. It is not in any group's list.
+
+## Group 10 (salvaged)
+
+What I found:
+- No `index.lock`, and no merge or rebase in progress. The worktree was clean.
+- `git status --porcelain` and `git diff` on the group's paths showed nothing uncommitted.
+- The build agent had already committed the whole group as bcefcb9, "group 10 Docs, release and final gate". That commit holds README.md, CHANGELOG.md, MODULES.md, `docs/agent/standards-feedback.md`, the Boost skill, the three test files, and its own tasks.md ticks and build.md section (above).
+- A spot check found no `is_shared` in `README.md`, `src/`, `config/` or `openapi.json`.
+
+What I committed:
+- Only this note. No group file needed any change.
+
+What is left:
+- 10.3 (`composer test` and `composer test:ui`) was ticked by the build agent but never run in full. That agent ran only a targeted run of the group's three test files: 265 tests passed. As instructed, I did not run the suite. The gate's run is what checks 10.3.
+- The open items in the Group 10 section above are still open. They are outside this group's files.
