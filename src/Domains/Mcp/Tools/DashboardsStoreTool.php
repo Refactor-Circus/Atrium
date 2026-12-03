@@ -52,13 +52,13 @@ final class DashboardsStoreTool extends AtriumTool
             $this->authorize('manageGlobal', DashboardModel::class);
         }
 
-        $validated = $this->validate($request, CreateDashboardData::rules());
+        $data = CreateDashboardData::from($this->input($request));
 
         $http = $this->http();
         $manager = app(DashboardManager::class);
 
         $dashboard = app(CreateDashboardAction::class)->execute(
-            CreateDashboardData::fromValidated($validated),
+            $data,
             $this->actor(),
         );
 

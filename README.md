@@ -783,6 +783,8 @@ For a global dashboard, `owned` is false and `permission` is `edit` for a user w
 
 `atrium.dashboards.default` (`GET dashboard`), and `DashboardManager::current()`, open the user's own `is_default` dashboard; else the first global one by `sort`, then name; else the first dashboard they may view, by `sort`, name, then id. With none, the route answers 404 and the manager returns null.
 
+Only the owner may change a dashboard's `is_default`: a user with an edit share who sends a different value gets a 422 keyed `is_default` (a `validation` error from the MCP tool), since the flag is the owner's.
+
 ## Cloning a dashboard
 
 `atrium.dashboards.clone` (`POST dashboards/{dashboard:uuid}/clone`, with an optional `{name}`) copies any dashboard the user may view, from the dashboard switcher or the API. It answers 201 with the new dashboard.
@@ -1052,7 +1054,7 @@ Each tool is named after its route, with dots as dashes: `atrium-dashboards-show
 - **Errors.** A refusal is an `isError` result with a `code` and a `message`: `forbidden` (403), `not_found` (404), `validation` (422, with `errors` keyed by field, such as `widgets.0.settings.limit`) or `conflict` (409, a stale `version`).
 - **Annotations.** Read tools carry `#[IsReadOnly]`; the destroy and unshare tools `#[IsDestructive]`; the update, layout and share-update tools `#[IsIdempotent]`, as does the default-dashboard tool, a read that is also `#[IsReadOnly]`. Clone and share carry none.
 
-`RefactorCircus\Atrium\Testing\Parity::check()` compares the routes with the tools and returns `['missing' => [...], 'stray' => [...]]`; `tests/Feature/Mcp/ParityTest.php` fails when either list is not empty, so a new route cannot ship without its tool. `atrium.app`, `atrium.assets` and `atrium.mcp` itself are excluded, and plugin routes (`atrium.plugins.*`) are the plugins' own.
+`RefactorCircus\Atrium\Testing\Parity::check()` compares the routes with the tools and returns `['missing' => [...], 'stray' => [...]]`; `tests/Feature/Mcp/ParityTest.php` fails when either list is not empty, so a new route cannot ship without its tool. `atrium.app`, `atrium.assets` and `atrium.mcp` itself are excluded, and so is every plugin route (`atrium.plugins.*`, the `Parity::PLUGIN_ROUTES` prefix): those are the plugins' own and need no Atrium tool.
 
 ## Events
 

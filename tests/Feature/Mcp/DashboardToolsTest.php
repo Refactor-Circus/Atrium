@@ -262,6 +262,20 @@ describe('the tools refuse what the routes refuse', function (): void {
         McpCall::fails(DashboardsCloneTool::class, ['dashboard' => $this->dashboard->uuid, 'name' => str_repeat('x', 256)], 'validation', ['name']);
     });
 
+    it('answers validation keyed is_default to an edit share changing the owner\'s default flag, as the route answers 422', function (): void {
+        dashboardToolsShare($this->dashboard, $this->bob, SharePermission::Edit);
+
+        $this->actingAs($this->bob)
+            ->putJson(route('atrium.dashboards.update', $this->dashboard), ['is_default' => false, 'version' => 1])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['is_default']);
+
+        McpCall::fails(DashboardsUpdateTool::class, ['dashboard' => $this->dashboard->uuid, 'is_default' => false, 'version' => 1], 'validation', ['is_default']);
+
+        expect($this->dashboard->fresh()?->is_default)->toBeTrue()
+            ->and($this->dashboard->fresh()?->version)->toBe(1);
+    });
+
     it('answers validation keyed by placement for settings the widget refuses', function (): void {
         $input = ['version' => 1, 'widgets' => [['widget_key' => 'app.feed', 'settings' => ['limit' => 0]]]];
 

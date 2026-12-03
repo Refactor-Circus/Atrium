@@ -1261,58 +1261,6 @@
                 ],
                 "title": "DashboardResource"
             },
-            "DashboardShareModel": {
-                "type": "object",
-                "properties": {
-                    "id": {
-                        "type": "integer"
-                    },
-                    "uuid": {
-                        "type": "string"
-                    },
-                    "dashboard_id": {
-                        "type": "integer"
-                    },
-                    "audience_type": {
-                        "type": "string"
-                    },
-                    "audience_id": {
-                        "type": "string"
-                    },
-                    "permission": {
-                        "$ref": "#/components/schemas/SharePermission"
-                    },
-                    "label": {
-                        "type": "string"
-                    },
-                    "created_at": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "format": "date-time"
-                    },
-                    "updated_at": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "format": "date-time"
-                    }
-                },
-                "required": [
-                    "id",
-                    "uuid",
-                    "dashboard_id",
-                    "audience_type",
-                    "audience_id",
-                    "permission",
-                    "label",
-                    "created_at",
-                    "updated_at"
-                ],
-                "title": "DashboardShareModel"
-            },
             "DashboardShareResource": {
                 "properties": {
                     "uuid": {

@@ -665,3 +665,42 @@ Files: this note only.
 Tests: as instructed, I did not run `composer test` or `composer test:ui`. 10.3 stays ticked so the gate runs them.
 
 Deviations: none.
+
+## Rework round 1
+
+Branch `ring-master/2026-12-03-1610-atrium-v3-nuxt-front-end-mcp-parity-dash`.
+
+- **minor, authorization (is_default from an edit share).** `UpdateDashboardAction` now has a domain guard. When the actor is not the owner and sends an `is_default` that differs from the stored flag, it throws a 422 keyed `is_default`. Defaults are per owner (AC 21). Because the guard is in the action, the HTTP request and the MCP tool refuse alike: a 422 over HTTP, a `validation` error keyed `is_default` from MCP.
+  - Sending the flag the dashboard already has is not refused. That matches the `is_global` rule.
+  - These cases are not refused either: no actor (the host's own code), and a dashboard turned global (which clears the flag) or personal (which makes the actor the owner) in the same call.
+  - Tests: `tests/Feature/Dashboard/VisibilityTest.php` covers an edit sharee refused, the same value accepted, and the owner allowed. `tests/Feature/Mcp/DashboardToolsTest.php` covers HTTP and MCP refusing the edit sharee, with the flag and version unchanged.
+  - The README's default-dashboard section and the update tool's `is_default` description now say only the owner may change the flag.
+- **major, standards (atrium/domains).** `docs/agent/standards/atrium/domains.md` now:
+  - counts twelve domains;
+  - describes the `Mcp` domain: `AtriumServer`, `Tools/` on `AtriumTool`, `McpServiceProvider`, the opt-in `atrium.mcp` route and `Mcp::oauthRoutes()`, and Parity with its exclusions;
+  - gives the `['api', 'auth:api', Authorize::class]` middleware default (D-015);
+  - binds by `{dashboard:uuid}` (D-006), with `{share:uuid}` and the clone and share routes listed;
+  - replaces the stale v1 morph-alias line with the `atrium.dashboard_share` alias.
+- **minor, standards (actions/actions-events).** `CreateDashboardAction`, `UpdateDashboardAction`, `SaveDashboardLayoutAction` and `DeleteDashboardAction` now use `Tables::db()->transaction()` instead of `DB::transaction()`.
+- **minor, standards (data/data-objects).** The store, update, clone, shares-store and shares-update tools build their Data with `XData::from($this->input($request))`. The new `AtriumTool::input()` gives the arguments without `dashboard` and `share`.
+  - Contrary to the finding, `UpdateDashboardData::rules()` takes no context, so the update tool was converted too.
+  - Only the layout tool keeps `validate()` and then `fromValidated()`. Its rules take the dashboard, and its placements are rebuilt between validation and the Data.
+- **nit, duplication.** The share lookup now lives in one place: `DashboardManager::findShareOrFail($dashboard, $uuid)`. It checks the uuid, looks the share up among the dashboard's shares, sets the `dashboard` relation, and throws `ModelNotFoundException`. `ResolvesRouteShare::share()` and `AtriumTool::share()` both call it.
+  - Side effect: Scramble no longer infers a stray `DashboardShareModel` component, which had exposed `id` and `dashboard_id`. `openapi.json` was re-exported, `ui/sdk/src/client/schema.d.ts` was regenerated (`node ui/scripts/generate-client.mjs`), and `dist/` was rebuilt (`node ui/scripts/dist.mjs`).
+  - After the rebuild, only `dist/build.json`'s source hash changed: every built file is byte-identical, since the client file is types only.
+- **nit, spec drift (Parity plugin routes).** The README's MCP section now names the `atrium.plugins.*` exemption (`Parity::PLUGIN_ROUTES`) next to the `EXCLUDED` routes.
+- **nit, verification gap (`composer test:ui`).** Still not run: pnpm is not installed here. The Nuxt build itself ran (local Node 25.9.0; `.nvmrc` pins 26.13.1). The entry script is 11139 bytes gzipped, against a budget of 14646. Typecheck, Vitest, the browser spike and `dist:check` still need `composer test:ui` where pnpm is available.
+
+Files: README.md, dist/build.json, docs/agent/standards/atrium/domains.md, openapi.json, ui/sdk/src/client/schema.d.ts, and in `src/Domains/`:
+- `Dashboard/Actions/{Create,Update,Delete}DashboardAction.php` and `SaveDashboardLayoutAction.php`
+- `Dashboard/Http/Requests/Shares/Concerns/ResolvesRouteShare.php` and `Dashboard/Services/DashboardManager.php`
+- `Mcp/Tools/AtriumTool.php` and `Mcp/Tools/Dashboards{Store,Update,Clone,SharesStore,SharesUpdate}Tool.php`
+
+Tests: tests/Feature/Dashboard/VisibilityTest.php and tests/Feature/Mcp/DashboardToolsTest.php.
+
+Test results:
+- `composer test:unit`: 1955 passed, 1 skipped.
+- `composer analyse`: 0 errors.
+- `composer lint:check`: passed.
+
+Deviations: none.

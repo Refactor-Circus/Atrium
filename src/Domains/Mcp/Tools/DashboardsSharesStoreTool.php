@@ -57,11 +57,9 @@ final class DashboardsSharesStoreTool extends AtriumTool
 
         $this->authorize('create', DashboardShareModel::class, [$dashboard]);
 
-        $validated = $this->validate($request, ShareDashboardData::rules());
-
         $share = app(ShareDashboardAction::class)->execute(
             $dashboard,
-            ShareDashboardData::fromValidated($validated),
+            ShareDashboardData::from($this->input($request)),
         );
 
         return $this->structured(DashboardShareResource::make($share)->response($this->http()));

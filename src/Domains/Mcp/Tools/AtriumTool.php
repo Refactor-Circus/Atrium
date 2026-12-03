@@ -13,8 +13,8 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request as HttpRequest;
 use Illuminate\JsonSchema\Types\Type;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use JsonException;
 use Laravel\Mcp\Request;
@@ -181,18 +181,19 @@ abstract class AtriumTool extends Tool
     {
         $uuid = $this->validate($request, ['share' => ['required', 'string']])['share'];
 
-        $share = is_string($uuid) && Str::isUuid($uuid)
-            ? $dashboard->shares()->where('uuid', $uuid)->first()
-            : null;
+        return app(DashboardManager::class)->findShareOrFail($dashboard, $uuid);
+    }
 
-        if (! $share instanceof DashboardShareModel) {
-            throw (new ModelNotFoundException)->setModel(DashboardShareModel::class, [is_string($uuid) ? $uuid : '']);
-        }
-
-        // The policy asks about the share's dashboard: hand it the one found.
-        $share->setRelation('dashboard', $dashboard);
-
-        return $share;
+    /**
+     * The arguments an action's Data is built from: all of them but those
+     * that name the dashboard and share acted on, which the route takes from
+     * its path. Untrusted, so the Data validates them (`XData::from()`).
+     *
+     * @return array<string, mixed>
+     */
+    protected function input(Request $request): array
+    {
+        return Arr::except($request->all(), ['dashboard', 'share']);
     }
 
     /**

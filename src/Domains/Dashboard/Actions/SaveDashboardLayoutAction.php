@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace RefactorCircus\Atrium\Domains\Dashboard\Actions;
 
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use RefactorCircus\Atrium\Domains\Dashboard\Actions\Concerns\ClaimsDashboardVersion;
 use RefactorCircus\Atrium\Domains\Dashboard\Data\SaveDashboardLayoutData;
@@ -14,6 +13,7 @@ use RefactorCircus\Atrium\Domains\Dashboard\Events\DashboardLayoutSavingActionEv
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardModel;
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardWidgetModel;
 use RefactorCircus\Atrium\Domains\Widgets\Services\WidgetRegistry;
+use RefactorCircus\Atrium\Support\Tables;
 use RefactorCircus\Keystone\Actions\Action;
 
 class SaveDashboardLayoutAction extends Action
@@ -57,7 +57,7 @@ class SaveDashboardLayoutAction extends Action
 
     private function perform(DashboardModel $dashboard, SaveDashboardLayoutData $data): DashboardModel
     {
-        DB::transaction(function () use ($dashboard, $data): void {
+        Tables::db()->transaction(function () use ($dashboard, $data): void {
             $this->claimVersion($dashboard, $data->version);
 
             /** @var array<string, DashboardWidgetModel> $existing */

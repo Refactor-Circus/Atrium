@@ -7,10 +7,12 @@ namespace RefactorCircus\Atrium\Domains\Dashboard\Services;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use RefactorCircus\Atrium\Domains\Dashboard\Enums\DashboardPermission;
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardModel;
+use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardShareModel;
 use RefactorCircus\Atrium\Domains\Dashboard\Resources\DashboardResource;
 use RefactorCircus\Keystone\Auth\Authorizer;
 use RefactorCircus\Keystone\Http\Resources\ResourceCollection;
@@ -52,6 +54,26 @@ class DashboardManager
             ->visibleTo($this->owner($request))
             ->where('uuid', $uuid)
             ->first();
+    }
+
+    /**
+     * The share with the given uuid, among the shares of the dashboard given:
+     * a share of another dashboard is not found, as one that does not exist.
+     * The share carries that dashboard, which its policy asks about.
+     *
+     * @throws ModelNotFoundException<DashboardShareModel>
+     */
+    public function findShareOrFail(DashboardModel $dashboard, mixed $uuid): DashboardShareModel
+    {
+        $share = is_string($uuid) && Str::isUuid($uuid)
+            ? $dashboard->shares()->where('uuid', $uuid)->first()
+            : null;
+
+        if (! $share instanceof DashboardShareModel) {
+            throw (new ModelNotFoundException)->setModel(DashboardShareModel::class, [is_string($uuid) ? $uuid : '']);
+        }
+
+        return $share->setRelation('dashboard', $dashboard);
     }
 
     /**

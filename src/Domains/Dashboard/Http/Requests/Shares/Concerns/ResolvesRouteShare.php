@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace RefactorCircus\Atrium\Domains\Dashboard\Http\Requests\Shares\Concerns;
 
 use Illuminate\Database\Eloquent\ModelNotFoundException;
-use Illuminate\Support\Str;
 use RefactorCircus\Atrium\Domains\Dashboard\Http\Requests\Concerns\ResolvesRouteDashboard;
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardShareModel;
+use RefactorCircus\Atrium\Domains\Dashboard\Services\DashboardManager;
 
 /**
  * The `{share:uuid}` of a share route, found among the shares of the route's
@@ -29,24 +29,6 @@ trait ResolvesRouteShare
      */
     protected function share(): DashboardShareModel
     {
-        if ($this->routeShare !== null) {
-            return $this->routeShare;
-        }
-
-        $dashboard = $this->dashboard();
-        $uuid = $this->route('share');
-
-        $share = is_string($uuid) && Str::isUuid($uuid)
-            ? $dashboard->shares()->where('uuid', $uuid)->first()
-            : null;
-
-        if (! $share instanceof DashboardShareModel) {
-            throw (new ModelNotFoundException)->setModel(DashboardShareModel::class, [is_string($uuid) ? $uuid : '']);
-        }
-
-        // The policy asks about the share's dashboard: hand it the one bound.
-        $share->setRelation('dashboard', $dashboard);
-
-        return $this->routeShare = $share;
+        return $this->routeShare ??= app(DashboardManager::class)->findShareOrFail($this->dashboard(), $this->route('share'));
     }
 }

@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace RefactorCircus\Atrium\Domains\Dashboard\Actions;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use RefactorCircus\Atrium\Domains\Dashboard\Data\CreateDashboardData;
 use RefactorCircus\Atrium\Domains\Dashboard\Events\DashboardCreatedActionEvent;
 use RefactorCircus\Atrium\Domains\Dashboard\Events\DashboardCreatingActionEvent;
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardModel;
+use RefactorCircus\Atrium\Support\Tables;
 use RefactorCircus\Keystone\Actions\Action;
 
 class CreateDashboardAction extends Action
@@ -34,7 +34,7 @@ class CreateDashboardAction extends Action
 
     private function perform(CreateDashboardData $data, ?Model $owner): DashboardModel
     {
-        return DB::transaction(function () use ($data, $owner): DashboardModel {
+        return Tables::db()->transaction(function () use ($data, $owner): DashboardModel {
             return DashboardModel::query()->create([
                 'name' => $data->name,
                 'is_global' => $data->isGlobal,

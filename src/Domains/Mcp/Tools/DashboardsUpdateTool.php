@@ -37,7 +37,7 @@ final class DashboardsUpdateTool extends AtriumTool
         return [
             'dashboard' => $this->dashboardArgument($schema),
             'name' => $schema->string()->description('A new name.'),
-            'is_default' => $schema->boolean()->description('Whether it is the dashboard the user opens first.'),
+            'is_default' => $schema->boolean()->description('Whether it is the dashboard its owner opens first; only the owner may change it.'),
             'is_global' => $schema->boolean()->description('Shown to every user, with no owner; changing it needs the manage-global ability.'),
             'version' => $schema->integer()->description('The dashboard version the change was made from.')->required(),
         ];
@@ -62,14 +62,14 @@ final class DashboardsUpdateTool extends AtriumTool
             $this->authorize('manageGlobal', DashboardModel::class);
         }
 
-        $validated = $this->validate($request, UpdateDashboardData::rules());
+        $data = UpdateDashboardData::from($this->input($request));
 
         $http = $this->http();
         $manager = app(DashboardManager::class);
 
         $dashboard = app(UpdateDashboardAction::class)->execute(
             $dashboard,
-            UpdateDashboardData::fromValidated($validated),
+            $data,
             $this->actor(),
         );
 

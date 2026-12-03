@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace RefactorCircus\Atrium\Domains\Dashboard\Actions;
 
-use Illuminate\Support\Facades\DB;
 use RefactorCircus\Atrium\Domains\Dashboard\Events\DashboardDeletedActionEvent;
 use RefactorCircus\Atrium\Domains\Dashboard\Events\DashboardDeletingActionEvent;
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardModel;
+use RefactorCircus\Atrium\Support\Tables;
 use RefactorCircus\Keystone\Actions\Action;
 
 class DeleteDashboardAction extends Action
@@ -23,7 +23,7 @@ class DeleteDashboardAction extends Action
 
     private function perform(DashboardModel $dashboard): void
     {
-        DB::transaction(function () use ($dashboard): void {
+        Tables::db()->transaction(function () use ($dashboard): void {
             $dashboard->delete();
         });
     }

@@ -50,14 +50,14 @@ final class DashboardsCloneTool extends AtriumTool
 
         $this->authorize('clone', $dashboard);
 
-        $validated = $this->validate($request, CloneDashboardData::rules());
+        $data = CloneDashboardData::from($this->input($request));
 
         $http = $this->http();
         $manager = app(DashboardManager::class);
 
         $copy = app(CloneDashboardAction::class)->execute(
             $dashboard,
-            CloneDashboardData::fromValidated($validated),
+            $data,
             $this->actor(),
         );
 

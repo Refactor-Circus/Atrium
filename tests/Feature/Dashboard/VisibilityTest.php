@@ -107,6 +107,28 @@ it('lets a view share read but not change, and an edit share update and lay out 
     expect($this->dashboard->fresh()?->isOwnedBy($this->ann))->toBeTrue();
 });
 
+it('refuses an edit share changing the owner\'s default flag, keyed is_default', function (): void {
+    visibilityShare($this->dashboard, $this->carl, SharePermission::Edit);
+
+    $this->actingAs($this->carl)
+        ->putJson(route('atrium.dashboards.update', $this->dashboard), ['is_default' => true, 'version' => 1])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['is_default']);
+
+    // Sending the flag it already has changes nothing, so is no refusal.
+    $this->actingAs($this->carl)
+        ->putJson(route('atrium.dashboards.update', $this->dashboard), ['name' => 'Carl\'s rename', 'is_default' => false, 'version' => 1])
+        ->assertOk()
+        ->assertJsonPath('data.is_default', false);
+
+    $this->actingAs($this->ann)
+        ->putJson(route('atrium.dashboards.update', $this->dashboard), ['is_default' => true, 'version' => 2])
+        ->assertOk()
+        ->assertJsonPath('data.is_default', true);
+
+    expect($this->dashboard->fresh()?->is_default)->toBeTrue();
+});
+
 it('lets the strongest of a user\'s shares win', function (): void {
     visibilityShare($this->dashboard, $this->bob, SharePermission::View);
 
