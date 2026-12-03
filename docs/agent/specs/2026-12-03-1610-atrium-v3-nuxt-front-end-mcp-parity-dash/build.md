@@ -704,3 +704,18 @@ Test results:
 - `composer lint:check`: passed.
 
 Deviations: none.
+
+## Rework round 2
+
+Branch `ring-master/2026-12-03-1610-atrium-v3-nuxt-front-end-mcp-parity-dash`.
+
+- **blocker, gate (`ringside check`: generated files stale).** Ran `composer exec ringside sync` in the worktree. It synced 25 standards and wrote 2 files. `composer exec ringside check` now passes.
+  - The regenerated files are `docs/agent/standards.index.yml`, `docs/agent/standards.summary.md` and `.agents/`. They are git-ignored, by `.gitignore` and `.git/info/exclude`, so the sync leaves nothing to commit. This note is the only tracked change.
+
+Files: this note only.
+
+Test results:
+- `composer test:unit`: 1955 passed, 1 skipped.
+- `composer exec ringside check`: passed.
+
+Deviations: none.
