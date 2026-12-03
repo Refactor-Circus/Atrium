@@ -95,3 +95,9 @@
 - Rationale: User chose the recommendation; keeps the spec's "no new module-facing APIs" boundary.
 - Date: 2026-12-03
 - Raised by: build (group 9)
+
+## D-017: Record the hard laravel/mcp and laravel/passport requires as a standards departure?
+- Choice: Add a standards-feedback.md row for the hard `laravel/mcp` and `laravel/passport` requires, citing D-002 and D-008.
+- Rationale: User chose the recommendation; the workspace rule asks for a row whenever work breaks a standard.
+- Date: 2026-12-03
+- Raised by: review round 1 (standards)
