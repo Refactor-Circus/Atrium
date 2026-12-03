@@ -4,14 +4,18 @@ declare(strict_types=1);
 
 namespace RefactorCircus\Atrium\Tests;
 
+use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Passport\PassportServiceProvider;
 use Orchestra\Testbench\Concerns\WithLaravelMigrations;
 use Orchestra\Testbench\TestCase as Orchestra;
 use RefactorCircus\Atrium\AtriumServiceProvider;
 use RefactorCircus\Atrium\Testing\ResetsScreenExtensions;
+use RuntimeException;
 
 abstract class TestCase extends Orchestra
 {
@@ -19,11 +23,43 @@ abstract class TestCase extends Orchestra
     use ResetsScreenExtensions;
     use WithLaravelMigrations;
 
+    /**
+     * The RSA key pair Passport signs and checks access tokens with, made
+     * once per process (`passport:keys` writes one to storage/).
+     *
+     * @var array{private: string, public: string}|null
+     */
+    private static ?array $passportKeys = null;
+
+    /**
+     * Atrium, and Passport, which a host gets through package discovery
+     * once it is required (D-008).
+     */
     protected function getPackageProviders($app): array
     {
         return [
+            PassportServiceProvider::class,
             AtriumServiceProvider::class,
         ];
+    }
+
+    /**
+     * Sign the user in as a host's browser is: to the session the page is
+     * served in and, through the Passport cookie the page sets, to the API's
+     * `api` guard (`auth:api`, D-015). A named guard signs in to that guard
+     * alone (PlugAndPlayTest signs in to `web` and follows the cookie).
+     *
+     * @param  string|null  $guard
+     */
+    public function be(Authenticatable $user, $guard = null): static
+    {
+        parent::be($user, $guard);
+
+        if ($guard === null) {
+            $this->app?->make(AuthFactory::class)->guard('api')->setUser($user);
+        }
+
+        return $this;
     }
 
     /**
@@ -45,8 +81,9 @@ abstract class TestCase extends Orchestra
     }
 
     /**
-     * The session's CSRF check stays out of the way of API tests, as it does
-     * for any Laravel suite: Atrium's API sits in the `web` group by default.
+     * The session's CSRF check stays out of the way of the page's tests, as
+     * it does for any Laravel suite, and of a test that moves the API into
+     * the `web` group.
      */
     protected function setUp(): void
     {
@@ -65,6 +102,14 @@ abstract class TestCase extends Orchestra
             // tests of the default `/atrium` set it back.
             $config->set('atrium.client_path', '/');
 
+            // Passport's install (D-008): the API's `auth:api` guard on the
+            // `passport` driver, and the keys `passport:keys` would write.
+            $keys = self::passportKeys();
+
+            $config->set('auth.guards.api', ['driver' => 'passport', 'provider' => 'users']);
+            $config->set('passport.private_key', $keys['private']);
+            $config->set('passport.public_key', $keys['public']);
+
             $config->set('database.default', 'testing');
             $config->set('database.connections.testing', [
                 'driver' => 'sqlite',
@@ -74,5 +119,24 @@ abstract class TestCase extends Orchestra
                 'foreign_key_constraints' => true,
             ]);
         });
+    }
+
+    /**
+     * @return array{private: string, public: string}
+     */
+    private static function passportKeys(): array
+    {
+        if (self::$passportKeys !== null) {
+            return self::$passportKeys;
+        }
+
+        $key = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
+        $details = $key === false ? false : openssl_pkey_get_details($key);
+
+        if ($key === false || $details === false || ! openssl_pkey_export($key, $private) || ! is_string($private) || ! is_string($details['key'] ?? null)) {
+            throw new RuntimeException('Could not make an RSA key pair for Passport: '.openssl_error_string());
+        }
+
+        return self::$passportKeys = ['private' => $private, 'public' => $details['key']];
     }
 }

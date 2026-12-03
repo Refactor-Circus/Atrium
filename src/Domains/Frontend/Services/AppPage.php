@@ -13,9 +13,10 @@ use RefactorCircus\Atrium\Domains\Integrations\Services\IntegrationRegistry;
 use RefactorCircus\Atrium\Support\ClientPath;
 
 /**
- * What the Blade page (`atrium::app`, D-079) renders for a request: the
- * boot data the front end reads, the import map of the shared modules, and
- * the scripts and stylesheets, Atrium's and every module's the user gets.
+ * What the Blade page (`atrium::app`, D-079) renders for a request: Nuxt's
+ * runtime config, the boot data the front end reads, the import map of the
+ * shared modules, and the scripts and stylesheets, Atrium's and every
+ * module's the user gets.
  */
 final class AppPage
 {
@@ -30,6 +31,7 @@ final class AppPage
     /**
      * @return array{
      *     title: string,
+     *     nuxt: array{config: array{public: object, app: array{baseURL: string, buildAssetsDir: string, cdnURL: string}}},
      *     boot: array<string, mixed>,
      *     imports: array<string, string>,
      *     styles: list<string>,
@@ -46,6 +48,7 @@ final class AppPage
 
         return [
             'title' => $this->appName(),
+            'nuxt' => $this->nuxt($build->entryScript()),
             'boot' => $this->boot($request, $modules, $urls),
             'imports' => array_map($this->assets->atriumUrl(...), $build->imports()),
             'styles' => [
@@ -55,6 +58,31 @@ final class AppPage
             'scripts' => array_merge(...array_column($urls, 'scripts') ?: [[]]),
             'entry' => $this->assets->atriumUrl($build->entryScript()),
             'theme' => $this->defaultTheme(),
+        ];
+    }
+
+    /**
+     * Nuxt's runtime config (`window.__NUXT__`), written per request so one
+     * prebuilt `dist/` serves any client path and asset prefix: the client
+     * path as the router's `baseURL`, and the asset route as `cdnURL`, under
+     * which the build keeps its files in `buildAssetsDir`. Nuxt loads every
+     * chunk from `{cdnURL}{buildAssetsDir}{file}`, an `atrium.assets` URL.
+     *
+     * @return array{config: array{public: object, app: array{baseURL: string, buildAssetsDir: string, cdnURL: string}}}
+     */
+    private function nuxt(string $entry): array
+    {
+        $folder = dirname($entry);
+
+        return [
+            'config' => [
+                'public' => (object) [],
+                'app' => [
+                    'baseURL' => ClientPath::url('/'),
+                    'buildAssetsDir' => $folder === '.' ? '/' : '/'.trim($folder, '/').'/',
+                    'cdnURL' => $this->assets->atriumBaseUrl(),
+                ],
+            ],
         ];
     }
 

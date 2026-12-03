@@ -55,11 +55,12 @@ final class RoutesApiTest extends TestCase
 
     /**
      * The group's middleware: JSON rendering forced first, then the
-     * configured `atrium.routes.middleware` (default `['web', 'auth', Authorize]`).
+     * configured `atrium.routes.middleware` (default `['api', 'auth:api',
+     * Authorize]`, D-015).
      *
      * @var list<string>
      */
-    private const array GROUP = [ForceJsonResponse::class, 'web', 'auth', Authorize::class];
+    private const array GROUP = [ForceJsonResponse::class, 'api', 'auth:api', Authorize::class];
 
     /**
      * The front end's page and its assets (D-079, D-081): Atrium's routes,
@@ -137,7 +138,7 @@ final class RoutesApiTest extends TestCase
 
     public function test_every_atrium_route_carries_the_group_middleware_with_authorize_last(): void
     {
-        $this->assertSame(['web', 'auth', Authorize::class], config('atrium.routes.middleware'));
+        $this->assertSame(['api', 'auth:api', Authorize::class], config('atrium.routes.middleware'));
 
         foreach ($this->atriumRoutes() as $name => $route) {
             $middleware = $route->gatherMiddleware();

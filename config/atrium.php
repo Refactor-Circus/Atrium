@@ -25,22 +25,28 @@ return [
     | enabled:     Set to false to register no API route at all.
     | prefix:      The URI prefix of every route. Default: `atrium/api`.
     | middleware:  The middleware of every route. Default:
-    |              ['web', 'auth', Authorize::class]: the session the page
-    |              was served in, so the front end needs no configuration.
+    |              ['api', 'auth:api', Authorize::class]: the `api` group
+    |              (route model binding), Passport's guard, then the gate.
     |
-    | Atrium ships no authentication: `auth` is your app's own guard, and
-    | the session is the one Atrium's page was served in, so its front end
-    | needs no setup (it sends the session cookie and the XSRF token). Keep
-    | Authorize::class last: it checks the `viewAtrium` gate below against
-    | the user the guard signed in, so it must run after the guard. Errors
-    | are always JSON: a guest gets 401, never a redirect to a login page.
+    | The API signs users in through Laravel Passport (`auth:api`): run
+    | `php artisan passport:install`, give your `api` guard the
+    | `passport` driver and your user model Passport's HasApiTokens.
+    | Atrium's page runs Passport's CreateFreshApiToken, so its front end
+    | calls the API with the `laravel_token` cookie the page set and the
+    | page's CSRF token, with no setup of its own.
     |
-    | Another client of the API (a front end on another origin, a script)
-    | swaps the session for its guard: `auth:sanctum` for Sanctum, `auth:api`
-    | for Passport, e.g. ['api', 'auth:sanctum', Authorize::class]. Across
-    | origins it needs the host's own setup: CORS `paths` with the prefix,
-    | and for cookies `supports_credentials` and the Sanctum SPA flow (CSRF
-    | cookie first); for tokens, the `Authorization` header.
+    | Keep Authorize::class last: it checks the `viewAtrium` gate below
+    | against the user the guard signed in, so it must run after the guard.
+    | Errors are always JSON: a guest gets 401, never a redirect to a login
+    | page.
+    |
+    | Another client of the API (a script, an app on another origin) sends a
+    | Passport access token in the `Authorization` header. To use another
+    | guard, swap `auth:api` for it, e.g. `auth:sanctum` for Sanctum:
+    | ['api', 'auth:sanctum', Authorize::class]. Across origins it needs the
+    | host's own setup: CORS `paths` with the prefix, and for cookies
+    | `supports_credentials` and the Sanctum SPA flow (CSRF cookie first);
+    | for tokens, the `Authorization` header.
     |
     */
 
@@ -50,8 +56,8 @@ return [
         'prefix' => 'atrium/api',
 
         'middleware' => [
-            'web',
-            'auth',
+            'api',
+            'auth:api',
             Authorize::class,
         ],
     ],
@@ -74,6 +80,9 @@ return [
     |                     assets (a host that serves its own front end).
     | client.middleware:  The page's middleware: your session and guard, then
     |                     Authorize. A guest is sent to your login page.
+    |                     Passport's CreateFreshApiToken always runs after
+    |                     them, setting the cookie the front end calls the
+    |                     API with: keep your session (`web`) in the list.
     | assets.path:        Where the prebuilt files are served from, Atrium's
     |                     and each module's: `/vendor/atrium/{owner}/{version}/…`,
     |                     straight from the packages, cached for a year. No

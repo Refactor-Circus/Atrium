@@ -48,12 +48,22 @@ class PluginRoutesTest extends TestCase
             ->assertExactJson(['from' => 'plugin']);
     }
 
+    public function test_plugin_routes_answer_a_user_signed_in_to_the_passport_guard_alone(): void
+    {
+        $this->withEnvironment('local');
+
+        $this->actingAs($this->user(), 'api')
+            ->getJson(route('atrium.plugins.routed.index'))
+            ->assertOk()
+            ->assertExactJson(['from' => 'plugin']);
+    }
+
     public function test_plugin_routes_carry_the_group_middleware(): void
     {
         $route = Route::getRoutes()->getByName('atrium.plugins.routed.index');
 
         $this->assertNotNull($route);
-        $this->assertSame([ForceJsonResponse::class, 'web', 'auth', Authorize::class], $route->gatherMiddleware());
+        $this->assertSame([ForceJsonResponse::class, 'api', 'auth:api', Authorize::class], $route->gatherMiddleware());
     }
 
     public function test_plugin_routes_answer_a_guest_with_401(): void
