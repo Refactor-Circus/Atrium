@@ -299,3 +299,7 @@ Answers in `decisions.md` D-001 to D-013 override anything above that conflicts.
 - **Typed share labels (D-003).** Shares store a required `label`, and an update-share route and tool are added.
 - **Migration (D-005).** The migration also deletes ownerless dashboards.
 - **`is_global` (D-001).** It is writable on update, with the side effects on owner and shares described in D-001.
+
+## Addendum (2026-12-03, D-015)
+
+`atrium.routes.middleware` defaults to `['api', 'auth:api', Authorize::class]`, not `['auth:api']`. Every API route keeps the `viewAtrium` gate and implicit binding. Group 4 changes the default and updates the route tests that assert the v2 stack.

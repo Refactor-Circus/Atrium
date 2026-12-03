@@ -5,17 +5,17 @@ depends on: none
 files: ui/app/nuxt.config.ts, ui/app/package.json, ui/app/app/**, ui/app/src/shared/*.ts, ui/app/test/browser/**, ui/app/test/fixtures/modules/**, ui/app/vitest.browser.config.ts, ui/sdk/vite/shared.mjs, ui/pnpm-lock.yaml, ui/package.json
 criteria: 1
 
-- [ ] 1.1 Write the browser-mode test (Vitest browser or Playwright):
+- [x] 1.1 Write the browser-mode test (Vitest browser or Playwright):
   - a fixture module built against the v3 SDK, committed as a built artifact, registers a route, a widget and a screen extension;
   - it shares the app's `vue`, Pinia store and router instances;
   - a 1.x-built fixture is refused while the other modules still load.
-- [ ] 1.2 Scaffold `ui/app` as a Nuxt 4 SPA (`ssr: false`, `@nuxt/ui`, `@pinia/nuxt`).
+- [x] 1.2 Scaffold `ui/app` as a Nuxt 4 SPA (`ssr: false`, `@nuxt/ui`, `@pinia/nuxt`).
   - Add the eight shared specifiers as client rollup entries via `vite:extendConfig` with `preserveEntrySignatures: 'exports-only'`.
   - Bump `ATRIUM_SHARED_API` to 2.0.
   - Install the modules in a client plugin.
   - Read `app.baseURL`, `buildAssetsDir` and `cdnURL` from `window.__NUXT__` at runtime.
-- [ ] 1.3 If instance sharing cannot be made to pass, stop: report `needs-decision` and do not fall back to Vite or to Nuxt layers.
-- [ ] 1.4 Run the browser test, then `vendor/bin/pest`; all green.
+- [x] 1.3 If instance sharing cannot be made to pass, stop: report `needs-decision` and do not fall back to Vite or to Nuxt layers.
+- [x] 1.4 Run the browser test, then `vendor/bin/pest`; all green.
 
 ## Group 2: Config and dependencies
 depends on: none
@@ -28,8 +28,8 @@ criteria: 9
   - `atrium.abilities.manage_global_dashboards`;
   - `atrium.tables.dashboard_shares`;
   - `atrium.routes.middleware` default `['auth:api']`.
-- [ ] 2.2 Require `laravel/mcp` and `laravel/passport`. Add the config sections, each with its banner.
-- [ ] 2.3 Run `vendor/bin/pest`; all green.
+- [x] 2.2 Require `laravel/mcp` and `laravel/passport`. Add the config sections, each with its banner.
+- [x] 2.3 Run `vendor/bin/pest`; all green.
 
 ## Group 3: Nuxt app conversion and the Node gate
 depends on: 1
@@ -52,7 +52,7 @@ criteria: 2, 3, 6, 7, 8
 
 ## Group 4: Blade page, Frontend domain, Passport auth
 depends on: 2, 3
-files: resources/views/app.blade.php, src/Domains/Frontend/**, workbench/**, tests/Feature/Frontend/AppPageTest.php, tests/Feature/Frontend/PlugAndPlayTest.php, tests/TestCase.php
+files: resources/views/app.blade.php, src/Domains/Frontend/**, workbench/**, tests/Feature/Frontend/AppPageTest.php, tests/Feature/Frontend/PlugAndPlayTest.php, tests/TestCase.php, config/atrium.php, tests/Feature/ConfigTest.php, tests/Feature/Api/RoutesApiTest.php, tests/Feature/PluginRoutesTest.php
 criteria: 4, 5
 
 - [ ] 4.1 Write tests:
@@ -64,6 +64,7 @@ criteria: 4, 5
   - a deep link under `client_path` answers 200;
   - the ArchTest one-view rule still holds.
   - The Testbench fixture sets up Passport keys and a `HasApiTokens` user.
+- [ ] 4.1b Per D-015, set the `atrium.routes.middleware` default to `['api', 'auth:api', Authorize::class]`, add an `api` Passport guard in `tests/TestCase.php`, and update `ConfigTest`, `RoutesApiTest` and `PluginRoutesTest` to assert it.
 - [ ] 4.2 Add the Nuxt runtime config to the view data. Update the Blade page (mount `#__nuxt`, Nuxt entry last). Apply `CreateFreshApiToken`.
 - [ ] 4.3 Run `vendor/bin/pest`; all green.
 

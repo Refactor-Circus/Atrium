@@ -83,3 +83,9 @@
 - Rationale: User chose the recommendation.
 - Date: 2026-12-03
 - Raised by: spec review (recheck)
+
+## D-015: What should the `atrium.routes.middleware` default be under v3?
+- Choice: `['api', 'auth:api', Authorize::class]`. The `api` group supplies SubstituteBindings for `{dashboard:uuid}`, then Passport's guard, with Authorize (the `viewAtrium` gate) last. Group 4 makes the change, and its file list gains the tests that assert the old `['web', 'auth', Authorize::class]` stack: `tests/Feature/Api/RoutesApiTest.php`, `tests/Feature/PluginRoutesTest.php`, `tests/Feature/ConfigTest.php`, plus `config/atrium.php` and an `api` Passport guard in `tests/TestCase.php`. `AuthApiTest` (group 5) and `DocsTest` (group 10) follow it in their own groups.
+- Rationale: User chose the recommendation. The spec's literal `['auth:api']` would drop the viewAtrium gate and implicit binding from every API route; AC 11 needs MCP and HTTP to authorize alike.
+- Date: 2026-12-03
+- Raised by: build (group 2)
