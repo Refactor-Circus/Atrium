@@ -1,12 +1,15 @@
 {
     "data": {
-        "slug": "overview",
+        "uuid": "019ab000-0000-7000-8000-000000000001",
         "name": "Overview",
         "is_default": true,
+        "is_global": false,
+        "owned": true,
+        "permission": "owner",
         "version": 3,
         "widgets": [
             {
-                "uuid": "019ab000-0000-7000-8000-000000000001",
+                "uuid": "019ab000-0000-7000-8000-000000000002",
                 "key": "demo.revenue",
                 "component": "demo.revenue",
                 "title": "Revenue",
@@ -28,7 +31,7 @@
                 }
             },
             {
-                "uuid": "019ab000-0000-7000-8000-000000000002",
+                "uuid": "019ab000-0000-7000-8000-000000000003",
                 "key": "demo.orders",
                 "component": "demo.orders",
                 "title": "Orders",
@@ -50,7 +53,7 @@
                 }
             },
             {
-                "uuid": "019ab000-0000-7000-8000-000000000003",
+                "uuid": "019ab000-0000-7000-8000-000000000004",
                 "key": "demo.conversion",
                 "component": "demo.conversion",
                 "title": "Conversion rate",
@@ -72,7 +75,7 @@
                 }
             },
             {
-                "uuid": "019ab000-0000-7000-8000-000000000004",
+                "uuid": "019ab000-0000-7000-8000-000000000005",
                 "key": "demo.users",
                 "component": "demo.users",
                 "title": "Team members",
@@ -94,7 +97,7 @@
                 }
             },
             {
-                "uuid": "019ab000-0000-7000-8000-000000000005",
+                "uuid": "019ab000-0000-7000-8000-000000000006",
                 "key": "demo.recent-orders",
                 "component": "demo.recent-orders",
                 "title": "Recent orders",
@@ -153,7 +156,7 @@
                 }
             },
             {
-                "uuid": "019ab000-0000-7000-8000-000000000006",
+                "uuid": "019ab000-0000-7000-8000-000000000007",
                 "key": "demo.services",
                 "component": "demo.services",
                 "title": "Service status",
@@ -168,7 +171,7 @@
                 "settings": {}
             },
             {
-                "uuid": "019ab000-0000-7000-8000-000000000007",
+                "uuid": "019ab000-0000-7000-8000-000000000008",
                 "key": "demo.welcome",
                 "component": "demo.welcome",
                 "title": "Welcome note",
@@ -184,7 +187,7 @@
                 "data": {}
             },
             {
-                "uuid": "019ab000-0000-7000-8000-000000000008",
+                "uuid": "019ab000-0000-7000-8000-000000000009",
                 "key": "demo.goals",
                 "component": "demo.goals",
                 "title": "Quarterly goals",
@@ -222,7 +225,9 @@
     "meta": {
         "abilities": {
             "update": true,
-            "delete": true
+            "delete": true,
+            "share": true,
+            "clone": true
         }
     }
 }

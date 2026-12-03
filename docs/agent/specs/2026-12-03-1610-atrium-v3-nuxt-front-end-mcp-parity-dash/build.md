@@ -143,3 +143,15 @@ Tests:
 - Known red outside this group: `tests/Feature/OpenApiTest.php` (7 cases). `openapi.json` and `schema.d.ts` still carry `slug` and lack `is_global`/`owned`/`permission`. Group 9 regenerates them (AC 13).
 
 Deviations: none beyond the D-006 uuid binding, which group 10 records in `standards-feedback.md`.
+
+Retry run:
+- I checked the earlier commits against AC 14 to 22. Tasks 5.1 and 5.2 were complete.
+- `tests/Feature/Api/ContractFixturesTest.php` failed: `test_the_default_dashboard_matches_its_fixture`. The fixture still held the v2 payload (`slug`, no `is_global`/`owned`/`permission`, no `share`/`clone` abilities).
+- I regenerated only `ui/sdk/test/fixtures/dashboard.json` with `UPDATE_FIXTURES=1`. This file is outside the group's list, and no group lists it. The new payload is required by AC 20 and D-006.
+- Tests now passing, in targeted runs:
+  - `tests/Feature/Dashboard`: 59 tests.
+  - `PolicyTest`, `EventsTest`, `DashboardPersistenceTest`, `WidgetRegistryTest`, `tests/Feature/Api/*`, `PlacementUuidMigrationTest` and `ArchTest`: 231 tests, including all 14 `ContractFixturesTest` cases.
+- For group 9:
+  - `ui/sdk/test/fixtures.test-d.ts` type-checks this fixture against `AtriumDashboardResponse`. It fails until the SDK types gain `uuid`/`is_global`/`owned`/`permission` and drop `slug`.
+  - `ui/sdk/test/dashboard.test.ts` still addresses dashboards by `slug` (`/dashboards/overview`, `current.value?.slug`).
+  - Neither file is in any group's list. Group 9 has to update them alongside `schema.d.ts`, or `composer test:ui` stays red.
