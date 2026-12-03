@@ -498,3 +498,63 @@ What is left:
 ## Groups 8 and 9 merged by hand (after run wf_9a7f68bc-109)
 
 `--g8` (salvaged) and `--g9` (partial) merged into the job branch cleanly. `composer test:unit` then: 1846 of 1905 pass. All 58 failures are group 8's: every `tests/Feature/Mcp/*ToolsTest` call fails with `Tool [atrium-…] not found`, because `AtriumServer` registers its tools only behind `ToolSearch::class => self::TOOLS`, so `AtriumServer::tool()` cannot reach them by name; ArchTest also wants `AtriumTool` final (it is the abstract base, so the arch rule needs an exception or the base moves). Tasks 8.2 and 8.3 unticked so group 8 finishes this. Group 9 continues the AC 26 UI per D-016.
+
+## Group 8
+
+Branch `ring-master/2026-12-03-1610-atrium-v3-nuxt-front-end-mcp-parity-dash--g8`, commit aa6ec57, on the job branch after the hand merge (1981fe2). I checked the salvaged code (b04e67c) and kept it. The server, the 19 tools, `AtriumTool`, `McpServiceProvider` and `Parity` are unchanged. The merge failures came from the tests' harness, not from the tools.
+
+Files:
+- `tests/Feature/Mcp/McpCall.php`:
+  - It now calls a tool the way a client does: through `AtriumServer`'s tool search (`execute-tools`), with Keystone's `McpTools::call()`, rather than `AtriumServer::tool()`. Keystone's `Server` offers its tools behind `ToolSearch`, so `tools/call` by name cannot reach them. The server keeps that convention.
+  - `checkSchema: false` is passed, and McpCall keeps its own check: the no-resource routes (shell, search, settings, screens) declare no `outputSchema` (AC 11), which McpTools would fail.
+  - New `wire()`: the `execute-tools` JSON text as it goes out. McpTools decodes it to arrays, which turns an empty `{}` into `[]`.
+- `tests/Feature/Mcp/WidgetToolsTest.php`: the `"defaults":{}` case reads `McpCall::wire()`.
+- `tests/ArchTest.php`: Pest's `ignoring()` holds only for the expectation it follows, so the abstract `AtriumTool` failed `toBeFinal()`. The rule is now four rules:
+  - every tool extends `AtriumTool`, ignoring the base;
+  - every tool is final, ignoring the base;
+  - the base is abstract;
+  - every class in `Tools/` has the `Tool` suffix.
+- Outside the group's list: `tests/TestCase.php` registers `Laravel\Mcp\Server\McpServiceProvider`, as package discovery does for a host (it already did this for Passport). Without it, laravel/mcp's `resolving(Request::class)` callback never runs, so a tool's `Request` came in with no arguments. Every tool call then failed with `validation` ("The dashboard field is required").
+
+Tests:
+- One targeted run of `tests/Feature/Mcp` and `tests/ArchTest.php`, after the McpCall change and before the provider, arch and `wire()` fixes: 142 of 186 passed. Every failure I could read in the output was one of these three causes (the output was cut off after about 20 failures). A second targeted run after the fixes was refused by the runner. Per the instructions, the gate runs Pest.
+- Pint passes on the changed tests. PHPStan passes on `src/Domains/Mcp`, `src/Testing/Parity.php`, `DomainServiceProvider` and `tests/TestCase.php`.
+
+Deviations: none from the standards.
+
+Still open, outside this group's files:
+- `docs/agent/standards/atrium/domains.md` lists eleven domains. Its own rule says to add `Mcp`.
+- `SearchTool` repeats the search route's query rule (`MAX_LENGTH` 255), and `ResolvesSettingsScreens` repeats the Settings requests' screen resolution. See "Group 8 (salvaged)".
+
+Retry check (no code change; the branch stays at aa6ec57):
+- `composer analyse` (PHPStan, whole package) and `composer lint:check` (Pint) pass on the `--g8` branch.
+- I reviewed each of the 19 tools against its route's request: the gate, the uuid lookup among visible dashboards, the policy, the Data `rules()`, the action and the payload.
+- I traced laravel/mcp's `ToolSearch`/`ToolInvoker` path. Error answers keep `isError`, `code`, `message` and the field-keyed `errors` through `execute_tools`, which `McpCall::fails()` reads.
+- Pest was not run: the runner refused it, and the gate runs it. The `TestCase` provider change is required, not optional: `Laravel\Mcp\Server\McpServiceProvider::registerContainerCallbacks()` is what copies `mcp.request`'s arguments into a tool's `Request`.
+
+## Group 9 (salvaged)
+
+Branch `ring-master/2026-12-03-1610-atrium-v3-nuxt-front-end-mcp-parity-dash--g9`, commit f4b0b0d. This continues AC 26 per D-016, on top of the partial run (2ec6871) that did AC 13.
+
+What I found: the build agent stopped without returning. There was no index lock and no merge or rebase in progress. Its work was uncommitted, and looked complete for 9.1 and 9.2:
+- `AtriumShareDialog.vue` (internal, not exported): it lists the shares, and adds, edits (label and permission) and removes them. The label is required, and a 422 shows beside its field. It is built from `UModal`, `UFormField`, `UInput`, `USelect`, `UBadge`, `UButton` and `UAlert`. The data-testids are `share-dialog`, `share-add`, `share-edit` and `share-remove`.
+- `AtriumWidgetSettingsForm.vue` (internal): one field per setting the widget validates or has a default for, with a number, switch or text control. The server's errors show per field. The data-testid is `widget-settings-form`.
+- `AtriumDashboardPage.vue`: the switcher gains share (owner, not global, `abilities.share`) and clone (`abilities.clone`, `dashboard-clone`). Clone opens the copy.
+- `AtriumDashboardGrid.vue`: in edit mode, a settings button for each placement of a widget with settings. It loads the catalogue under the picker's key. It sends settings without the values equal to the defaults (D-004). It routes a 422's `widgets.{i}.settings.{key}` errors to placement `i`'s form.
+- `useAtriumDashboard.ts`: `shares`, `share`, `updateShare`, `unshare` and `clone` (clone refreshes the list).
+- `en.json`: `atrium.share.label_required`. The other strings came from the partial run.
+- Tests: `ui/sdk/test/sharing.test.ts` and `widget-settings.test.ts` are new, and `dashboard.test.ts` covers the composable's share and clone calls.
+
+What I changed before committing:
+- I moved the 422 helper `atriumFieldErrors` from `ui/sdk/src/utils/` (outside the list) to `ui/sdk/src/components/atriumFieldErrors.ts`. The Vite preset's `atriumSdkExports()` turns every value export in `utils/` into an auto-import from `@refactor-circus/atrium`, which does not export it. That had added a broken `atriumFieldErrors` entry to `ui/workbench/auto-imports.d.ts`. I removed that entry, so the file is back to its committed content.
+- `pnpm -C ui typecheck` passes for the SDK, the app and the workbench.
+- I rebuilt `dist/` with `pnpm -C ui build` (pnpm 10.18.0 through Corepack, Node 22). The entry is 11139 bytes gzipped, under the 14646-byte budget.
+- `openapi.json` and `schema.d.ts` were not regenerated again. Nothing that feeds them has changed since 2ec6871: group 8 touched only `src/Domains/Mcp`, `Parity` and the domain provider, and the workbench leaves MCP off.
+
+Committed: `dist/**`, the SDK components and composable, `en.json`, and the three SDK tests.
+
+What is left:
+- The same `pnpm -C ui build` rewrote two generated files outside the list: `ui/sdk/css/core-classes.css` and `ui/workbench/dist/atrium/build.json`. They are uncommitted in the `--g9` worktree because the runner refused to stage them. Commit them along with this group, or rerun `pnpm -C ui build` after the merge. Otherwise the dist diff and build-freshness checks see them as stale.
+- 9.3: `composer test:ui` and `vendor/bin/pest` (the gate). As instructed, I did not run Vitest or Pest. The new Vitest cases have not been run since I moved the helper, but the typecheck passes.
+
+Deviations: none from the standards.
