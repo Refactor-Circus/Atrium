@@ -264,13 +264,28 @@ arch('no domain uses another domain\'s requests')
     )))
     ->toBeEmpty();
 
-arch('every MCP tool is a final AtriumTool named for its route')
+// `ignoring()` holds for the one expectation it follows, so each check names
+// the abstract base it leaves out.
+arch('every MCP tool is an AtriumTool')
     ->expect('RefactorCircus\Atrium\Domains\Mcp\Tools')
     ->classes()
     ->toExtend(AtriumTool::class)
-    ->toBeFinal()
-    ->toHaveSuffix('Tool')
     ->ignoring(AtriumTool::class);
+
+arch('every MCP tool is final')
+    ->expect('RefactorCircus\Atrium\Domains\Mcp\Tools')
+    ->classes()
+    ->toBeFinal()
+    ->ignoring(AtriumTool::class);
+
+arch('the MCP tools base is abstract')
+    ->expect(AtriumTool::class)
+    ->toBeAbstract();
+
+arch('every MCP tool has the Tool suffix')
+    ->expect('RefactorCircus\Atrium\Domains\Mcp\Tools')
+    ->classes()
+    ->toHaveSuffix('Tool');
 
 arch('every MCP tool is on the server, once, and the server lists only tools')
     ->expect(function (): array {

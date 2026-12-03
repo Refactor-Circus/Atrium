@@ -35,7 +35,7 @@ it('sends the catalogue the route sends', function (): void {
 it('sends empty defaults as a JSON object, as the route does', function (): void {
     $this->actingAs($this->user);
 
-    $text = implode("\n", McpCall::tool(WidgetsIndexTool::class)['text']);
+    $text = McpCall::wire(WidgetsIndexTool::class);
 
     expect($text)->toContain('"defaults":{}')
         ->and($text)->not->toContain('"defaults":[]');

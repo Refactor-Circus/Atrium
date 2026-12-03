@@ -10,6 +10,7 @@ use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Mcp\Server\McpServiceProvider;
 use Laravel\Passport\PassportServiceProvider;
 use Orchestra\Testbench\Concerns\WithLaravelMigrations;
 use Orchestra\Testbench\TestCase as Orchestra;
@@ -32,13 +33,14 @@ abstract class TestCase extends Orchestra
     private static ?array $passportKeys = null;
 
     /**
-     * Atrium, and Passport, which a host gets through package discovery
-     * once it is required (D-008).
+     * Atrium, with Passport and laravel/mcp, which a host gets through
+     * package discovery once Atrium is required (D-002, D-008).
      */
     protected function getPackageProviders($app): array
     {
         return [
             PassportServiceProvider::class,
+            McpServiceProvider::class,
             AtriumServiceProvider::class,
         ];
     }
