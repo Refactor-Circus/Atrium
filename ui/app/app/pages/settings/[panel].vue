@@ -1,5 +1,9 @@
 <script setup lang="ts">
-/** One settings panel, with its screen's tabs and sections. */
+import { AtriumSettingsPanel, useAtriumSettingsPanel } from '@refactor-circus/atrium'
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+
+/** One settings panel (`settings-panel`), with its screen's tabs and sections. */
 const route = useRoute()
 const { t } = useI18n()
 

@@ -1,5 +1,8 @@
 <script setup lang="ts">
-/** Every settings panel the user may open, on the settings screen: a <UPageGrid> of <UPageCard> links. */
+import { AtriumScreen, useAtriumIcon, useAtriumSettings } from '@refactor-circus/atrium'
+import { useI18n } from 'vue-i18n'
+
+/** Every settings panel the user may open, on the settings screen (`settings`): a <UPageGrid> of <UPageCard> links. */
 const { t } = useI18n()
 const { data, status } = useAtriumSettings()
 const { resolve } = useAtriumIcon()

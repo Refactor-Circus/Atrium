@@ -1,4 +1,18 @@
 <script setup lang="ts">
+import {
+  AtriumIntegrationUnavailable,
+  AtriumNavigation,
+  AtriumResponseNotice,
+  AtriumState,
+  AtriumStatusBar,
+  AtriumTopbar,
+  AtriumVersionBanner,
+  useAtriumShellStore,
+  useAtriumTheme
+} from '@refactor-circus/atrium'
+import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+
 /**
  * The Atrium shell (D-077, D-091), Nuxt UI's dashboard: a <UDashboardGroup>
  * on the deck's canvas, a collapsible <UDashboardSidebar> holding the

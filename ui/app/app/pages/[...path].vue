@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
 /**
- * A navigation link to a page no package's Nuxt layer provides yet: each
- * package ships its own Vue pages for the links it adds.
+ * A navigation link to a page no module provides (`path`): each package
+ * ships its own pages for the links it adds.
  */
 const route = useRoute()
 const { t } = useI18n()

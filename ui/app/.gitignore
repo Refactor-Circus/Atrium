@@ -1,0 +1,4 @@
+# Nuxt's build folders: `pnpm -C ui build` copies the client build to dist/.
+.nuxt
+.output
+.data

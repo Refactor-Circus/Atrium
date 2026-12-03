@@ -3,7 +3,7 @@
  * (`atriumModule()`), as a suite package builds its own. Their builds are
  * committed: the test loads what a package would ship.
  *
- *   node test/fixtures/modules/build.mjs spike companion
+ *   node test/fixtures/modules/build.mjs spike companion boot broken dormant
  *
  * `legacy` stays as it was built by the v2 SDK (shared API 1.0) and is never
  * rebuilt: it is the module Atrium v3 must refuse.
@@ -17,7 +17,7 @@ import { build } from 'vite'
 const names = process.argv.slice(2)
 
 if (names.length === 0) {
-  throw new Error('Name the fixture modules to build: node test/fixtures/modules/build.mjs spike companion')
+  throw new Error('Name the fixture modules to build: node test/fixtures/modules/build.mjs spike companion boot broken dormant')
 }
 
 for (const name of names) {
