@@ -153,14 +153,14 @@ depends on: 4, 8, 9
 files: README.md, CHANGELOG.md, MODULES.md, docs/agent/standards-feedback.md, resources/boost/**, tests/Feature/DocsTest.php, tests/Feature/ChangelogUpgradeTest.php, tests/Feature/NoIsSharedTest.php
 criteria: 13, 15, 27, 28
 
-- [ ] 10.1 Write tests:
+- [x] 10.1 Write tests:
   - the README documents `atrium.mcp` and the MCP route path;
   - the CHANGELOG has a `3.0.0` heading and the five upgrade topics;
   - grep for `is_shared` in `src/`, `config/`, `ui/sdk/src`, `ui/app`, `README.md` and `openapi.json` finds nothing.
-- [ ] 10.2 Write:
+- [x] 10.2 Write:
   - the README sections: MCP, sharing, clone, widget settings, Passport, Nuxt;
   - the CHANGELOG 3.0.0 entry and upgrade guide;
   - the `MODULES.md` note on shared API 2.0;
   - the `standards-feedback.md` rows: `atrium/components` stale, and the uuid departure;
   - the Boost skill update.
-- [ ] 10.3 Run `composer test` and `composer test:ui`; all green.
+- [x] 10.3 Run `composer test` and `composer test:ui`; all green.

@@ -581,3 +581,54 @@ This retry:
 Tests: as instructed, I did not run `composer test:ui` or `vendor/bin/pest`; the gate runs them (task 9.3).
 
 Deviations: none from the standards.
+
+## Group 10
+
+Branch `ring-master/2026-12-03-1610-atrium-v3-nuxt-front-end-mcp-parity-dash`, the job branch. No earlier group 10 work was on it, so this run did the whole group. Only the group's own files changed.
+
+Tests (written first):
+- `tests/Feature/NoIsSharedTest.php` (new, AC 15): searches `src/`, `config/`, `ui/sdk/src`, `ui/app`, `README.md` and `openapi.json` for `is_shared` and expects no match.
+  - It skips `node_modules` and Nuxt's `.nuxt`/`.output` (installed or generated, not Atrium's sources).
+  - It checks that every searched path exists, so the search can't pass on an empty tree.
+  - A negative case proves the scanner reports `file:line` and skips `node_modules`.
+- `tests/Feature/ChangelogUpgradeTest.php` (AC 27): new v3.0.0 cases.
+  - A `## [v3.0.0]` heading above v2.0.0, with `### Upgrading from v2`.
+  - One `####` topic each: "The Nuxt build", "is_shared removed", "New config and the Gate ability", "The MCP server", "Passport and OAuth". Each must hold that topic's key facts (shared API `2.0` and the v3 SDK pin; the migration name, "every shared dashboard", "every ownerless", Back up / clone, uuid; the four config sections and `Gate::define(`; `ATRIUM_MCP_ENABLED`, opt-in, `mcp/atrium`, `Mcp::oauthRoutes()`; `passport:install`, both stacks, `HasApiTokens`, `CreateFreshApiToken`, D-008/D-015).
+  - The new routes and payload fields are named.
+- `tests/Feature/DocsTest.php`:
+  - AC 13: the README's "MCP server" section names `atrium.mcp` and the route path, read from `config('atrium.mcp.path')`. It also names the tool naming, the error codes and the annotations.
+  - New: "Sharing and global dashboards", "Cloning a dashboard", "Widget settings", the v3 routes by uuid in "The API", no `{dashboard:slug}` or `->slug` in the README or Boost skill, and `Mcp` in "Package layout".
+  - New: the Boost skill teaches v3 (Passport, MCP, audiences, the manage-global ability, clone, `->settings(`, the `#v3.0.0` pin, no `is_shared`). MODULES.md notes shared API `2.0`. `standards-feedback.md` has the two v3 rows.
+  - Changed, per D-015's note for this group: "documents host-chosen auth" becomes "documents the Passport auth of the page and its API". It asserts `['api', 'auth:api', Authorize::class]`, `passport:install`, the `passport` driver, `HasApiTokens`, `CreateFreshApiToken` and `laravel_token`. "documents installing" now needs `passport:install`. "documents the front end" now needs Nuxt 4, `ssr: false`, `window.__NUXT__`, `#__nuxt`, shared API `2.0` and the `#v3.0.0` SDK pin, and no `#v2.0.0` pin.
+
+Docs:
+- `README.md`:
+  - Intro and Installation: Passport's install is the only other host step.
+  - Authentication rewritten for Passport: the API on `auth:api`, the page on the session plus `CreateFreshApiToken`, and token clients.
+  - The front end: Nuxt 4, the page's output order with `window.__NUXT__` and `#__nuxt`, the boot order, shared API 2.0 and the v3 SDK pin.
+  - New sections: "Sharing and global dashboards" (permissions, shares, audiences with a resolver example, global dashboards, the default dashboard), "Cloning a dashboard", "Widget settings" and "MCP server".
+  - The API table now binds by uuid and lists the five new routes, and the payload line is the v3 one.
+  - Also updated: Events (share model events and four new action pairs), Authorization (new endpoints, policies, an example without `is_shared`), Package layout (`Mcp`, `Contracts`, `Testing`, the Nuxt `ui/app`, `dist.mjs`), Configuration (the new keys and the D-015 default) and Testing (browser tests, dist check).
+  - The README's audience-cleanup note is the one group 5 left for this group: an `eloquent.deleted` listener, each share deleted on its own, with a soft delete waiting for the force delete.
+- `CHANGELOG.md`: the v3.0.0 entry.
+  - An ordered upgrade list, starting with backing up.
+  - The five topics.
+  - Added and Changed lists. These include the default dashboard's 404, which replaces `{"data": null}`, and the note that a published `routes.middleware` keeps its v2 value, since `mergeConfigFrom` merges only top-level keys.
+  - `Unreleased` now compares from v3.0.0. The release date is left as "Unreleased" for the release step.
+- `MODULES.md`: §3 is now `ATRIUM_SHARED_API` = `2.0`, with a note that a 1.x module is refused and must be rebuilt (D-009). The §5 pin is `#v3.0.0`.
+- `docs/agent/standards-feedback.md`: two rows (AC 28): `atrium/components` is stale and not followed, and the `models/stored-identifiers` uuid departure (D-006).
+- `resources/boost/skills/atrium-development/SKILL.md`:
+  - Updated: the description, Passport install and stacks, the v3 SDK pin and shared API 2.0, widget `settings`/`defaults`, events by uuid, the config keys, the v3 upgrade guide, key behaviours, anti-patterns and `Mcp` in the domain list.
+  - New: an MCP step and a "Sharing, global dashboards and who may change them" step. The later steps are renumbered.
+
+Tests run:
+- Pint passes on the three test files.
+- One targeted run of `DocsTest`, `ChangelogUpgradeTest` and `NoIsSharedTest` passed: 265 tests, 860 assertions.
+- As instructed, I did not run the full suite, `composer test` or `composer test:ui`. 10.3 is ticked for the gate to run.
+
+Deviations: none from the standards. The two standards-feedback rows record the spec's own departures.
+
+Open, outside this group's files:
+- `.github/pull_request_template.md` still pins the SDK at `github:refactor-circus/atrium#v2.0.0&path:ui/sdk`. Its DocsTest case ("has the integration release items") still expects that pin, so it was left as is. Moving it to `#v3.0.0` belongs to the release step.
+- `docs/agent/standards/atrium/domains.md` still lists eleven domains without `Mcp`. Group 8 noted this, and the standard's own rule says to add it.
+- `CLAUDE.md` was not reviewed for v3. It is not in any group's list.
