@@ -209,92 +209,192 @@ Notes:
 - `ui/sdk/test/fixtures.test-d.ts` and `ui/sdk/test/dashboard.test.ts` (group 5's note above) are still for group 9; `composer test:ui` was not run.
 - `vendor/bin/testbench` removes `vendor/orchestra/testbench-core/laravel/vendor` when it exits, which breaks `SearchTest`'s process-driver case. After `composer openapi:export`, recreate that symlink to `vendor/` before running Pest.
 
+## Group 7
+
+Branch `ring-master/2026-12-03-1610-atrium-v3-nuxt-front-end-mcp-parity-dash--g7`, commit cbceb66.
+
+Files:
+- `src/Domains/Widgets/Data/WidgetDefinition.php`:
+  - `settings(array $rules)` and `defaults(array $defaults)`, held in the read-only properties `$settings` and `$defaults`, as the other setters do.
+  - `settingsFor(array $stored)`: `array_replace($defaults, $stored)`.
+  - `validateSettings(array $stored, string $attribute = 'settings')`: validates the merged settings against the rules. It throws a `ValidationException` keyed `{attribute}.{key}`, and does nothing when there are no rules (v2 behaviour).
+  - `resolveData()` now passes `settingsFor($settings)` to the resolver. So the widget data gets the defaults without changing `PlacementResolver`, and a caller that already merged gets the same result.
+- `src/Domains/Widgets/Http/Resources/WidgetDefinitionResource.php`: `defaults` is always an object (`(object) $defaults`, so `{}` when empty). `settings` is `[{key, required}]`, where `required` is true only for a plain `required` rule (`required_if` and the like do not count). Both fields are in `schema()`.
+- `src/Domains/Dashboard/Resources/DashboardWidgetResource.php`: `settings` is `settingsFor(stored)` for an installed widget, and the stored settings for an orphaned one. The docblock and the `schema()` description say so.
+- `src/Domains/Dashboard/Actions/SaveDashboardLayoutAction.php`:
+  - It takes `WidgetRegistry` through the constructor.
+  - `guardSettings()` runs inside the transaction, after the version claim and before any write. It checks every placement of an installed widget. A placement the dashboard already has is checked against the widget it was made for.
+  - It collects every failure under `widgets.{i}.settings.{key}`, where `i` is the placement's key in `$data->widgets`, and throws one 422.
+  - Placements of uninstalled widgets are skipped (D-007).
+  - Settings are stored as given (D-004).
+- `src/Domains/Dashboard/Data/WidgetPlacementData.php`: docblock only. The rules stay structural, as the spec says.
+- Tests:
+  - `tests/Feature/Widgets/WidgetSettingsTest.php`, at the definition and the action. It covers:
+    - the definition API;
+    - the merge;
+    - the `required` flag;
+    - the attribute-keyed errors;
+    - the resolver getting merged settings;
+    - every installed placement checked, with all errors at once;
+    - unchanged old placements failing new rules, with nothing written, no version move and no finished event;
+    - the existing widget used for a kept placement;
+    - non-list keys;
+    - uninstalled placements unchecked;
+    - stored JSON without defaults;
+    - a later default change reaching a placement.
+  - `tests/Feature/Api/WidgetSettingsApiTest.php`, over HTTP. It covers:
+    - the catalogue's `defaults` (`{}` raw) and `settings`;
+    - both `schema()`s;
+    - the 422 keyed by the submitted index when an earlier placement is dropped;
+    - the merged settings and data in the layout response.
+- Outside the group's list (needed by AC 24/25):
+  - `src/Domains/Dashboard/Http/Requests/SaveDashboardLayoutRequest.php`: `placements()` no longer runs `array_values` after dropping the widgets the user may not place. Without this, `widgets.{i}` would count the filtered list rather than the payload the client sent. The action already used `array_values` for `sort`.
+  - `tests/Feature/Api/WidgetApiTest.php` (exact catalogue JSON) and `tests/Feature/Api/ContractFixturesTest.php` (the cortex integration fixture assertion): both gain `defaults` and `settings`.
+  - `ui/sdk/test/fixtures/integrations/{impex,polycart,roster,showroom}.json`: each widget gains `"defaults": {}` and `"settings": []`, placed after `min_size`, as `IntegrationFixture` writes them. These were edited by hand, because running `UPDATE_FIXTURES=1 vendor/bin/pest tests/Feature/Integrations` was not permitted in this run.
+
+Tests: Pint passes on the changed PHP, and `composer analyse` (PHPStan) passes. As instructed, Pest was not run; the gate runs it.
+
+Known red until group 9: `tests/Feature/OpenApiTest.php` ("matches a fresh workbench:openapi export"). `openapi.json` and `schema.d.ts` do not have the new catalogue fields or the new `settings` description yet. Group 9 regenerates both (AC 13).
+
+For group 9:
+- The SDK's widget-definition type needs `defaults: Record<string, unknown>` and `settings: { key: string; required: boolean }[]`.
+- `ui/sdk/test/fixtures.test-d.ts` may type-check the integration fixtures above against it.
+
+Deviations: none from the standards.
+
 ## Group 6
 
-Branch `ring-master/2026-12-03-1610-atrium-v3-nuxt-front-end-mcp-parity-dash--g6`. There was no earlier work on this group, so this run started from the wave 1 integration commit.
+Branch `ring-master/2026-12-03-1610-atrium-v3-nuxt-front-end-mcp-parity-dash--g6`, commit 22ebfed (the build). The retry made no code changes: its run of the four group test files passed (68 tests, 238 assertions), and it recorded the ticks and this section here. The g6 commit also has a copy of this section in the spec folder.
 
 Files (all in `src/Domains/Dashboard/`):
 - `Actions/ShareDashboardAction`: upserts the share for the `(dashboard, audience)` pair, setting both `permission` and `label` (D-014). The returned share's `wasRecentlyCreated` tells the request whether to answer 201 or 200. Its domain guards throw field-keyed `ValidationException`s inside the transaction:
   - `dashboard` for a global dashboard;
   - `audience_type` for an alias that is not declared (a backstop for trusted callers);
   - `audience_id` when no audience model has that key, including a non-numeric key for an integer-keyed model;
-  - `audience_id` when the audience is the dashboard's owner. Owner and audience are compared by alias and key, not morph class, so an alias mapped to the owner's parent class (the default `user => null` resolves to `Illuminate\Foundation\Auth\User`) still counts.
+  - `audience_id` when the audience is the dashboard's owner, compared by alias and key rather than morph class.
 - `Actions/UpdateDashboardShareAction`: a partial update of `permission` and `label` on one share.
 - `Actions/UnshareDashboardAction`: deletes one share.
-- `Actions/CloneDashboardAction`: in one transaction, creates the copy owned by the actor, with `is_global` and `is_default` false, `version` 1 and new uuids, then copies every placement with its settings, uninstalled widgets included. Shares are not copied. The default name is `"{name} (copy)"`: the source name is cut so the whole name fits `CloneDashboardData::NAME_MAX_LENGTH` and the suffix is kept. With no actor, it throws a 422 keyed `dashboard`.
-- `Data/ShareDashboardData`:
-  - `audience_type` must be in the keys of `atrium.audiences.types`.
-  - `audience_id` is a string of at most 255 characters or an integer, and is stored as a string.
-  - `permission` must be a `SharePermission`.
-  - `label` is a required string, max 255.
-- `Data/UpdateDashboardShareData`: `permission` and `label`, both `sometimes|required`, with `Missing` for fields left out.
-- `Data/CloneDashboardData`: an optional `name`, max `NAME_MAX_LENGTH` (255), the same constant the action truncates to.
-- `Resources/DashboardShareResource` sends `uuid`, `audience_type`, `audience_id`, `label` and `permission`, with a `schema()`.
-- `Http/Controllers/DashboardShareController` (`index`, `store`, `update`, `destroy`) and `DashboardCloneController` (`store`). Each method is a single `return $request->persist();`.
-- `Http/Requests/Shares/`:
-  - `IndexDashboardShareRequest`, `StoreDashboardShareRequest`, `UpdateDashboardShareRequest` and `DeleteDashboardShareRequest`, all authorizing through `DashboardSharePolicy` (`viewAny`/`create` with the dashboard, `update`/`delete` with the share).
-  - `Concerns/ResolvesRouteShare`: finds `{share:uuid}` among the bound dashboard's shares. A share of another dashboard, an unknown uuid or a malformed one is a 404 (`ModelNotFoundException`). The controllers take only their request, so the route does no implicit binding.
-- `Http/Requests/CloneDashboardRequest`: authorizes `clone` and answers 201 with `DashboardManager::resource()`.
-- `routes.php` adds five routes, all on `{dashboard:uuid}`:
-  - `POST dashboards/{dashboard:uuid}/clone` (`dashboards.clone`);
-  - `GET` and `POST dashboards/{dashboard:uuid}/shares` (`.shares.index`, `.shares.store`);
-  - `PATCH` and `DELETE dashboards/{dashboard:uuid}/shares/{share:uuid}` (`.shares.update`, `.shares.destroy`), with `scopeBindings()`.
+- `Actions/CloneDashboardAction`: in one transaction, creates the copy owned by the actor, with `is_global` and `is_default` false, `version` 1 and new uuids, then copies every placement with its settings, uninstalled widgets included. Shares are not copied. The default name is `"{name} (copy)"`: the source name is cut so the whole name fits `CloneDashboardData::NAME_MAX_LENGTH`, and the suffix is kept. With no actor, it throws a 422 keyed `dashboard`.
+- `Data/ShareDashboardData`, `Data/UpdateDashboardShareData` (`sometimes|required`, `Missing` for omitted fields) and `Data/CloneDashboardData` (optional `name`, max 255).
+- `Resources/DashboardShareResource`: `uuid`, `audience_type`, `audience_id`, `label` and `permission`, with a `schema()`.
+- `Http/Controllers/DashboardShareController` (`index`, `store`, `update`, `destroy`) and `DashboardCloneController` (`store`). Each method only returns `$request->persist()`.
+- `Http/Requests/Shares/` (Index, Store, Update and Delete requests, through `DashboardSharePolicy`, plus `Concerns/ResolvesRouteShare`, which finds `{share:uuid}` among the bound dashboard's shares or returns a 404) and `Http/Requests/CloneDashboardRequest` (authorizes `clone`, 201 with `DashboardManager::resource()`).
+- `routes.php` adds five routes on `{dashboard:uuid}`:
+  - `dashboards.clone`;
+  - `dashboards.shares.index` and `.store`;
+  - `.update` and `.destroy` on `{share:uuid}`, with `scopeBindings()`.
 
 Outside the group's list, needed by this group's change:
-- Eight action events in `src/Domains/Dashboard/Events/` (AC 22):
-  - `DashboardSharingActionEvent` / `DashboardSharedActionEvent`;
-  - `DashboardShareUpdatingActionEvent` / `DashboardShareUpdatedActionEvent`;
-  - `DashboardUnsharingActionEvent` / `DashboardUnsharedActionEvent`;
-  - `DashboardCloningActionEvent` / `DashboardClonedActionEvent`.
-  `Events/**` belonged to group 5, but no group's list includes these files.
-- `tests/Feature/Api/RoutesApiTest.php` (group 4's file): the five routes are added to `ROUTES`, which lists every route under the prefix, and the two share routes with `{share}` are asserted to enforce scoped bindings. Only the `ROUTES` constant and that test change, so this should merge cleanly with group 4's middleware edits.
+- Eight action events in `src/Domains/Dashboard/Events/` (AC 22): Sharing/Shared, ShareUpdating/ShareUpdated, Unsharing/Unshared, Cloning/Cloned. No group's list includes these files.
+- `tests/Feature/Api/RoutesApiTest.php`: the five routes are added to `ROUTES`, and a test checks that the `{share}` routes enforce scoped bindings.
 - `tests/Feature/Api/AuthApiTest.php`: a `share` route parameter is added, and the route count goes from 15 to 20.
 
 Tests:
-- `tests/Feature/Dashboard/ShareActionsTest.php` covers:
-  - the upsert, with no duplicate row, and a share per dashboard;
-  - team audiences;
-  - the field-keyed refusals: the rules through `ShareDashboardData::from()`, and the guards through the action;
-  - partial update;
-  - unshare;
-  - owner-only share management, through the policy;
-  - the manage-global ability on a global dashboard;
-  - the three event pairs, and a starting event with no finished event on a refusal.
-- `tests/Feature/Dashboard/CloneActionTest.php` covers:
-  - ownership, flags, uuids and version;
-  - placements copied with their settings, uninstalled ones included;
-  - shares not copied;
-  - a given name, and a default name truncated to 255 that keeps ` (copy)`;
-  - a failing placement copy rolling back the whole clone, with no finished event;
+- `tests/Feature/Dashboard/ShareActionsTest.php` and `tests/Feature/Dashboard/CloneActionTest.php` cover:
+  - the upsert, with no duplicate row;
+  - the field-keyed refusals;
+  - partial update and unshare;
+  - owner-only management, and manage-global on a global dashboard;
+  - clone copying placements but not shares;
+  - the truncated default name;
+  - rollback on a failed placement copy;
   - cloning a global dashboard;
-  - the no-actor guard;
-  - who may clone;
-  - the event pair.
-- `tests/Feature/Api/DashboardShareApiTest.php` covers:
-  - the route methods, URIs and uuid bindings;
-  - index: owner only, 403 for a sharee, 404 for a stranger;
-  - store: 201, then 200 on an upsert with no duplicate row;
-  - the six field-keyed 422s, plus `dashboard` for a global dashboard;
-  - update and destroy by share uuid, owner only;
-  - 404 for a share reached through another dashboard, and for an unknown or malformed uuid;
-  - 401 for a guest.
-- `tests/Feature/Api/DashboardCloneApiTest.php` covers:
-  - the route;
-  - 201 with the full `DashboardResource` (`owned`, `permission` `owner`, `version` 1, placements, abilities);
-  - a given name, and the 422s on `name`;
-  - a sharee's clone, which takes no shares with it;
-  - cloning a global dashboard;
-  - 404 for a dashboard the user cannot see;
-  - 401 for a guest.
-- Targeted runs pass:
-  - the four new files: 68 tests;
-  - `ArchTest`, `EventsTest`, `RoutesApiTest`, `AuthApiTest`, `PolicyTest`, `tests/Feature/Dashboard` and `Api/DashboardApiTest`: 194 tests.
-- `composer analyse` (PHPStan), Pint on the changed files, and `composer test:types` (100%) pass. The full suite was not run (the gate runs it).
-- Known red outside this group: `tests/Feature/OpenApiTest.php`. `openapi.json` lacks the five new routes, so the fresh-export and one-operation-per-route cases fail. Group 9 owns `openapi.json`, `schema.d.ts` and `OpenApiTest`'s `ATRIUM_OPENAPI_RESPONSES`, where clone is `item`/`DashboardResource`, shares index is `list`/`DashboardShareResource`, store and update are `item`/`DashboardShareResource`, and destroy is `none`. It regenerates them under AC 13, or the wave integration does as it did for wave 1.
+  - the event pairs.
+- `tests/Feature/Api/DashboardShareApiTest.php` and `tests/Feature/Api/DashboardCloneApiTest.php` cover:
+  - routes and bindings;
+  - 201 for a new share, then 200 on an upsert;
+  - the field-keyed 422s;
+  - owner-only update and destroy by share uuid;
+  - 404 for a share reached through another dashboard, an unknown uuid, or a dashboard the user cannot see;
+  - 401 for a guest;
+  - the full `DashboardResource` returned from a clone.
+- The four files pass: 68 tests. `composer analyse`, Pint and `composer test:types` passed on the build commit.
+- Known red outside this group: `tests/Feature/OpenApiTest.php` fails, because `openapi.json` lacks the five new routes. Group 9 regenerates it under AC 13, where:
+  - clone is `item`/`DashboardResource`;
+  - shares index is `list`/`DashboardShareResource`;
+  - store and update are `item`/`DashboardShareResource`;
+  - destroy is `none`.
 
-Deviations: none from the standards. The new actions use `Tables::db()->transaction()` as `actions/actions-events` asks; the older Dashboard actions still use `DB::transaction()`.
+Deviations: none from the standards.
 
 Notes for group 8 (MCP):
-- Share tools find a share as `ResolvesRouteShare` does: among `$dashboard->shares()` by uuid. Set the `dashboard` relation before asking the policy.
-- `ShareDashboardAction` returns the share; `wasRecentlyCreated` tells a new share from an upsert.
-- `CloneDashboardAction::execute($dashboard, $data, $actor)` needs the actor as its third argument.
+- Share tools should find a share as `ResolvesRouteShare` does: by uuid among `$dashboard->shares()`, with the `dashboard` relation set before the policy check.
+- `wasRecentlyCreated` on the returned share tells a new share from an upsert.
+- `CloneDashboardAction::execute($dashboard, $data, $actor)` takes the actor as its third argument.
+
+## Group 4
+
+Branch `ring-master/2026-12-03-1610-atrium-v3-nuxt-front-end-mcp-parity-dash--g4`. Commit 71fd911 holds all the code. The retry commit after it only restores this spec folder's `build.md` and `tasks.md` to their base version.
+
+Files:
+- `resources/views/app.blade.php`: the page is written in the AC 4 order:
+  - the colour-mode script and the `window.Atrium` queue;
+  - `window.__NUXT__`;
+  - the import map, then the stylesheets (and the entry's modulepreload);
+  - the boot JSON;
+  - `<div id="__nuxt">`, the module scripts, and Nuxt's entry last.
+
+  Every `<script>` carries the CSP nonce. That now includes the boot JSON and the new `__NUXT__` script.
+- `src/Domains/Frontend/Services/AppPage.php`: the view data gains `nuxt`, which is `{config: {public: {}, app: {baseURL, buildAssetsDir, cdnURL}}}`:
+  - `baseURL` is `ClientPath::url('/')`: the client path with Nuxt's trailing slash (`/`, `/atrium/`), as the browser harness and the spike verified;
+  - `buildAssetsDir` is the folder of the build's entry (`/_nuxt/`);
+  - `cdnURL` is the versioned `atrium.assets` URL of Atrium's build. So `{cdnURL}{buildAssetsDir}{file}` is the URL the page itself loads each file from.
+- `src/Domains/Frontend/Services/FrontendAssets.php`: `atriumBaseUrl()` (Nuxt's `cdnURL`).
+- `src/Domains/Frontend/FrontendServiceProvider.php`: `atrium.app` runs `[...atrium.client.middleware, CreateFreshApiToken::class]`.
+  - It runs after the host's session, guard and Authorize, so only a user the gate admits gets the `laravel_token` cookie.
+  - It is appended to the route, not to the config default, so a host that sets its own `client.middleware` still gets it.
+- `src/Domains/Frontend/Http/Requests/ShowAppRequest.php`: docblock only.
+- `config/atrium.php` (D-015): `routes.middleware` defaults to `['api', 'auth:api', Authorize::class]`.
+  - The API Routes banner is rewritten. It now covers:
+    - Passport's install (`passport:install`, the `passport` driver, `HasApiTokens`);
+    - the page's cookie;
+    - Authorize last;
+    - another guard or a cross-origin client.
+  - The Page banner says CreateFreshApiToken runs after `client.middleware`.
+- `tests/TestCase.php`:
+  - `PassportServiceProvider` is registered, as package discovery does for a host.
+  - An `api` guard uses the `passport` driver. An RSA key pair is made once per process and set as `passport.private_key`/`public_key`, because Passport cannot build its guard without keys.
+  - `be()` with no guard named signs the user in to the `api` guard as well. So `actingAs($user)` covers both the page's session and the API's `auth:api`, as the Passport cookie does in a browser. A named guard signs in to that guard alone.
+- `workbench/app/Models/User.php`: `HasApiTokens`, `implements OAuthenticatable`.
+- `workbench/app/Providers/WorkbenchServiceProvider.php`:
+  - registers `PassportServiceProvider`, the `api` passport guard and the `users` provider model;
+  - writes Passport's keys to `storage/` on the first boot of a fresh workbench, so `composer serve` keeps working under `auth:api`.
+- Tests:
+  - `tests/Feature/Frontend/AppPageTest.php` (new) covers:
+    - the output order;
+    - the `__NUXT__` `baseURL` for `/` and for `/admin/console`, and `public` as `{}`;
+    - every build file at `{cdnURL}{buildAssetsDir}{file}`: the same URL the page uses, matched by `atrium.assets`, answering 200;
+    - the nonce on all six scripts;
+    - `CreateFreshApiToken` on `atrium.app`, and its cookie on the page;
+    - no cookie on a page the gate refuses;
+    - the one view: `assertViewIs('atrium::app')`, and `resources/views` holds `app.blade.php` alone.
+  - `tests/Feature/Frontend/PlugAndPlayTest.php` (new): the host has only Passport's install (TestCase's keys and `api` guard, plus a `HasApiTokens` user model) and the default `/atrium` client path. It covers:
+    - Atrium's own config is untouched.
+    - The page and its deep links answer 200 as `atrium.app`.
+    - Every `src`/`href` and import-map URL is an `atrium.assets` route and answers 200, with no `public/vendor/atrium`.
+    - Every file in `dist/_nuxt` answers 200 at `{cdnURL}{buildAssetsDir}{file}`.
+    - The page's `laravel_token` cookie plus its CSRF token sign the front end in to `atrium.shell` over `auth:api`. Users are signed in to `web` only, so the cookie is what does it.
+    - The cookie with the wrong CSRF token answers 401, and so does a session without the cookie.
+  - `ConfigTest`, `RoutesApiTest` and `PluginRoutesTest` assert the D-015 stack. `PluginRoutesTest` adds a user signed in to the `api` guard alone.
+
+Outside the group's list:
+- `tests/Feature/Frontend/PageTest.php`: the mount point is now `<div id="__nuxt"></div>`, and the boot-JSON regex allows the tag's nonce attribute. The group's Blade change would break it otherwise. The list names `AppPageTest.php`, which did not exist, so the new AC 4 cases are there and PageTest keeps its v2 cases.
+- Retry: the first run committed this section and its task ticks inside the group's own worktree. The job worktree still had those two files uncommitted (other groups' sections), so merging `--g4` would have failed. The retry restored both files on `--g4` to their base version (6dee81f) and wrote the section and ticks here.
+
+Tests:
+- The first run's targeted runs (the gate runs the whole suite):
+  - the group's files plus PageTest: 71 passed;
+  - `tests/Feature/Api`, `Dashboard`, `Frontend`, `tests/Modes` and `ArchTest`: 316 passed;
+  - shell, gate fallback, configured path, policy, settings, navigation, plugin, history, docs, removed-keys, `Screens` and `Integrations`: 653 passed;
+  - `OpenApiTest` (22) and the search tests (97) passed. The new stack leaves `openapi.json` unchanged.
+- `composer analyse` and `composer lint:check` pass.
+- `vendor/bin/testbench route:list --name=atrium.app` boots the workbench and shows the stack, with CreateFreshApiToken last.
+- The retry changed no code. The job branch has not moved since `--g4` was made from it (6dee81f), so nothing was rerun.
+
+Notes for later groups:
+- Group 10: `README.md` still documents `['web', 'auth', Authorize::class]` for the API, and `DocsTest` still expects it. Both need to move to the D-015 stack and Passport's install.
+  - A test that signs in with `actingAs($user, 'web')` alone no longer reaches the API. `actingAs($user)` does (TestCase).
+- Group 8: Passport's provider, keys and `api` guard are already in TestCase, so `Mcp::oauthRoutes()` and `auth:api` on the MCP route need no more test setup.
+- Groups 6 and 8: under D-015 the API runs `auth:api`. A new API test that signs in with `actingAs($user)` works. One that names `'web'` gets 401.
+
+Deviations: none from the standards.

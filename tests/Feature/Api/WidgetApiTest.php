@@ -59,6 +59,8 @@ it('lists the widgets the user may place', function (): void {
                     'lazy' => true,
                     'default_size' => ['width' => 6, 'height' => 3],
                     'min_size' => ['width' => 2, 'height' => 2],
+                    'defaults' => [],
+                    'settings' => [],
                 ],
                 [
                     'key' => 'app.quick',
@@ -69,6 +71,8 @@ it('lists the widgets the user may place', function (): void {
                     'lazy' => false,
                     'default_size' => ['width' => 4, 'height' => 2],
                     'min_size' => ['width' => 1, 'height' => 1],
+                    'defaults' => [],
+                    'settings' => [],
                 ],
             ],
         ]);

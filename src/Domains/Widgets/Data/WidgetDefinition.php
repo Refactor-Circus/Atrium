@@ -6,6 +6,8 @@ namespace RefactorCircus\Atrium\Domains\Widgets\Data;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use RefactorCircus\Atrium\Support\Iconify;
 
@@ -43,6 +45,23 @@ class WidgetDefinition
     public private(set) int $minHeight = 1;
 
     public private(set) bool $lazy = false;
+
+    /**
+     * Laravel validation rules for a placement's settings, keyed by setting.
+     * Empty accepts any settings.
+     *
+     * @var array<string, mixed>
+     */
+    public private(set) array $settings = [];
+
+    /**
+     * Default setting values, merged under a placement's stored settings on
+     * read only: they are never stored, so a later change reaches every
+     * existing placement.
+     *
+     * @var array<string, mixed>
+     */
+    public private(set) array $defaults = [];
 
     /** @var (Closure(array<string, mixed>): array<string, mixed>)|null */
     private ?Closure $resolver = null;
@@ -124,7 +143,33 @@ class WidgetDefinition
     }
 
     /**
-     * Resolve the data sent to the widget's component.
+     * Validate each placement's settings, merged over the defaults, with these
+     * Laravel rules, on every layout save.
+     *
+     * @param  array<string, mixed>  $rules  rules keyed by setting, as a string or a list
+     */
+    public function settings(array $rules): static
+    {
+        $this->settings = $rules;
+
+        return $this;
+    }
+
+    /**
+     * Values a placement's settings fall back to when they leave a key out.
+     *
+     * @param  array<string, mixed>  $defaults
+     */
+    public function defaults(array $defaults): static
+    {
+        $this->defaults = $defaults;
+
+        return $this;
+    }
+
+    /**
+     * Resolve the data sent to the widget's component. The resolver gets the
+     * placement's settings merged over the defaults.
      *
      * @param  Closure(array<string, mixed>): array<string, mixed>  $resolver
      */
@@ -146,12 +191,54 @@ class WidgetDefinition
     }
 
     /**
-     * @param  array<string, mixed>  $settings
+     * A placement's settings as the widget reads them: the stored settings
+     * merged over the defaults.
+     *
+     * @param  array<string, mixed>  $stored
+     * @return array<string, mixed>
+     */
+    public function settingsFor(array $stored): array
+    {
+        return array_replace($this->defaults, $stored);
+    }
+
+    /**
+     * Check a placement's stored settings, merged over the defaults, against
+     * the rules. Without rules any settings pass.
+     *
+     * @param  array<string, mixed>  $stored
+     * @param  string  $attribute  the input field the settings came from; errors are keyed `{attribute}.{key}`
+     *
+     * @throws ValidationException when a setting fails its rule
+     */
+    public function validateSettings(array $stored, string $attribute = 'settings'): void
+    {
+        if ($this->settings === []) {
+            return;
+        }
+
+        $validator = Validator::make($this->settingsFor($stored), $this->settings);
+
+        if (! $validator->fails()) {
+            return;
+        }
+
+        $errors = [];
+
+        foreach ($validator->errors()->messages() as $key => $messages) {
+            $errors[$attribute.'.'.$key] = $messages;
+        }
+
+        throw ValidationException::withMessages($errors);
+    }
+
+    /**
+     * @param  array<string, mixed>  $settings  the stored settings; the defaults are merged under them
      * @return array<string, mixed>
      */
     public function resolveData(array $settings = []): array
     {
-        return $this->resolver === null ? [] : ($this->resolver)($settings);
+        return $this->resolver === null ? [] : ($this->resolver)($this->settingsFor($settings));
     }
 
     public function isAuthorized(Request $request): bool

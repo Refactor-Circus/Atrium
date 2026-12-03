@@ -39,6 +39,11 @@ final class WidgetDefinitionResource extends JsonResource
             'lazy' => $schema->boolean()->required(),
             'default_size' => $size(),
             'min_size' => $size(),
+            'defaults' => $schema->object()->description('Default setting values by key, merged under a placement\'s settings; `{}` when there are none.')->required(),
+            'settings' => $schema->array()->items($schema->object([
+                'key' => $schema->string()->required(),
+                'required' => $schema->boolean()->description('Whether the setting\'s rule contains `required`.')->required(),
+            ]))->description('The settings the widget validates; empty when it accepts any.')->required(),
         ];
     }
 
@@ -56,6 +61,28 @@ final class WidgetDefinitionResource extends JsonResource
             'lazy' => $this->lazy,
             'default_size' => ['width' => $this->defaultWidth, 'height' => $this->defaultHeight],
             'min_size' => ['width' => $this->minWidth, 'height' => $this->minHeight],
+            'defaults' => (object) $this->defaults,
+            'settings' => self::settingKeys($this->settings),
         ];
+    }
+
+    /**
+     * Each setting the rules name, and whether its rule contains `required`.
+     * Conditional rules such as `required_if` do not count.
+     *
+     * @param  array<string, mixed>  $rules
+     * @return list<array{key: string, required: bool}>
+     */
+    private static function settingKeys(array $rules): array
+    {
+        $keys = [];
+
+        foreach ($rules as $key => $rule) {
+            $parts = is_string($rule) ? explode('|', $rule) : (is_array($rule) ? $rule : [$rule]);
+
+            $keys[] = ['key' => (string) $key, 'required' => in_array('required', $parts, true)];
+        }
+
+        return $keys;
     }
 }
