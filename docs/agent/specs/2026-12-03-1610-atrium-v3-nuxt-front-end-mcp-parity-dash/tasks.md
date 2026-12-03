@@ -55,7 +55,7 @@ depends on: 2, 3
 files: resources/views/app.blade.php, src/Domains/Frontend/**, workbench/**, tests/Feature/Frontend/AppPageTest.php, tests/Feature/Frontend/PlugAndPlayTest.php, tests/TestCase.php, config/atrium.php, tests/Feature/ConfigTest.php, tests/Feature/Api/RoutesApiTest.php, tests/Feature/PluginRoutesTest.php
 criteria: 4, 5
 
-- [x] 4.1 Write tests:
+- [ ] 4.1 Write tests:
   - the page's output order;
   - `window.__NUXT__` with `baseURL` equal to `client_path` and `buildAssetsDir`/`cdnURL` resolving to `atrium.assets`;
   - the CSP nonce on every script;
@@ -64,9 +64,9 @@ criteria: 4, 5
   - a deep link under `client_path` answers 200;
   - the ArchTest one-view rule still holds.
   - The Testbench fixture sets up Passport keys and a `HasApiTokens` user.
-- [x] 4.1b Per D-015, set the `atrium.routes.middleware` default to `['api', 'auth:api', Authorize::class]`, add an `api` Passport guard in `tests/TestCase.php`, and update `ConfigTest`, `RoutesApiTest` and `PluginRoutesTest` to assert it.
-- [x] 4.2 Add the Nuxt runtime config to the view data. Update the Blade page (mount `#__nuxt`, Nuxt entry last). Apply `CreateFreshApiToken`.
-- [x] 4.3 Run `vendor/bin/pest`; all green.
+- [ ] 4.1b Per D-015, set the `atrium.routes.middleware` default to `['api', 'auth:api', Authorize::class]`, add an `api` Passport guard in `tests/TestCase.php`, and update `ConfigTest`, `RoutesApiTest` and `PluginRoutesTest` to assert it.
+- [ ] 4.2 Add the Nuxt runtime config to the view data. Update the Blade page (mount `#__nuxt`, Nuxt entry last). Apply `CreateFreshApiToken`.
+- [ ] 4.3 Run `vendor/bin/pest`; all green.
 
 ## Group 5: Sharing data layer, global dashboards, uuid addressing
 depends on: 2
