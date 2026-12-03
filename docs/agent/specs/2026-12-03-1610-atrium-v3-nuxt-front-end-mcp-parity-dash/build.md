@@ -89,3 +89,5 @@ Notes for group 3: the build warns that `@unhead/vue` is imported directly in `u
 ## Groups 3 and 5 (salvaged by hand, run wf_10271990-d70)
 
 Both build agents ran out of turns (80) before finishing and returned no result, so the workflow skipped its own salvage. Their uncommitted work was committed as found, untested, on `--g3` (34 files: v2 pages, layouts and App.vue moved into Nuxt's `app/`, new fixture modules `boot`, `broken`, `dormant`, `tests/Fixtures/v2-entry`) and `--g5` (40 files: `ResolvesAudiences` contract, share enums, events, exceptions, `DashboardShareModel`, support and service classes, tests under `tests/Feature/Dashboard`). The next build of each group continues from that commit: check what is there, finish the open tasks, and make the tests pass.
+
+Run wf_3ad49530-a0a: both agents again stopped at the 80-turn cap (set by the agent definition, not the run args); work committed again on --g3 and --g5.
