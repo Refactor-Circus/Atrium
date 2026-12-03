@@ -110,6 +110,7 @@ class DashboardManager
         return DashboardResource::make($dashboard)
             ->permission($this->permission($dashboard, $request))
             ->placementData($this->placements->eager($dashboard, $request))
+            ->deniedPlacements($this->placements->denied($dashboard, $request))
             ->additional(['meta' => ['abilities' => $this->abilities($dashboard, $request)]]);
     }
 

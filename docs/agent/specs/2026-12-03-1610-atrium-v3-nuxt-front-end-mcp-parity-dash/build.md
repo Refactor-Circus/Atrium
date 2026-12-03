@@ -751,3 +751,38 @@ Tests:
 - As instructed, the full `composer test` was not run. 11.2 is ticked for the gate to run.
 
 Deviations: none.
+
+## Review round 1 fixes
+
+Branch `ring-master/2026-12-03-1610-atrium-v3-nuxt-front-end-mcp-parity-dash`.
+
+- **major, data loss (layout save by an editor who cannot use a widget).** `SaveDashboardLayoutAction::handle()` takes an optional third argument, `?Closure $mayUse` (`Closure(string): bool`, by widget key). With it, the dashboard's placements of installed widgets the actor may not use are left as they are, as orphaned ones are: never deleted, and never updated, even when the layout names their uuid (under any `widget_key`). Their settings are not checked either. Null, for code that vouches for the layout, keeps the old behaviour.
+  - `SaveDashboardLayoutRequest` and `DashboardsLayoutTool` pass `fn ($key) => isset($available[$key])` from `WidgetRegistry::available()`, the same set they already filter submitted placements by.
+  - A closure, not an array of keys: `tests/ArchTest.php` refuses an `array` parameter on any action's `handle()`. The closure is context, like the `?Model $actor` of the clone and update actions.
+  - Tests: `VisibilityTest` has an edit sharee who may not use `app.ann-only`. He sends Ann's placement back moved, then leaves it out and names its uuid under `app.orders` with new settings. The placement keeps its widget, grid and settings, and Ann can still remove it. `DashboardToolsTest` covers the same case through the MCP tool.
+- **minor, data exposure (settings of a placement the viewer may not use).** `PlacementResolver::denied()` lists, by uuid, the placements (lazy or not) whose installed widget the user may not use. `DashboardManager::resource()` hands that list in with `DashboardResource::deniedPlacements()`, and `DashboardWidgetResource::denied()` then sends `settings: {}`. The decision is made before the resource is built, as `DashboardResource`'s docblock requires, so no resource reads the request.
+  - The single-placement routes already answer 404 for such a widget.
+  - A clone still copies the stored settings into the copy, but the copy's response now hides them while the actor may not use the widget.
+  - The `settings` schema description is unchanged. A change there would need `openapi.json`, the SDK client and `dist/` regenerated, and pnpm is not installed here. The resource docblock documents the behaviour.
+  - Test: `VisibilityTest` checks that a viewer gets `{}` for an eager placement and a lazy one, gets the stored settings of a widget he may use, and never receives the secret. The owner still sees it.
+- **minor, configuration (MCP path and middleware with no default).** `McpServiceProvider` reads `atrium.mcp.path` with default `'mcp/atrium'` and `atrium.mcp.middleware` with default `['auth:api', Authorize::class]` when the key is absent. An explicit empty or non-string path still registers nothing.
+  - Test: `McpServerRouteTest::test_an_absent_path_or_middleware_falls_back_to_the_default` covers a published `atrium.mcp` with only `enabled => true`.
+- **minor, standards docs.** The Top level bullet in `docs/agent/standards/atrium/domains.md` now lists `Contracts\ResolvesAudiences` and `Testing\` (`Parity` and the existing `ResetsScreenExtensions`). `ringside sync` was rerun, so `ringside check` passes. The regenerated files are git-ignored.
+
+Files:
+- `docs/agent/standards/atrium/domains.md`
+- `src/Domains/Dashboard/Actions/SaveDashboardLayoutAction.php`, `Data/SaveDashboardLayoutData.php` (docblock only), `Http/Requests/SaveDashboardLayoutRequest.php`
+- `src/Domains/Dashboard/Resources/DashboardResource.php`, `Resources/DashboardWidgetResource.php`, `Services/DashboardManager.php`, `Services/PlacementResolver.php`
+- `src/Domains/Mcp/McpServiceProvider.php`, `src/Domains/Mcp/Tools/DashboardsLayoutTool.php`
+- `tests/Feature/Dashboard/VisibilityTest.php`, `tests/Feature/Mcp/DashboardToolsTest.php`, `tests/Feature/Mcp/McpServerRouteTest.php`
+
+Outside the findings' file lists: `DashboardResource.php`, `DashboardManager.php` and `SaveDashboardLayoutData.php`, to hand the denied placements to the resource and to keep the Data docblock accurate.
+
+Test results:
+- `composer test:unit`: 1959 passed, 1 skipped.
+- `composer analyse`: 0 errors.
+- `composer lint:check`: passed.
+- `composer test:types`: 100%.
+- `composer exec ringside check`: passed.
+
+Deviations: none.

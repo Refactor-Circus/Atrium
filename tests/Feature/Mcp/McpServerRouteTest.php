@@ -42,6 +42,12 @@ class McpServerRouteTest extends TestCase
         $app['config']->set('atrium.mcp.middleware', ['auth:api']);
     }
 
+    protected function enableMcpWithAnOlderConfig(Application $app): void
+    {
+        // A published config from before `path` and `middleware` existed.
+        $app['config']->set('atrium.mcp', ['enabled' => true]);
+    }
+
     protected function enableMcpLoosely(Application $app): void
     {
         // A truthy value that is not `true` (a published config without
@@ -97,6 +103,17 @@ class McpServerRouteTest extends TestCase
         $this->assertSame('agents/atrium', $route->uri());
         $this->assertContains('auth:api', $route->gatherMiddleware());
         $this->assertNotContains(Authorize::class, $route->gatherMiddleware());
+    }
+
+    #[DefineEnvironment('enableMcpWithAnOlderConfig')]
+    public function test_an_absent_path_or_middleware_falls_back_to_the_default(): void
+    {
+        $route = Route::getRoutes()->getByName('atrium.mcp');
+
+        $this->assertNotNull($route);
+        $this->assertSame('mcp/atrium', $route->uri());
+        $this->assertContains('auth:api', $route->gatherMiddleware());
+        $this->assertContains(Authorize::class, $route->gatherMiddleware());
     }
 
     #[DefineEnvironment('enableMcp')]

@@ -49,6 +49,29 @@ final class PlacementResolver
     }
 
     /**
+     * The placements, lazy or not, whose installed widget the user may not
+     * use, by uuid. They send empty settings as well as no data: the
+     * owner's settings are as private as the data. Reads the dashboard's
+     * loaded `widgets`.
+     *
+     * @return array<string, true>
+     */
+    public function denied(DashboardModel $dashboard, Request $request): array
+    {
+        $denied = [];
+
+        foreach ($dashboard->widgets as $placement) {
+            $definition = $placement->definition();
+
+            if ($definition !== null && ! $definition->isAuthorized($request)) {
+                $denied[$placement->uuid] = true;
+            }
+        }
+
+        return $denied;
+    }
+
+    /**
      * One placement's data, fetched on its own. The caller has checked the
      * placement has a definition the user may see.
      *

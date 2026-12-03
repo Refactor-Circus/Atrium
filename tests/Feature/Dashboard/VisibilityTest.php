@@ -205,3 +205,80 @@ it('resolves widgets as the viewer, not the owner, on a shared dashboard', funct
 
     expect(DashboardWidgetModel::query()->count())->toBe(3);
 });
+
+it('sends no settings for a placement the viewer may not use', function (): void {
+    $this->dashboard->widgets()->create(['widget_key' => 'app.orders', 'settings' => ['range' => 'week'], 'sort' => 0]);
+    $this->dashboard->widgets()->create(['widget_key' => 'app.ann-only', 'settings' => ['token' => 'ann-secret'], 'sort' => 1]);
+    $this->dashboard->widgets()->create(['widget_key' => 'app.ann-only-lazy', 'settings' => ['token' => 'ann-secret'], 'sort' => 2]);
+
+    visibilityShare($this->dashboard, $this->bob, SharePermission::View);
+
+    $this->actingAs($this->ann)
+        ->getJson(route('atrium.dashboards.show', $this->dashboard))
+        ->assertOk()
+        ->assertJsonPath('data.widgets.1.settings', ['token' => 'ann-secret']);
+
+    $sent = $this->actingAs($this->bob)
+        ->getJson(route('atrium.dashboards.show', $this->dashboard))
+        ->assertOk()
+        ->assertJsonPath('data.widgets.0.settings', ['range' => 'week'])
+        ->assertJsonPath('data.widgets.1.key', 'app.ann-only')
+        ->assertJsonPath('data.widgets.1.settings', [])
+        ->assertJsonPath('data.widgets.2.key', 'app.ann-only-lazy')
+        ->assertJsonPath('data.widgets.2.settings', [])
+        ->getContent();
+
+    expect($sent)->not->toContain('ann-secret');
+});
+
+it('keeps the owner\'s placement of a widget an edit share may not use when the share saves the layout', function (): void {
+    $orders = $this->dashboard->widgets()->create(['widget_key' => 'app.orders', 'sort' => 0]);
+    $private = $this->dashboard->widgets()->create([
+        'widget_key' => 'app.ann-only',
+        'grid_row' => 2,
+        'grid_width' => 6,
+        'settings' => ['token' => 'ann-secret'],
+        'sort' => 1,
+    ]);
+
+    visibilityShare($this->dashboard, $this->carl, SharePermission::Edit);
+
+    // Carl sends the placement he may not use back, moved, and leaves out
+    // nothing else: it is neither changed nor deleted.
+    $this->actingAs($this->carl)
+        ->putJson(route('atrium.dashboards.layout', $this->dashboard), [
+            'version' => 1,
+            'widgets' => [
+                ['uuid' => $orders->uuid, 'widget_key' => 'app.orders', 'grid_width' => 8],
+                ['uuid' => $private->uuid, 'widget_key' => 'app.ann-only', 'grid_row' => 9, 'settings' => []],
+            ],
+        ])
+        ->assertOk();
+
+    // He leaves it out, and names it under a widget he may use.
+    $this->actingAs($this->carl)
+        ->putJson(route('atrium.dashboards.layout', $this->dashboard), [
+            'version' => 2,
+            'widgets' => [
+                ['uuid' => $private->uuid, 'widget_key' => 'app.orders', 'grid_row' => 7, 'settings' => ['token' => 'carl']],
+            ],
+        ])
+        ->assertOk();
+
+    $kept = $private->fresh();
+
+    expect($kept)->not->toBeNull()
+        ->and($kept?->widget_key)->toBe('app.ann-only')
+        ->and($kept?->grid_row)->toBe(2)
+        ->and($kept?->grid_width)->toBe(6)
+        ->and($kept?->settings)->toBe(['token' => 'ann-secret'])
+        ->and($orders->fresh())->toBeNull()
+        ->and($this->dashboard->widgets()->pluck('widget_key')->all())->toBe(['app.ann-only']);
+
+    // The owner, who may use it, still removes it.
+    $this->actingAs($this->ann)
+        ->putJson(route('atrium.dashboards.layout', $this->dashboard), ['version' => 3, 'widgets' => []])
+        ->assertOk();
+
+    expect($private->fresh())->toBeNull();
+});

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use RefactorCircus\Atrium\Domains\Dashboard\Enums\SharePermission;
@@ -157,6 +158,27 @@ describe('the write tools act as their routes do', function (): void {
         ]);
 
         expect($this->dashboard->widgets()->pluck('widget_key')->all())->toBe(['app.orders']);
+    });
+
+    it('keeps the owner\'s placement of a widget an edit share may not use, as the route does', function (): void {
+        app(WidgetRegistry::class)->add(WidgetDefinition::make('app.ann-only')
+            ->authorize(fn (Request $request): bool => $request->user()?->email === 'ann@example.com'));
+
+        $private = $this->dashboard->widgets()->create(['widget_key' => 'app.ann-only', 'grid_row' => 2, 'settings' => ['token' => 'ann-secret']]);
+
+        dashboardToolsShare($this->dashboard, $this->bob, SharePermission::Edit);
+
+        $this->actingAs($this->bob);
+
+        McpCall::ok(DashboardsLayoutTool::class, [
+            'dashboard' => $this->dashboard->uuid,
+            'version' => 1,
+            'widgets' => [['uuid' => $private->uuid, 'widget_key' => 'app.orders', 'grid_row' => 7, 'settings' => []]],
+        ]);
+
+        expect($private->fresh()?->grid_row)->toBe(2)
+            ->and($private->fresh()?->settings)->toBe(['token' => 'ann-secret'])
+            ->and($this->orders->fresh())->toBeNull();
     });
 
     it('clones a dashboard the user can see into one of their own', function (): void {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace RefactorCircus\Atrium\Domains\Dashboard\Actions;
 
+use Closure;
 use Illuminate\Validation\ValidationException;
 use RefactorCircus\Atrium\Domains\Dashboard\Actions\Concerns\ClaimsDashboardVersion;
 use RefactorCircus\Atrium\Domains\Dashboard\Data\SaveDashboardLayoutData;
@@ -34,18 +35,27 @@ class SaveDashboardLayoutAction extends Action
      * made from. All of it runs in one transaction: a failure part way leaves
      * the old placements as they were.
      *
+     * `$mayUse` tells whether the actor may use a widget, by key; null, for
+     * code that vouches for the layout, means every one. A placement the
+     * dashboard has of an installed widget the actor may not use is left as
+     * it is, like an orphaned one: never deleted, and never updated, even
+     * when the layout names its uuid. So an edit share who may not use a
+     * widget cannot remove or change the owner's placement of it.
+     *
      * Every placement of an installed widget has its settings, merged over the
      * widget's defaults, checked against the widget's rules. The settings are
      * stored as given: defaults are merged on read only (D-004).
      *
+     * @param  (Closure(string): bool)|null  $mayUse
+     *
      * @throws ValidationException with status 409, keyed `version`, when the dashboard changed since that version
      * @throws ValidationException keyed `widgets.{i}.settings.{key}` when a placement's settings fail its widget's rules
      */
-    protected function handle(DashboardModel $dashboard, SaveDashboardLayoutData $data): DashboardModel
+    protected function handle(DashboardModel $dashboard, SaveDashboardLayoutData $data, ?Closure $mayUse = null): DashboardModel
     {
         DashboardLayoutSavingActionEvent::dispatch($dashboard, $data);
 
-        $result = $this->perform($dashboard, $data);
+        $result = $this->perform($dashboard, $data, $mayUse);
 
         DashboardLayoutSavedActionEvent::dispatch($result, array_map(
             fn (WidgetPlacementData $widget): string => $widget->widgetKey,
@@ -55,17 +65,29 @@ class SaveDashboardLayoutAction extends Action
         return $result;
     }
 
-    private function perform(DashboardModel $dashboard, SaveDashboardLayoutData $data): DashboardModel
+    /**
+     * @param  (Closure(string): bool)|null  $mayUse
+     */
+    private function perform(DashboardModel $dashboard, SaveDashboardLayoutData $data, ?Closure $mayUse): DashboardModel
     {
-        Tables::db()->transaction(function () use ($dashboard, $data): void {
+        Tables::db()->transaction(function () use ($dashboard, $data, $mayUse): void {
             $this->claimVersion($dashboard, $data->version);
 
             /** @var array<string, DashboardWidgetModel> $existing */
             $existing = $dashboard->widgets()->get()->keyBy('uuid')->all();
 
-            $this->guardSettings($data->widgets, $existing);
+            $untouchable = self::untouchable($existing, $mayUse);
 
-            $widgets = array_values($data->widgets);
+            // A placement naming one the actor may not touch is ignored; the
+            // rest keep their key in the layout for the settings errors.
+            $submitted = array_filter(
+                $data->widgets,
+                fn (WidgetPlacementData $widget): bool => $widget->uuid === null || ! isset($untouchable[$widget->uuid]),
+            );
+
+            $this->guardSettings($submitted, $existing);
+
+            $widgets = array_values($submitted);
 
             $kept = [];
 
@@ -77,7 +99,7 @@ class SaveDashboardLayoutAction extends Action
 
             // Delete, then update, then create.
             foreach ($existing as $uuid => $placement) {
-                if (! isset($kept[$uuid]) && ! $placement->isOrphaned()) {
+                if (! isset($kept[$uuid]) && ! isset($untouchable[$uuid]) && ! $placement->isOrphaned()) {
                     $placement->delete();
                 }
             }
@@ -97,6 +119,31 @@ class SaveDashboardLayoutAction extends Action
         });
 
         return $dashboard->refresh();
+    }
+
+    /**
+     * The dashboard's placements of installed widgets the actor may not use,
+     * by uuid. None when every widget is usable.
+     *
+     * @param  array<string, DashboardWidgetModel>  $existing
+     * @param  (Closure(string): bool)|null  $mayUse
+     * @return array<string, true>
+     */
+    private static function untouchable(array $existing, ?Closure $mayUse): array
+    {
+        if ($mayUse === null) {
+            return [];
+        }
+
+        $untouchable = [];
+
+        foreach ($existing as $uuid => $placement) {
+            if (! $placement->isOrphaned() && $mayUse($placement->widget_key) !== true) {
+                $untouchable[$uuid] = true;
+            }
+        }
+
+        return $untouchable;
     }
 
     /**

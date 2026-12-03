@@ -13,6 +13,7 @@ use RefactorCircus\Atrium\Domains\Dashboard\Actions\SaveDashboardLayoutAction;
 use RefactorCircus\Atrium\Domains\Dashboard\Data\SaveDashboardLayoutData;
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardWidgetModel;
 use RefactorCircus\Atrium\Domains\Dashboard\Services\DashboardManager;
+use RefactorCircus\Atrium\Domains\Widgets\Data\WidgetDefinition;
 use RefactorCircus\Atrium\Domains\Widgets\Services\WidgetRegistry;
 
 /**
@@ -21,7 +22,8 @@ use RefactorCircus\Atrium\Domains\Widgets\Services\WidgetRegistry;
  *
  * Placements are named by `uuid`, one of this dashboard's; one without a
  * uuid is new, and one left out is deleted. Placements of widgets the user
- * may not place are dropped, keeping the others' indexes, so a settings
+ * may not place are dropped, and the dashboard's placements of those widgets
+ * are left as they are; the others keep their indexes, so a settings
  * error names the placement sent (`widgets.{i}.settings.{key}`). The
  * `version` sent must be the dashboard's, or the save is a conflict.
  */
@@ -85,10 +87,14 @@ final class DashboardsLayoutTool extends AtriumTool
         $validated = $this->validate($request, SaveDashboardLayoutData::rules($dashboard));
 
         $http = $this->http();
+        $available = app(WidgetRegistry::class)->available($http);
 
+        // The action leaves the dashboard's placements of widgets this user
+        // may not use as they are, as the route does.
         $dashboard = app(SaveDashboardLayoutAction::class)->execute(
             $dashboard,
-            SaveDashboardLayoutData::fromValidated([...$validated, 'widgets' => $this->placements($validated)]),
+            SaveDashboardLayoutData::fromValidated([...$validated, 'widgets' => $this->placements($validated, $available)]),
+            fn (string $key): bool => isset($available[$key]),
         );
 
         return $this->structured(app(DashboardManager::class)->resource($dashboard, $http)->response($http));
@@ -99,12 +105,11 @@ final class DashboardsLayoutTool extends AtriumTool
      * the payload.
      *
      * @param  array<string, mixed>  $validated
+     * @param  array<string, WidgetDefinition>  $available
      * @return array<int, array<string, mixed>>
      */
-    private function placements(array $validated): array
+    private function placements(array $validated, array $available): array
     {
-        $available = app(WidgetRegistry::class)->available($this->http());
-
         /** @var array<int, array<string, mixed>> $submitted */
         $submitted = $validated['widgets'] ?? [];
 

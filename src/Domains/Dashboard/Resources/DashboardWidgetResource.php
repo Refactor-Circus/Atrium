@@ -20,7 +20,8 @@ use RefactorCircus\Keystone\Http\Resources\JsonResource;
  * all. `error` is present only when resolving failed and was isolated.
  *
  * `settings` are the stored settings merged over the widget's defaults; the
- * defaults are never stored (D-004).
+ * defaults are never stored (D-004). A placement of a widget the user may
+ * not use sends empty settings, as it sends null data.
  *
  * An orphaned placement (its widget no longer registered) has a null
  * `component`, `title` and `icon`, is never lazy, and sends its stored
@@ -42,6 +43,23 @@ final class DashboardWidgetResource extends JsonResource
      * @var array{data: array<array-key, mixed>|null, error?: array{message: string}}|null
      */
     private ?array $resolved = null;
+
+    /**
+     * Whether the user may not use the placement's widget.
+     */
+    private bool $denied = false;
+
+    /**
+     * Send the placement of a widget the user may not use: with empty
+     * settings, so the owner's settings never reach them. PlacementResolver
+     * decides it, before the resource is built.
+     */
+    public function denied(bool $denied = true): static
+    {
+        $this->denied = $denied;
+
+        return $this;
+    }
 
     /**
      * Send the placement with its resolved data (and its isolated `error`,
@@ -96,6 +114,12 @@ final class DashboardWidgetResource extends JsonResource
         $definition = $this->definition();
         $stored = $this->settings ?? [];
 
+        $settings = match (true) {
+            $this->denied => [],
+            $definition === null => $stored,
+            default => $definition->settingsFor($stored),
+        };
+
         $placement = [
             'uuid' => $this->uuid,
             'key' => $this->widget_key,
@@ -109,7 +133,7 @@ final class DashboardWidgetResource extends JsonResource
                 'width' => $this->grid_width,
                 'height' => $this->grid_height,
             ],
-            'settings' => self::object($definition === null ? $stored : $definition->settingsFor($stored)),
+            'settings' => self::object($settings),
         ];
 
         if ($this->resolved === null) {

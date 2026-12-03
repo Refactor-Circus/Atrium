@@ -18,7 +18,8 @@ use RefactorCircus\Keystone\Http\Resources\JsonResource;
  *
  * What the current user is to the dashboard (`owned`, `permission`) and the
  * placements' data are worked out before the resource is built and handed in
- * with `permission()` and `placementData()` (see DashboardManager), so the
+ * with `permission()`, `placementData()` and `deniedPlacements()` (see
+ * DashboardManager), so the
  * resource never runs a resolver, a policy or reads the request. A resource
  * built without a permission says `view`, the least. What the user may do
  * to the dashboard goes in the response's `meta.abilities`, never in the
@@ -35,7 +36,27 @@ final class DashboardResource extends JsonResource
      */
     private array $placementData = [];
 
+    /**
+     * The placements of widgets the user may not use, by uuid.
+     *
+     * @var array<string, true>
+     */
+    private array $denied = [];
+
     private DashboardPermission $permission = DashboardPermission::View;
+
+    /**
+     * The placements, by uuid, whose widget the user may not use: they send
+     * empty settings.
+     *
+     * @param  array<string, true>  $denied
+     */
+    public function deniedPlacements(array $denied): static
+    {
+        $this->denied = $denied;
+
+        return $this;
+    }
 
     /**
      * Send the given data with the placements it names by uuid. A placement
@@ -98,7 +119,10 @@ final class DashboardResource extends JsonResource
             'permission' => $this->permission->value,
             'version' => $this->version,
             'widgets' => $this->whenLoaded('widgets', fn (): array => $this->widgets
-                ->map(fn (DashboardWidgetModel $placement): array => new DashboardWidgetResource($placement)->data($this->placementData[$placement->uuid] ?? null)->resolve($request))
+                ->map(fn (DashboardWidgetModel $placement): array => new DashboardWidgetResource($placement)
+                    ->data($this->placementData[$placement->uuid] ?? null)
+                    ->denied(isset($this->denied[$placement->uuid]))
+                    ->resolve($request))
                 ->all()),
         ];
     }
