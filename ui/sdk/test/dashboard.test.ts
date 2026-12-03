@@ -151,4 +151,55 @@ describe('useAtriumDashboard()', () => {
     ])
     expect(calls('GET', `/dashboards/${UUID}`)).toHaveLength(2)
   })
+
+  it('lists, adds, edits and removes the dashboard\'s shares by uuid', async () => {
+    const share = { uuid: 'share-1', audience_type: 'user', audience_id: '7', label: 'Ada', permission: 'view' as const }
+
+    api.mockImplementation(async (path, options) => {
+      if (path === `/dashboards/${UUID}`) return dashboard()
+      if (path === `/dashboards/${UUID}/shares` && options?.method === 'POST') return { data: share }
+      if (path === `/dashboards/${UUID}/shares/share-1` && options?.method === 'PATCH') return { data: { ...share, label: 'Ada L.' } }
+      if (path === `/dashboards/${UUID}/shares/share-1`) return undefined
+      if (path === `/dashboards/${UUID}/shares`) return { data: [share] }
+      return { data: [] }
+    })
+
+    const { shares, share: add, updateShare, unshare } = await withSetup(() => useAtriumDashboard(UUID))
+    await settle()
+
+    expect(await shares()).toEqual([share])
+    expect(await add({ audience_type: 'user', audience_id: '7', label: 'Ada', permission: 'view' })).toEqual(share)
+    expect(await updateShare('share-1', { label: 'Ada L.', permission: 'view' })).toEqual({ ...share, label: 'Ada L.' })
+    await unshare('share-1')
+
+    expect(calls('POST', `/dashboards/${UUID}/shares`)).toEqual([
+      [`/dashboards/${UUID}/shares`, { method: 'POST', body: { audience_type: 'user', audience_id: '7', label: 'Ada', permission: 'view' } }]
+    ])
+    expect(calls('PATCH', `/dashboards/${UUID}/shares/share-1`)).toEqual([
+      [`/dashboards/${UUID}/shares/share-1`, { method: 'PATCH', body: { label: 'Ada L.', permission: 'view' } }]
+    ])
+    expect(calls('DELETE', `/dashboards/${UUID}/shares/share-1`)).toHaveLength(1)
+  })
+
+  it('clones the dashboard, then refreshes the switcher\'s list', async () => {
+    const copy = { ...dashboard().data!, uuid: '019ab000-0000-7000-8000-0000000000c0', name: 'Overview (copy)', is_default: false, version: 1 }
+
+    api.mockImplementation(async (path, options) => {
+      if (path === `/dashboards/${UUID}/clone` && options?.method === 'POST') return { data: copy }
+      if (path === `/dashboards/${UUID}`) return dashboard()
+      return { data: [] }
+    })
+
+    const { clone } = await withSetup(() => useAtriumDashboard(UUID))
+    await settle()
+
+    expect(await clone()).toEqual(copy)
+    expect(await clone('Mine')).toEqual(copy)
+
+    expect(calls('POST', `/dashboards/${UUID}/clone`)).toEqual([
+      [`/dashboards/${UUID}/clone`, { method: 'POST', body: {} }],
+      [`/dashboards/${UUID}/clone`, { method: 'POST', body: { name: 'Mine' } }]
+    ])
+    expect(calls('GET', '/dashboards')).toHaveLength(3)
+  })
 })

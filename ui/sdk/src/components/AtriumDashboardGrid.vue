@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import AtriumWidget from './AtriumWidget.vue'
 import AtriumWidgetPicker from './AtriumWidgetPicker.vue'
+import AtriumWidgetSettingsForm from './AtriumWidgetSettingsForm.vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UCard from '@nuxt/ui/components/Card.vue'
 import UEmpty from '@nuxt/ui/components/Empty.vue'
@@ -9,7 +10,10 @@ import USelect from '@nuxt/ui/components/Select.vue'
 import { ref, useTemplateRef, computed, nextTick, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useToast } from '@nuxt/ui/composables/useToast.js'
+import { useAtriumApi } from '../composables/useAtriumApi'
+import { useAsyncData } from '../runtime/asyncData'
 import { atriumOrdered, atriumWidth, atriumHeight, atriumLayout } from '../utils/atriumLayout'
+import { atriumFieldErrors } from './atriumFieldErrors'
 
 import type Sortable from 'sortablejs'
 import type { AtriumDashboard, AtriumGrid, AtriumLayoutWidget, AtriumWidgetDefinition } from '../types/atrium'
@@ -21,6 +25,14 @@ import type { AtriumDashboard, AtriumGrid, AtriumLayoutWidget, AtriumWidgetDefin
  * without) to `save`, which the dashboard page wires to useAtriumDashboard.
  * Orphaned placements stay on the dashboard but are never sent: the server
  * keeps them whatever the payload says.
+ *
+ * A widget with settings (its catalogue entry lists some, or has defaults)
+ * gets a settings button in edit mode, which opens its settings form
+ * (AC 26). A placement's settings go out without the values that equal the
+ * widget's defaults, which the server merges in on read only (D-004), so a
+ * later change to a default still reaches it. A 422 keyed
+ * `widgets.{i}.settings.{key}` opens the form of placement `i`, its errors
+ * beside the fields.
  */
 const props = defineProps<{
   dashboard: AtriumDashboard
@@ -40,6 +52,7 @@ interface DraftPlacement {
 
 const { t } = useI18n()
 const toast = useToast()
+const api = useAtriumApi()
 
 const editing = ref(false)
 const picking = ref(false)
@@ -48,6 +61,19 @@ const draft = ref<DraftPlacement[]>([])
 const grid = useTemplateRef<HTMLElement>('grid')
 let sortable: Sortable | null = null
 let added = 0
+
+/** The widget catalogue, shared with the picker under the same key, loaded once editing starts. */
+const catalogue = useAsyncData(
+  'atrium-widgets',
+  async () => (await api<{ data: AtriumWidgetDefinition[] }>('/widgets')).data,
+  { server: false, immediate: false }
+)
+
+const definitions = computed(() => new Map((Array.isArray(catalogue.data.value) ? catalogue.data.value : []).map(w => [w.key, w])))
+
+/** The open settings form's placement (its draft id), and the server's errors by draft id, then setting key. */
+const configuring = ref<string | null>(null)
+const settingsErrors = ref<Record<string, Record<string, string[]>>>({})
 
 const placed = computed(() => atriumOrdered(props.dashboard.widgets ?? []))
 const byUuid = computed(() => new Map(placed.value.map(p => [p.uuid, p])))
@@ -66,7 +92,12 @@ function span(grid: AtriumGrid) {
 async function edit() {
   // A deep copy that works on reactive proxies, which structuredClone refuses.
   draft.value = JSON.parse(JSON.stringify(cells.value)) as DraftPlacement[]
+  settingsErrors.value = {}
   editing.value = true
+
+  if (catalogue.status.value === 'idle') {
+    void catalogue.execute()
+  }
 
   await nextTick()
 
@@ -111,6 +142,73 @@ function stop() {
   sortable?.destroy()
   sortable = null
   editing.value = false
+  configuring.value = null
+  settingsErrors.value = {}
+}
+
+/** The catalogue entry of a placement's widget, when it has settings to show. */
+function settingsOf(cell: DraftPlacement): AtriumWidgetDefinition | null {
+  const definition = cell.component === null ? undefined : definitions.value.get(cell.key)
+
+  return definition && (definition.settings.length > 0 || Object.keys(definition.defaults).length > 0) ? definition : null
+}
+
+const configured = computed(() => draft.value.find(cell => cell.id === configuring.value) ?? null)
+const configuredDefinition = computed(() => configured.value ? settingsOf(configured.value) : null)
+
+const configuringOpen = computed({
+  get: () => configured.value !== null,
+  set: (open: boolean) => {
+    if (!open) {
+      configuring.value = null
+    }
+  }
+})
+
+function configure(cell: DraftPlacement) {
+  configuring.value = cell.id
+}
+
+function applySettings(settings: Record<string, unknown>) {
+  const cell = configured.value
+
+  if (cell) {
+    cell.settings = settings
+    delete settingsErrors.value[cell.id]
+  }
+}
+
+/** The settings to send: the placement's own, less any value that equals the widget's default (D-004). */
+function stored(cell: DraftPlacement): Record<string, unknown> {
+  const defaults = definitions.value.get(cell.key)?.defaults ?? {}
+
+  return Object.fromEntries(Object.entries(cell.settings).filter(([key, value]) =>
+    !(key in defaults) || JSON.stringify(value) !== JSON.stringify(defaults[key])))
+}
+
+/** Routes a 422's `widgets.{i}.settings.{key}` errors to the placements sent at `i`; true when there were any. */
+function routeSettingsErrors(error: unknown, sent: DraftPlacement[]): boolean {
+  const routed: Record<string, Record<string, string[]>> = {}
+
+  for (const [field, messages] of Object.entries(atriumFieldErrors(error))) {
+    const match = /^widgets\.(\d+)\.settings\.(.+)$/.exec(field)
+    const cell = match ? sent[Number(match[1])] : undefined
+
+    if (match && cell) {
+      routed[cell.id] = { ...routed[cell.id], [match[2]!]: messages }
+    }
+  }
+
+  const first = sent.find(cell => routed[cell.id])
+
+  if (!first) {
+    return false
+  }
+
+  settingsErrors.value = routed
+  configuring.value = first.id
+
+  return true
 }
 
 function add(widget: AtriumWidgetDefinition) {
@@ -133,10 +231,21 @@ async function submit() {
   saving.value = true
 
   try {
-    await props.save(atriumLayout(draft.value.filter(p => p.component !== null)))
-    stop()
-  } catch {
-    toast.add({ title: t('atrium.dashboard.save_failed'), color: 'error' })
+    if (catalogue.status.value !== 'success') {
+      // The defaults are needed to leave them out of the settings sent.
+      await catalogue.execute()
+    }
+
+    const sent = draft.value.filter(p => p.component !== null)
+
+    try {
+      await props.save(atriumLayout(sent.map(cell => ({ ...cell, settings: stored(cell) }))))
+      stop()
+    } catch (error) {
+      const title = routeSettingsErrors(error, sent) ? t('atrium.settings_form.invalid') : t('atrium.dashboard.save_failed')
+
+      toast.add({ title, color: 'error' })
+    }
   } finally {
     saving.value = false
   }
@@ -212,6 +321,16 @@ onBeforeUnmount(() => sortable?.destroy())
               @update:model-value="cell.grid.height = Number($event)"
             />
             <UButton
+              v-if="settingsOf(cell)"
+              icon="i-lucide-settings-2"
+              size="xs"
+              :color="settingsErrors[cell.id] ? 'error' : 'neutral'"
+              variant="ghost"
+              :aria-label="t('atrium.dashboard.widget_settings')"
+              data-testid="atrium-widget-settings"
+              @click="configure(cell)"
+            />
+            <UButton
               icon="i-lucide-x"
               size="xs"
               color="error"
@@ -230,5 +349,16 @@ onBeforeUnmount(() => sortable?.destroy())
     </div>
 
     <AtriumWidgetPicker v-model:open="picking" @pick="add" />
+
+    <AtriumWidgetSettingsForm
+      v-if="configured && configuredDefinition"
+      :key="configured.id"
+      v-model:open="configuringOpen"
+      :title="configured.title ?? configured.key"
+      :definition="configuredDefinition"
+      :settings="configured.settings"
+      :errors="settingsErrors[configured.id] ?? {}"
+      @apply="applySettings"
+    />
   </div>
 </template>
