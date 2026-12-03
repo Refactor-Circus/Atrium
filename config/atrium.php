@@ -6,6 +6,7 @@ use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardModel;
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardWidgetModel;
 use RefactorCircus\Atrium\Domains\Dashboard\Policies\DashboardPolicy;
 use RefactorCircus\Atrium\Domains\Dashboard\Policies\DashboardWidgetPolicy;
+use RefactorCircus\Atrium\Domains\Dashboard\Support\UserAudienceResolver;
 use RefactorCircus\Atrium\Domains\Themes\Features\ThemeSwitcherFeature;
 
 return [
@@ -114,6 +115,48 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | MCP Server
+    |--------------------------------------------------------------------------
+    |
+    | Atrium serves an MCP server (laravel/mcp) with one tool per `atrium.*`
+    | API route, so an AI client can do what the front end does: list,
+    | create, share, clone and lay out dashboards, search, and so on. Each
+    | tool runs the same action, validation and authorization as its route.
+    |
+    | enabled:     Set to true to serve the server. Default false (opt-in),
+    |              from ATRIUM_MCP_ENABLED and read as a boolean, so "false"
+    |              or "off" from an env file keeps it off. While it is off
+    |              neither the server's route nor the OAuth routes exist.
+    | path:        The URI of the server's route, named `atrium.mcp`.
+    |              Default: `mcp/atrium`.
+    | middleware:  The server's middleware. Default:
+    |              ['auth:api', Authorize::class]: Passport's guard, then
+    |              the `viewAtrium` gate below.
+    |
+    | The server authenticates with OAuth through Laravel Passport: while it
+    | is on, Atrium registers laravel/mcp's OAuth discovery and client
+    | registration routes (Mcp::oauthRoutes()), so an MCP client can sign
+    | a user in. Run `php artisan passport:install` and give your `api`
+    | guard the `passport` driver. Never drop the guard from `middleware`:
+    | without it every tool answers to anyone who can reach the path. Keep
+    | Authorize::class last: it checks the gate against the user the guard
+    | signed in, so it must run after the guard.
+    |
+    */
+
+    'mcp' => [
+        'enabled' => filter_var(env('ATRIUM_MCP_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
+
+        'path' => 'mcp/atrium',
+
+        'middleware' => [
+            'auth:api',
+            Authorize::class,
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Authorization Gate
     |--------------------------------------------------------------------------
     |
@@ -136,7 +179,8 @@ return [
     |
     | The policy the Gate uses for each model. Every dashboard request is
     | checked against these, on top of the gate above. By default a
-    | dashboard's owner may do anything, everyone may view a shared
+    | dashboard's owner may do anything, the audiences it is shared with may
+    | view it (or edit it, with an `edit` share), everyone may view a global
     | dashboard, and widget placements follow their dashboard. Point a model
     | at your own class to replace its policy.
     |
@@ -145,6 +189,64 @@ return [
     'policies' => [
         DashboardModel::class => DashboardPolicy::class,
         DashboardWidgetModel::class => DashboardWidgetPolicy::class,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Abilities
+    |--------------------------------------------------------------------------
+    |
+    | The Gate abilities the dashboard policy checks on top of ownership and
+    | shares. Define each in a service provider with Gate::define().
+    |
+    | manage_global_dashboards: The ability needed to create, update, delete,
+    |              lay out or toggle a global dashboard (one shown to every
+    |              user, with no owner). Default:
+    |              `manageAtriumGlobalDashboards`. While it is not defined,
+    |              every such request is denied: no one manages global
+    |              dashboards until you say who may. Grant it only to people
+    |              you trust to change what every user sees.
+    |
+    */
+
+    'abilities' => [
+        'manage_global_dashboards' => 'manageAtriumGlobalDashboards',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Share Audiences
+    |--------------------------------------------------------------------------
+    |
+    | Who a dashboard can be shared with. A share names an audience by its
+    | alias and key (a user, a team, a role) and gives it `view` or `edit`.
+    | Atrium checks a share against the audiences of the signed-in user, once
+    | per request.
+    |
+    | types:       The audience aliases a share may name, each mapped to its
+    |              Eloquent model class. Default: the `user` alias alone. A
+    |              null model is the model of your default guard's
+    |              auth provider (App\Models\User in a new app); a provider
+    |              that is not Eloquent, or has no model, throws a clear error.
+    |              Add aliases for your own groups, e.g. 'team' => Team::class.
+    | resolver:    The class that returns a user's audiences, as
+    |              [alias => list of keys]. It implements
+    |              RefactorCircus\Atrium\Contracts\ResolvesAudiences. The
+    |              default UserAudienceResolver returns the user alone; swap
+    |              in your own to apply team or role shares.
+    |
+    | A share reaches everyone in the audience, so the resolver decides who
+    | sees a shared dashboard: return only the audiences a user truly
+    | belongs to.
+    |
+    */
+
+    'audiences' => [
+        'types' => [
+            'user' => null,
+        ],
+
+        'resolver' => UserAudienceResolver::class,
     ],
 
     /*
@@ -161,6 +263,7 @@ return [
     'tables' => [
         'dashboards' => 'atrium_dashboards',
         'dashboard_widgets' => 'atrium_dashboard_widgets',
+        'dashboard_shares' => 'atrium_dashboard_shares',
     ],
 
     /*
