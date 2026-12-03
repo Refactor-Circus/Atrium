@@ -18,7 +18,7 @@ import type { AtriumDataError, AtriumPlacement } from '../types/atrium'
  * longer installed, `component: null`) says so. A placement with an `error`,
  * from the server or from its own request, renders an error card.
  */
-const props = defineProps<{ dashboardSlug: string, placement: AtriumPlacement }>()
+const props = defineProps<{ dashboardUuid: string, placement: AtriumPlacement }>()
 
 const atrium = useAtrium()
 const api = useAtriumApi()
@@ -46,7 +46,7 @@ onMounted(async () => {
 
   try {
     const response = await api<{ data: AtriumPlacement }>(
-      `/dashboards/${encodeURIComponent(props.dashboardSlug)}/widgets/${encodeURIComponent(props.placement.uuid)}`
+      `/dashboards/${encodeURIComponent(props.dashboardUuid)}/widgets/${encodeURIComponent(props.placement.uuid)}`
     )
 
     data.value = response.data.data ?? null

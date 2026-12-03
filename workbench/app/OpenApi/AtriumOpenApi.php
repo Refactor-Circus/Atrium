@@ -195,6 +195,8 @@ final class AtriumOpenApi
                 'abilities' => self::object([
                     'update' => ['type' => 'boolean'],
                     'delete' => ['type' => 'boolean'],
+                    'share' => ['type' => 'boolean'],
+                    'clone' => ['type' => 'boolean'],
                 ]),
             ], 'What the user may do to the dashboard; absent when `data` is null.');
 

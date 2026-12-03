@@ -222,7 +222,7 @@ onBeforeUnmount(() => sortable?.destroy())
             />
           </template>
         </div>
-        <AtriumWidget v-if="cell.uuid && byUuid.get(cell.uuid)" :dashboard-slug="dashboard.slug" :placement="byUuid.get(cell.uuid)!" />
+        <AtriumWidget v-if="cell.uuid && byUuid.get(cell.uuid)" :dashboard-uuid="dashboard.uuid" :placement="byUuid.get(cell.uuid)!" />
         <UCard v-else class="h-full">
           <p class="text-sm text-muted">{{ t('atrium.dashboard.pending_widget', { title: cell.title ?? cell.key }) }}</p>
         </UCard>
