@@ -33,3 +33,32 @@ Revised `spec.md` for the non-architectural findings. Anything an open question 
 - `audience_label` convention.
 - MCP error mapping, default guard, middleware and throttle; `laravel/mcp` require versus optional (the "Alternatively" risk line stays).
 - Bundle-size budget and spike result recording.
+
+## Round 1 (revision for findings 1 to 12)
+
+Revised `spec.md` so the body matches decisions D-001 to D-013 instead of relying on the Addendum. The open question (whether a `shares.store` upsert overwrites the stored `label`) was left unresolved: AC 19 still says store upserts "the permission" and does not state label behaviour.
+
+### Changed
+
+- Goal, AC 7, Out of scope (D-009): `ATRIUM_SHARED_API` is 2.0 and a 1.x module is refused, with a test. Suite modules are "rebuilt against the v3 SDK". Why: the body contradicted D-009.
+- AC 1: the fixture is built against the v3 SDK; added a second case where a 1.x fixture is refused and the other modules still load. AC 3 snapshot kept (eight specifiers unchanged).
+- AC 8: added the browser-level spike test (D-010) and the entry-JS size gate (D-013): baseline is the v2.0.0 `dist/` entry JS committed as a fixture with its byte size, gzip comparison, fail above 1.5x. The Risks bullet now points at the gate.
+- AC 4, 5, 9, Config, Out of scope (D-008): `laravel/passport` in `require`; MCP middleware `['auth:api', Authorize::class]`; `Mcp::oauthRoutes()` only when `enabled === true`; `atrium.routes.middleware` default `['auth:api']`; `CreateFreshApiToken` on `atrium.app`; Testbench fixture sets up Passport keys and a `HasApiTokens` user; Passport exclusion removed from Out of scope.
+- AC 14, 27, Risks (D-005): the migration deletes `is_shared = true OR owner IS NULL` rows and their placements after `is_global` is added false for all rows; count message, upgrade guide and irreversibility risk updated; test for an ownerless unshared row.
+- AC 23, AC 19, MCP design, Dashboard design, AC 14, AC 28, Departures (D-006): all dashboard, clone and share routes bind `{dashboard:uuid}`; `AtriumTool` uses uuid lookup; resource, Data, SDK, Nuxt routes and openapi use `uuid`. Settled slug: dropped in the migration (re-added nullable in `down()`), "new slug" clause removed. Departure recorded in Departures and AC 28.
+- Spec-wide labels: v2 ids (D-006, D-008, D-079, D-081, D-082) now say "v2 D-xxx" in the body, and the uninstalled-widget rule is stated inline.
+- AC 10, 12, 13, 14, 19, 22, 26, Design (D-003): required `label` column; `store` takes `label`; resource sends `label`; new `atrium.dashboards.shares.update` (PATCH by share uuid) with `UpdateDashboardShareAction` and `UpdateDashboardShareData`, field-keyed 422 on `label`; counted in parity, `#[IsIdempotent]`, events; share dialog gets label field and edit (`share-edit`). Risks "Audience labels" bullet deleted; "permission edit UI" out-of-scope bullet removed.
+- AC 18 (D-001): `is_global` accepted by create and update Data; manage-global ability needed for any change; to-global sets owner null, deletes shares, clears `is_default` in one transaction; to-non-global sets owner to actor; share-deleted events fire; `owned` and `permission` for global dashboards defined; tests listed.
+- AC 25 (D-004, D-007): stored settings are exactly as submitted, defaults merged on read only in `settingsFor`; every placement of an installed widget validated on every save; two tests added.
+- AC 24 (D-012): `defaults` is a JSON object (`{}`, never `[]`); `settings` is `[{key, required}]`; in `schema()`, `openapi.json` and SDK types.
+- AC 11 and `AtriumTool` design (D-011): `isError` responses with `code` in `forbidden`, `not_found`, `validation`, `conflict`, a `message`, and field-keyed `errors` for validation; each tool test asserts the code.
+- Risks (D-002): the `laravel/mcp` bullet now records the hard-dependency rationale; the "Alternatively" sentence is gone.
+
+### Not changed
+
+- The Addendum is kept as the record of the review decisions; the body now agrees with it.
+- Open question on label overwrite during upsert.
+
+## Pass 2 follow-up
+
+- D-014 applied to AC 19 by hand: store upserts both `permission` and `label`. No further recheck pass (max_passes 2 reached).

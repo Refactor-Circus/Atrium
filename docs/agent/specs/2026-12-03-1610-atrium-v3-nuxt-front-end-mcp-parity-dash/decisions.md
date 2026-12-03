@@ -77,3 +77,9 @@
 - Rationale: User chose the recommendation.
 - Date: 2026-12-03
 - Raised by: spec review (testability)
+
+## D-014: When `shares.store` is called for an existing (dashboard, audience) pair, does the upsert also overwrite the stored `label`?
+- Choice: Yes: store upserts both permission and label, and the update route exists for editing one share by uuid.
+- Rationale: User chose the recommendation.
+- Date: 2026-12-03
+- Raised by: spec review (recheck)
