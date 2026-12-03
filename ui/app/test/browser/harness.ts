@@ -36,6 +36,10 @@ export interface AtriumPageOptions {
   modules?: string[]
   /** The path to open, under the client path */
   path?: string
+  /** The suite integrations the boot data lists, by key, and whether each is active */
+  integrations?: Record<string, boolean>
+  /** Atrium's API, by path under `api_base`: the JSON each answers (over `ATRIUM_API`) */
+  api?: Record<string, unknown>
 }
 
 export interface AtriumPage {
@@ -53,7 +57,23 @@ export interface AtriumPage {
 }
 
 const FIXTURES = fileURLToPath(new URL('../fixtures/modules/', import.meta.url))
+const SDK_FIXTURES = fileURLToPath(new URL('../../../sdk/test/fixtures/', import.meta.url))
 const ASSETS = '/vendor/atrium/atrium/0123456789ab/'
+
+const dashboard = { slug: 'overview', name: 'Overview', is_default: true, version: 1, widgets: [] }
+
+/**
+ * What Atrium's API answers the shell and its own pages with: the SDK's
+ * contract fixtures (the shell and the settings index) and an empty
+ * dashboard. Any other API path answers 404, which the page records as a
+ * failure.
+ */
+export const ATRIUM_API: Record<string, unknown> = {
+  '/shell': JSON.parse(readFileSync(join(SDK_FIXTURES, 'shell.json'), 'utf8')),
+  '/settings': JSON.parse(readFileSync(join(SDK_FIXTURES, 'settings.json'), 'utf8')),
+  '/dashboard': { data: dashboard, meta: { abilities: { update: false, delete: false } } },
+  '/dashboards': { data: [dashboard] }
+}
 
 const TYPES: Record<string, string> = {
   '.js': 'text/javascript',
@@ -94,7 +114,7 @@ export function selectModules(build: AtriumBuild, modules: string[]): { loaded: 
 }
 
 /** The page, as the Blade page writes it. */
-export function renderPage(build: AtriumBuild, modules: string[], clientPath: string): string {
+export function renderPage(build: AtriumBuild, modules: string[], clientPath: string, integrations: Record<string, boolean> = {}): string {
   const json = (value: unknown): string => JSON.stringify(value).replace(/</g, '\\u003c')
   const base = `${clientPath.replace(/\/+$/, '')}/`
   const nuxt = { config: { public: {}, app: { baseURL: base, buildAssetsDir: '/_nuxt/', cdnURL: ASSETS } } }
@@ -108,9 +128,9 @@ export function renderPage(build: AtriumBuild, modules: string[], clientPath: st
     csrf_token: null,
     user: { id: 1, name: 'Ada', email: 'ada@example.com' },
     theme: 'atrium',
-    integrations: {},
-    known_integrations: [],
-    modules: modules.map(name => ({ key: name, integration: null, scripts: [scripts[modules.indexOf(name)]], styles: [] })),
+    integrations: Object.fromEntries(Object.entries(integrations).map(([key, active]) => [key, { api_base: `/${key}/api`, active }])),
+    known_integrations: Object.keys(integrations),
+    modules: modules.map(name => ({ key: name, integration: name in integrations ? name : null, scripts: [scripts[modules.indexOf(name)]], styles: [] })),
     icons: { remote: false }
   }
 
@@ -165,7 +185,9 @@ export async function openAtrium(clientDir: string, options: AtriumPageOptions =
   const clientPath = options.clientPath ?? '/atrium'
   const build = readBuild(clientDir)
   const { loaded, refused } = selectModules(build, options.modules ?? [])
-  const html = renderPage(build, loaded, clientPath)
+  const html = renderPage(build, loaded, clientPath, options.integrations)
+  const api: Record<string, unknown> = { ...ATRIUM_API, ...options.api }
+  const apiBase = `${clientPath.replace(/\/+$/, '')}/api`
   const failures: string[] = []
   const errors: string[] = []
 
@@ -183,7 +205,16 @@ export async function openAtrium(clientDir: string, options: AtriumPageOptions =
       return
     }
 
-    if ((path === clientPath || path.startsWith(`${clientPath}/`)) && !path.startsWith(`${clientPath}/api/`)) {
+    if (path.startsWith(`${apiBase}/`)) {
+      const answer = api[path.slice(apiBase.length)]
+
+      response.writeHead(answer === undefined ? 404 : 200, { 'content-type': 'application/json' })
+      response.end(JSON.stringify(answer ?? { message: 'Not found.' }))
+
+      return
+    }
+
+    if (path === clientPath || path.startsWith(`${clientPath}/`)) {
       response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
       response.end(html)
 

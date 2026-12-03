@@ -7,7 +7,7 @@ import {
   useAtriumBoot,
   watchFieldRows
 } from '@refactor-circus/atrium'
-import { integrationGuard } from '~~/src/integration-guard'
+import { integrationGuard } from '~/utils/integration-guard'
 
 /*
  * Atrium's boot, as the Blade page runs it (v2 D-082): the module scripts
@@ -15,8 +15,9 @@ import { integrationGuard } from '~~/src/integration-guard'
  * defineAtriumModule(). Here, after Nuxt's router and Pinia are installed
  * and before the router's first navigation (Nuxt's `app:created`), each
  * module whose integration is active registers its routes, components and
- * strings; then the integration guard is added; then Nuxt navigates and
- * mounts.
+ * strings (one that throws is reported and skipped, `failedAtriumModules()`);
+ * then the integration guard is added; then Nuxt navigates and mounts. The
+ * browser test `test/browser/boot.test.ts` holds the order.
  */
 export default defineNuxtPlugin({
   name: 'atrium',

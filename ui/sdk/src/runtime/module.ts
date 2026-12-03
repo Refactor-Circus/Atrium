@@ -60,6 +60,7 @@ export interface AtriumModuleDefinition {
 
 const pending: AtriumModuleDefinition[] = []
 const installed = new Map<string, AtriumModuleDefinition>()
+const failed = new Map<string, unknown>()
 
 /**
  * Declares a module. Importing the module's entry registers it (the Blade
@@ -84,6 +85,14 @@ export function installedAtriumModules(): ReadonlyMap<string, AtriumModuleDefini
   return installed
 }
 
+/**
+ * The boot state of the modules that threw while registering, by key, with
+ * what each threw: every one was reported with `console.error` and skipped.
+ */
+export function failedAtriumModules(): ReadonlyMap<string, unknown> {
+  return failed
+}
+
 /** Whether `definition` may register for this user: its integration, if any, is active. */
 export function atriumModuleActive(definition: AtriumModuleDefinition, boot: AtriumBoot = useAtriumBoot()): boolean {
   const gate = definition.integration === undefined
@@ -97,8 +106,9 @@ export function atriumModuleActive(definition: AtriumModuleDefinition, boot: Atr
  * Registers every declared module, in declaration order: its messages,
  * components, resolvers and handlers into the registry, its routes into the
  * router, then its `setup()`. A module whose integration is not active is
- * skipped; one that throws is reported and skipped, and the rest still
- * register. Returns the keys that registered.
+ * skipped; one that throws is reported (`console.error`, and
+ * `failedAtriumModules()`) and skipped, and the rest still register.
+ * Returns the keys that registered.
  */
 export async function installAtriumModules(app: App, router: Router, definitions: AtriumModuleDefinition[] = pendingAtriumModules()): Promise<string[]> {
   const boot = useAtriumBoot()
@@ -148,6 +158,7 @@ export async function installAtriumModules(app: App, router: Router, definitions
       installed.set(definition.key, definition)
       keys.push(definition.key)
     } catch (error) {
+      failed.set(definition.key, error)
       console.error(`[atrium] The module "${definition.key}" failed to register; it was skipped.`, error)
     }
   }

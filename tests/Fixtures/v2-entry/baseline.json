@@ -1,0 +1,7 @@
+{
+  "description": "The entry JS of Atrium v2.0.0's dist/ (tag v2.0.0), the baseline of the entry-size gate (D-013): the Nuxt build's entry may be at most 1.5x its gzip size.",
+  "file": "atrium-ChcTPOQe.js",
+  "bytes": 25966,
+  "sha256": "5536f16b82cea7151a25e05d8dc3e12b0f615b42b160622b29b10a1005510520",
+  "max_ratio": 1.5
+}

@@ -79,6 +79,6 @@ it('was built from the sources as they are now', function (string $file): void {
     $root = realpath(dirname($file).'/'.$info['root']);
 
     expect($root)->toBeString()
-        ->and($info['shared_api'])->toBe('1.0')
+        ->and($info['shared_api'])->toBe('2.0')
         ->and(sourcesHash((string) $root, $info['inputs']))->toBe($info['hash'], "The [{$info['key']}] build is older than its sources: run `pnpm -C ui build` and commit the result.");
 })->with(committedBuilds());

@@ -1,7 +1,7 @@
 /*
  * The Nuxt UI guard (D-091, D-093): a module's pages and components compose
  * Nuxt UI, so none renders a raw interactive element Nuxt UI provides.
- * Atrium's own suite runs it over `ui/sdk/src` and `ui/app/src`; a module's
+ * Atrium's own suite runs it over `ui/sdk/src` and `ui/app/app`; a module's
  * runs it over its `src`:
  *
  *   import { rawHtmlIn } from '@refactor-circus/atrium/testing'

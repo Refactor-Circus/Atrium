@@ -3,12 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "vite build",
-    "build:nuxt": "nuxt build",
-    "watch": "vite build --watch",
-    "typecheck": "vue-tsc --noEmit -p tsconfig.json",
+    "build": "node ../scripts/dist.mjs",
+    "typecheck": "nuxt prepare && vue-tsc -b --noEmit",
     "test": "playwright install chromium && vitest run -c vitest.browser.config.ts",
-    "test:fixtures": "node test/fixtures/modules/build.mjs spike companion"
+    "test:fixtures": "node test/fixtures/modules/build.mjs spike companion boot broken dormant"
   },
   "dependencies": {
     "@fontsource-variable/geist": "5.3.0",

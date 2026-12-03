@@ -1,0 +1,1 @@
+import{a as n,i as o}from"./Ccf0aDKf.js";const u=/^i-[a-z0-9]+(-[a-z0-9]+)+$/;function i(){function r(t){return u.test(t)?n().remote||o(t):!1}function e(t){if(t)return r(t)?t:n().fallback}return{isKnown:r,resolve:e}}export{i as u};
