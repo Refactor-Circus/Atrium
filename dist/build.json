@@ -16,7 +16,7 @@
     "sdk/package.json",
     "pnpm-lock.yaml"
   ],
-  "hash": "ab709214c6f369f9e0b7cde6afefaf942ae0aeee456db861d9969eae58f2d9cd",
+  "hash": "a47ffaebadc534f11b9672d0f678a1d066edb78ab5955570229bca37c1b895e9",
   "entry": {
     "script": "_nuxt/MGAl6Q8-.js",
     "styles": [

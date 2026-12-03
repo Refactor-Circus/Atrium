@@ -15,6 +15,7 @@ use Dedoc\Scramble\Support\RouteInfo;
 use Illuminate\JsonSchema\JsonSchemaTypeFactory;
 use Illuminate\Routing\Route;
 use RefactorCircus\Atrium\Domains\Dashboard\Resources\DashboardResource;
+use RefactorCircus\Atrium\Domains\Dashboard\Resources\DashboardShareResource;
 use RefactorCircus\Atrium\Domains\Dashboard\Resources\DashboardWidgetResource;
 use RefactorCircus\Atrium\Domains\Navigation\Http\Resources\ShellResource;
 use RefactorCircus\Atrium\Domains\Screens\Http\Resources\ResolvedScreenResource;
@@ -51,6 +52,7 @@ final class AtriumOpenApi
      */
     public const array RESOURCES = [
         DashboardResource::class,
+        DashboardShareResource::class,
         DashboardWidgetResource::class,
         ShellResource::class,
         WidgetDefinitionResource::class,
@@ -77,6 +79,12 @@ final class AtriumOpenApi
         'atrium.dashboards.update' => [200, 'item', DashboardResource::class, 'abilities'],
         'atrium.dashboards.destroy' => [204, 'none', null],
         'atrium.dashboards.layout' => [200, 'item', DashboardResource::class, 'abilities'],
+        'atrium.dashboards.clone' => [201, 'item', DashboardResource::class, 'abilities'],
+        'atrium.dashboards.shares.index' => [200, 'list', DashboardShareResource::class],
+        // 201 for a new (dashboard, audience) pair; an upsert of an existing one answers 200.
+        'atrium.dashboards.shares.store' => [201, 'item', DashboardShareResource::class],
+        'atrium.dashboards.shares.update' => [200, 'item', DashboardShareResource::class],
+        'atrium.dashboards.shares.destroy' => [204, 'none', null],
         'atrium.dashboards.widgets.show' => [200, 'item', DashboardWidgetResource::class],
         'atrium.widgets.index' => [200, 'list', WidgetDefinitionResource::class],
         'atrium.search' => [200, 'list', SearchResultResource::class],

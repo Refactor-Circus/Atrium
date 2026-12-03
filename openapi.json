@@ -371,6 +371,88 @@
                 }
             }
         },
+        "/dashboards/{dashboard}/clone": {
+            "post": {
+                "operationId": "atrium.dashboards.clone",
+                "summary": "A copy is a new dashboard: it is stored, from the one it copies",
+                "tags": [
+                    "DashboardClone"
+                ],
+                "parameters": [
+                    {
+                        "name": "dashboard",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CloneDashboardRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "201": {
+                        "description": "`DashboardResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/DashboardResource"
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "description": "What the user may do to the dashboard; absent when `data` is null.",
+                                            "properties": {
+                                                "abilities": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "update": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "delete": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "update",
+                                                        "delete"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "abilities"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/dashboards/{dashboard}/layout": {
             "put": {
                 "operationId": "atrium.dashboards.layout",
@@ -439,6 +521,213 @@
                                 }
                             }
                         }
+                    }
+                }
+            }
+        },
+        "/dashboards/{dashboard}/shares": {
+            "get": {
+                "operationId": "atrium.dashboards.shares.index",
+                "tags": [
+                    "DashboardShare"
+                ],
+                "parameters": [
+                    {
+                        "name": "dashboard",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "200": {
+                        "description": "Array of `DashboardShareResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/DashboardShareResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "atrium.dashboards.shares.store",
+                "tags": [
+                    "DashboardShare"
+                ],
+                "parameters": [
+                    {
+                        "name": "dashboard",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreDashboardShareRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "201": {
+                        "description": "`DashboardShareResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/DashboardShareResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/dashboards/{dashboard}/shares/{share}": {
+            "patch": {
+                "operationId": "atrium.dashboards.shares.update",
+                "tags": [
+                    "DashboardShare"
+                ],
+                "parameters": [
+                    {
+                        "name": "dashboard",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "share",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateDashboardShareRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "200": {
+                        "description": "`DashboardShareResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/DashboardShareResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "atrium.dashboards.shares.destroy",
+                "tags": [
+                    "DashboardShare"
+                ],
+                "parameters": [
+                    {
+                        "name": "dashboard",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "share",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "204": {
+                        "description": "No content"
                     }
                 }
             }
@@ -757,6 +1046,20 @@
     },
     "components": {
         "schemas": {
+            "CloneDashboardRequest": {
+                "type": "object",
+                "description": "Copies a dashboard the user can see into a new one of their own: 201 with\nthe copy. A dashboard they cannot see is not found (its binding).",
+                "properties": {
+                    "name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 255
+                    }
+                },
+                "title": "CloneDashboardRequest"
+            },
             "DashboardResource": {
                 "properties": {
                     "uuid": {
@@ -860,7 +1163,7 @@
                                     ]
                                 },
                                 "settings": {
-                                    "description": "The placement's settings, a JSON object.",
+                                    "description": "The placement's settings, a JSON object, merged over the widget's defaults; an orphaned placement sends its stored settings.",
                                     "type": "object"
                                 },
                                 "data": {
@@ -909,6 +1212,95 @@
                     "version"
                 ],
                 "title": "DashboardResource"
+            },
+            "DashboardShareModel": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "uuid": {
+                        "type": "string"
+                    },
+                    "dashboard_id": {
+                        "type": "integer"
+                    },
+                    "audience_type": {
+                        "type": "string"
+                    },
+                    "audience_id": {
+                        "type": "string"
+                    },
+                    "permission": {
+                        "$ref": "#/components/schemas/SharePermission"
+                    },
+                    "label": {
+                        "type": "string"
+                    },
+                    "created_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "updated_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "id",
+                    "uuid",
+                    "dashboard_id",
+                    "audience_type",
+                    "audience_id",
+                    "permission",
+                    "label",
+                    "created_at",
+                    "updated_at"
+                ],
+                "title": "DashboardShareModel"
+            },
+            "DashboardShareResource": {
+                "properties": {
+                    "uuid": {
+                        "description": "The share's public identity: the update and destroy routes name it by this.",
+                        "type": "string"
+                    },
+                    "audience_type": {
+                        "description": "The audience alias, one of atrium.audiences.types.",
+                        "type": "string"
+                    },
+                    "audience_id": {
+                        "description": "The audience model's key, as a string.",
+                        "type": "string"
+                    },
+                    "label": {
+                        "description": "The label typed when sharing; never derived from the audience.",
+                        "type": "string"
+                    },
+                    "permission": {
+                        "description": "What the share lets its audience do: view the dashboard, or edit it too.",
+                        "enum": [
+                            "view",
+                            "edit"
+                        ],
+                        "type": "string"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "uuid",
+                    "audience_type",
+                    "audience_id",
+                    "label",
+                    "permission"
+                ],
+                "title": "DashboardShareResource"
             },
             "DashboardWidgetResource": {
                 "properties": {
@@ -978,7 +1370,7 @@
                         ]
                     },
                     "settings": {
-                        "description": "The placement's settings, a JSON object.",
+                        "description": "The placement's settings, a JSON object, merged over the widget's defaults; an orphaned placement sends its stored settings.",
                         "type": "object"
                     },
                     "data": {
@@ -1233,6 +1625,15 @@
                     "component"
                 ],
                 "title": "SettingsPanelResource"
+            },
+            "SharePermission": {
+                "type": "string",
+                "description": "What a share lets its audience do with a dashboard: `view` it, or `edit` it (rename it, lay it out, change its placements' settings). Deleting and sharing stay the owner's. Edit includes view.\n",
+                "enum": [
+                    "view",
+                    "edit"
+                ],
+                "title": "SharePermission"
             },
             "ShellResource": {
                 "properties": {
@@ -1607,6 +2008,35 @@
                 ],
                 "title": "StoreDashboardRequest"
             },
+            "StoreDashboardShareRequest": {
+                "type": "object",
+                "description": "Shares a dashboard with an audience: 201 with the new share, or 200 when\nthe dashboard was shared with that audience already and its one share\ntook the new permission and label (D-014).",
+                "properties": {
+                    "audience_type": {
+                        "type": "string",
+                        "enum": [
+                            "user"
+                        ]
+                    },
+                    "audience_id": {
+                        "type": "string"
+                    },
+                    "permission": {
+                        "$ref": "#/components/schemas/SharePermission"
+                    },
+                    "label": {
+                        "type": "string",
+                        "maxLength": 255
+                    }
+                },
+                "required": [
+                    "audience_type",
+                    "audience_id",
+                    "permission",
+                    "label"
+                ],
+                "title": "StoreDashboardShareRequest"
+            },
             "UpdateDashboardRequest": {
                 "type": "object",
                 "description": "Renames a dashboard, makes it the default, or turns it global or back.\nThe client sends the `version` it loaded; a dashboard changed since\nanswers 409.",
@@ -1630,6 +2060,20 @@
                     "version"
                 ],
                 "title": "UpdateDashboardRequest"
+            },
+            "UpdateDashboardShareRequest": {
+                "type": "object",
+                "description": "Changes one share, named by its uuid: its permission, its label, or both.",
+                "properties": {
+                    "permission": {
+                        "$ref": "#/components/schemas/SharePermission"
+                    },
+                    "label": {
+                        "type": "string",
+                        "maxLength": 255
+                    }
+                },
+                "title": "UpdateDashboardShareRequest"
             },
             "WidgetDefinitionResource": {
                 "properties": {
@@ -1687,6 +2131,30 @@
                             "width",
                             "height"
                         ]
+                    },
+                    "defaults": {
+                        "description": "Default setting values by key, merged under a placement's settings; `{}` when there are none.",
+                        "type": "object"
+                    },
+                    "settings": {
+                        "description": "The settings the widget validates; empty when it accepts any.",
+                        "items": {
+                            "properties": {
+                                "key": {
+                                    "type": "string"
+                                },
+                                "required": {
+                                    "description": "Whether the setting's rule contains `required`.",
+                                    "type": "boolean"
+                                }
+                            },
+                            "type": "object",
+                            "required": [
+                                "key",
+                                "required"
+                            ]
+                        },
+                        "type": "array"
                     }
                 },
                 "type": "object",
@@ -1698,7 +2166,9 @@
                     "component",
                     "lazy",
                     "default_size",
-                    "min_size"
+                    "min_size",
+                    "defaults",
+                    "settings"
                 ],
                 "title": "WidgetDefinitionResource"
             }

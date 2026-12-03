@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\JsonSchema\JsonSchemaTypeFactory;
 use RefactorCircus\Atrium\Domains\Dashboard\Resources\DashboardResource;
+use RefactorCircus\Atrium\Domains\Dashboard\Resources\DashboardShareResource;
 use RefactorCircus\Atrium\Domains\Dashboard\Resources\DashboardWidgetResource;
 use RefactorCircus\Atrium\Domains\Navigation\Http\Resources\ShellResource;
 use RefactorCircus\Atrium\Domains\Screens\Http\Resources\ResolvedScreenResource;
@@ -37,6 +38,11 @@ const ATRIUM_OPENAPI_RESPONSES = [
     'atrium.dashboards.update' => ['item', DashboardResource::class],
     'atrium.dashboards.destroy' => ['none', null],
     'atrium.dashboards.layout' => ['item', DashboardResource::class],
+    'atrium.dashboards.clone' => ['item', DashboardResource::class],
+    'atrium.dashboards.shares.index' => ['list', DashboardShareResource::class],
+    'atrium.dashboards.shares.store' => ['item', DashboardShareResource::class],
+    'atrium.dashboards.shares.update' => ['item', DashboardShareResource::class],
+    'atrium.dashboards.shares.destroy' => ['none', null],
     'atrium.dashboards.widgets.show' => ['item', DashboardWidgetResource::class],
     'atrium.widgets.index' => ['list', WidgetDefinitionResource::class],
     'atrium.search' => ['list', SearchResultResource::class],

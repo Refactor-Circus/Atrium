@@ -398,3 +398,24 @@ Notes for later groups:
 - Groups 6 and 8: under D-015 the API runs `auth:api`. A new API test that signs in with `actingAs($user)` works. One that names `'web'` gets 401.
 
 Deviations: none from the standards.
+
+## Wave 2 integration (groups 4, 6 and 7)
+
+Merged `--g4`, `--g6`, then `--g7`, each with `--no-ff`. The only conflict was this file, in `--g7`. The job worktree's uncommitted copy of this file and `tasks.md` already held the three groups' sections and ticks (group 4's in no branch), so both files were set aside before the merges and restored as the resolution.
+
+Fixes, so `composer test:unit` passes (1748 passed, 1 skipped):
+- Removed a stale `vendor/orchestra/testbench-core/laravel/config/atrium.php`. That is not a tracked file. `CommandsTest` runs `atrium:install`, which publishes the config into Testbench's skeleton without `--force` and leaves it there. A run before group 4 had published the v2 `routes.middleware` (`['web', 'auth', Authorize::class]`), and every later run loaded that copy over the package's D-015 default. Six tests failed this way: `ConfigTest`, `RoutesApiTest`, `PluginRoutesTest` and three in `PlugAndPlayTest`. Deleting the copy in the test was tried and reverted: under `--parallel`, another process can list the folder and then `require` the deleted file.
+- `workbench/app/OpenApi/AtriumOpenApi.php`: `DashboardShareResource` joins `RESOURCES`. `RESPONSES` gains group 6's five routes, with the statuses the spec and the requests give:
+  - `clone`: 201, `item`, `DashboardResource` with `meta.abilities`;
+  - `shares.index`: 200, `list`;
+  - `shares.store`: 201 (an upsert answers 200);
+  - `shares.update`: 200, `item`;
+  - `shares.destroy`: 204, `none`.
+- `tests/Feature/OpenApiTest.php`: `ATRIUM_OPENAPI_RESPONSES` gains the same five routes, as group 6's notes give them.
+- `openapi.json` regenerated (`composer openapi:export`), and `ui/sdk/src/client/schema.d.ts` regenerated from it (`node ui/scripts/generate-client.mjs`). Group 6's routes and group 7's catalogue `defaults`/`settings` had left both stale.
+- `dist/build.json` rebuilt (`pnpm -C ui build`, with Herd's Node 22 `pnpm`). Only the hash changed, because `schema.d.ts` is one of its sources.
+
+Notes:
+- Group 9 still owns AC 13: the SDK types (`ui/sdk/src/types/**`), `fixtures.test-d.ts`, `dashboard.test.ts` and a final regeneration. `composer test:ui` was not run.
+- Next integration: if a merged group changes a `config/atrium.php` default, such as group 8's `atrium.mcp`, first delete `vendor/orchestra/testbench-core/laravel/config/atrium.php`. Otherwise the copy `CommandsTest` published keeps the old defaults.
+- `composer analyse` and Pint on the changed PHP pass.
