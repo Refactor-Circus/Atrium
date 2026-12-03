@@ -11,6 +11,14 @@ import { openAtrium, type AtriumPage } from './harness'
  * The `boot` fixture module records the order from inside the page
  * (`window.__atriumBootLog`): Vitest under happy-dom cannot see Nuxt's
  * plugin order, a real browser can.
+ *
+ * The integration guard is added once, by Atrium's client plugin, and runs
+ * on every navigation (":guarded" shows it ran on the first). The fixture
+ * logs the guards added between its `setup()` and the first navigation,
+ * which is the boot order. Nuxt adds one-shot guards of its own after that
+ * (scroll restoration, `<NuxtLayout>` and `<NuxtPage>` while hydrating,
+ * `nuxt:prefetch` on `app:mounted`); they are Nuxt's, not the boot's, so
+ * the fixture leaves them out.
  */
 
 interface PageWindow {

@@ -4,12 +4,12 @@ import { defineComponent as t, h as n } from "vue";
 var r = window.__atriumBootLog ??= [];
 r.push("boot:declared");
 function i(e, t) {
-	let n = t.beforeEach.bind(t);
-	t.beforeEach = (e) => (r.push("guard"), n(e)), t.afterEach((e) => {
-		r.push(`navigation:${String(e.name)}${e.meta.atriumUnavailable ? ":guarded" : ""}`);
+	let n = t.beforeEach.bind(t), i = !1;
+	t.beforeEach = (e) => (i || r.push("guard"), n(e)), t.afterEach((e) => {
+		i = !0, r.push(`navigation:${String(e.name)}${e.meta.atriumUnavailable ? ":guarded" : ""}`);
 	});
-	let i = e.mount.bind(e);
-	e.mount = ((...e) => (r.push("mount"), i(...e)));
+	let a = e.mount.bind(e);
+	e.mount = ((...e) => (r.push("mount"), a(...e)));
 }
 var a = t({
 	name: "BootPublicPage",

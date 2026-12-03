@@ -74,8 +74,14 @@ describe('the v2 shell on Nuxt', () => {
   it('renders the settings screen, a card per panel', async () => {
     atrium = await openAtrium(clientDir, { path: '/settings' })
 
-    await atrium.page.getByTestId('atrium-settings-demo').waitFor()
+    // The testid marks the visible card, not <UPageCard>'s overlay link
+    // (which takes the card's attributes when it has `to`, and has no box
+    // of its own); the card holds the link to its panel.
+    const card = atrium.page.getByTestId('atrium-settings-demo')
 
+    await card.waitFor()
+
+    expect(await card.getByRole('link', { name: 'Shop settings' }).getAttribute('href')).toBe('/atrium/settings/demo')
     expect(atrium.failures).toEqual([])
     expect(atrium.errors).toEqual([])
   })

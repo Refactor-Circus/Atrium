@@ -719,3 +719,35 @@ Test results:
 - `composer exec ringside check`: passed.
 
 Deviations: none.
+
+## Group 11
+
+Branch `ring-master/2026-12-03-1610-atrium-v3-nuxt-front-end-mcp-parity-dash`. The branch had no earlier group 11 work. pnpm was run through a shim placed first on PATH (`npx -y pnpm@10.18.0 "$@"`, in the session scratchpad).
+
+The two browser failures:
+- **The boot order (`boot.test.ts`).** The integration guard was already added only once. A temporary stack capture showed that it is the only guard Atrium adds. The four extra "guard" entries are Nuxt's own one-shot `router.beforeEach` calls, which come after the first navigation:
+  - scroll restoration in the router's `scrollBehavior`;
+  - the `<NuxtLayout>` and `<NuxtPage>` hydration guards;
+  - `nuxt:prefetch`'s layout guard on `app:mounted`.
+  
+  The `boot` fixture logged every `beforeEach` call, so it counted those too. It now logs only the guards added between its `setup()` and the first navigation, which is the boot order. The test's header says why: the guard is added once and runs on every navigation, and Nuxt's later guards are not part of the boot. The expected log is unchanged. The fixture's `dist/` was rebuilt (`node test/fixtures/modules/build.mjs boot`).
+- **The settings card (`shell.test.ts`).** When `<UPageCard>` has `to`, it passes its attributes to its overlay `<a>` (`inheritAttrs: false`, `v-bind="{ to, target, ...$attrs }"`). That link is 0px wide, so Playwright treats it as hidden. v2.0.0 put the testid in the same place; happy-dom never checked visibility. `pages/settings/index.vue` now wraps each card in a grid cell (`<div class="grid">`), and that cell carries `atrium-settings-{key}`. The testid's name is unchanged (AC 7). The test now also checks that the card holds the "Shop settings" link to `/atrium/settings/demo`.
+
+Files:
+- `ui/app/app/pages/settings/index.vue`
+- `ui/app/test/browser/boot.test.ts`, `ui/app/test/browser/shell.test.ts`
+- `ui/app/test/fixtures/modules/boot/src/atrium.ts`, `ui/app/test/fixtures/modules/boot/dist/atrium/{atrium.js,build.json}`
+- `dist/build.json`, `dist/_nuxt/` (the settings page chunk and the chunk that imports it were rebuilt)
+
+Tests:
+- Browser tests: 3 files, 14 passed.
+- `composer test:ui` (shim on PATH) passed end to end:
+  - client and theme checks, then typecheck;
+  - SDK Vitest: 286 passed;
+  - browser tests: 14 passed;
+  - `dist/ matches a fresh build`, with the entry script at 11139 bytes gzipped against a 14646-byte budget;
+  - the consumer build, then build.
+- `pest tests/Feature/Frontend`: 67 passed.
+- As instructed, the full `composer test` was not run. 11.2 is ticked for the gate to run.
+
+Deviations: none.

@@ -16,9 +16,9 @@
     "sdk/package.json",
     "pnpm-lock.yaml"
   ],
-  "hash": "f1df6d3c13cf6dc850b9e0475bdf2923a2402814e38f4166413e0a14640834c3",
+  "hash": "aeddeb2691a1830936cd20e8d87b4a81939180e02f9a9272e0d30d78e4f5b15e",
   "entry": {
-    "script": "_nuxt/C7OUcvMu.js",
+    "script": "_nuxt/D2i7Jplr.js",
     "styles": [
       "_nuxt/entry.DeDELdQy.css",
       "_nuxt/refactor-circus-atrium-ui.BaXFdnJg.css"

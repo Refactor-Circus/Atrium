@@ -7,8 +7,8 @@ import type { NavigationGuardWithThis, Router } from 'vue-router'
  * committed as built. It writes what it sees to `window.__atriumBootLog`:
  * its script running (before Nuxt's entry), its `setup()` (Atrium's client
  * plugin installing the modules), every guard the app adds to the router
- * after it, every navigation (and whether the integration guard marked it),
- * and the app's mount. It also brings a public page, for the layout test.
+ * after it and before the first navigation, every navigation (and whether
+ * the integration guard marked it), and the app's mount. It also brings a public page, for the layout test.
  */
 const log = ((window as unknown as { __atriumBootLog?: string[] }).__atriumBootLog ??= [])
 
@@ -16,14 +16,21 @@ log.push('boot:declared')
 
 function watchBoot(app: App, router: Router): void {
   const addGuard = router.beforeEach.bind(router)
+  let navigated = false
 
+  // Only the guards of the boot order: those added before the first
+  // navigation. Nuxt's own one-shot guards come later (scroll restoration,
+  // <NuxtLayout> and <NuxtPage> while hydrating, nuxt:prefetch).
   router.beforeEach = (guard: NavigationGuardWithThis<undefined>) => {
-    log.push('guard')
+    if (!navigated) {
+      log.push('guard')
+    }
 
     return addGuard(guard)
   }
 
   router.afterEach((to) => {
+    navigated = true
     log.push(`navigation:${String(to.name)}${to.meta.atriumUnavailable ? ':guarded' : ''}`)
   })
 
