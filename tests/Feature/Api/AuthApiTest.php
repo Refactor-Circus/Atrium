@@ -68,6 +68,7 @@ final class AuthApiTest extends TestCase
         $parameters = [
             'dashboard' => '01900000-0000-7000-8000-00000000d000',
             'widget' => '01900000-0000-7000-8000-000000000000',
+            'share' => '01900000-0000-7000-8000-00000000a000',
             'panel' => 'missing',
             'screen' => 'missing.screen',
         ];
@@ -90,7 +91,9 @@ final class AuthApiTest extends TestCase
 
         $this->assertArrayHasKey('atrium.plugins.routed.index', $routes);
         $this->assertArrayHasKey('atrium.screens.show', $routes);
-        $this->assertCount(15, $routes);
+        $this->assertArrayHasKey('atrium.dashboards.clone', $routes);
+        $this->assertArrayHasKey('atrium.dashboards.shares.destroy', $routes);
+        $this->assertCount(20, $routes);
 
         return $routes;
     }

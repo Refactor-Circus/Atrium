@@ -208,3 +208,93 @@ Fixes, so `composer test:unit` passes (1642 passed, 1 skipped):
 Notes:
 - `ui/sdk/test/fixtures.test-d.ts` and `ui/sdk/test/dashboard.test.ts` (group 5's note above) are still for group 9; `composer test:ui` was not run.
 - `vendor/bin/testbench` removes `vendor/orchestra/testbench-core/laravel/vendor` when it exits, which breaks `SearchTest`'s process-driver case. After `composer openapi:export`, recreate that symlink to `vendor/` before running Pest.
+
+## Group 6
+
+Branch `ring-master/2026-12-03-1610-atrium-v3-nuxt-front-end-mcp-parity-dash--g6`. There was no earlier work on this group, so this run started from the wave 1 integration commit.
+
+Files (all in `src/Domains/Dashboard/`):
+- `Actions/ShareDashboardAction`: upserts the share for the `(dashboard, audience)` pair, setting both `permission` and `label` (D-014). The returned share's `wasRecentlyCreated` tells the request whether to answer 201 or 200. Its domain guards throw field-keyed `ValidationException`s inside the transaction:
+  - `dashboard` for a global dashboard;
+  - `audience_type` for an alias that is not declared (a backstop for trusted callers);
+  - `audience_id` when no audience model has that key, including a non-numeric key for an integer-keyed model;
+  - `audience_id` when the audience is the dashboard's owner. Owner and audience are compared by alias and key, not morph class, so an alias mapped to the owner's parent class (the default `user => null` resolves to `Illuminate\Foundation\Auth\User`) still counts.
+- `Actions/UpdateDashboardShareAction`: a partial update of `permission` and `label` on one share.
+- `Actions/UnshareDashboardAction`: deletes one share.
+- `Actions/CloneDashboardAction`: in one transaction, creates the copy owned by the actor, with `is_global` and `is_default` false, `version` 1 and new uuids, then copies every placement with its settings, uninstalled widgets included. Shares are not copied. The default name is `"{name} (copy)"`: the source name is cut so the whole name fits `CloneDashboardData::NAME_MAX_LENGTH` and the suffix is kept. With no actor, it throws a 422 keyed `dashboard`.
+- `Data/ShareDashboardData`:
+  - `audience_type` must be in the keys of `atrium.audiences.types`.
+  - `audience_id` is a string of at most 255 characters or an integer, and is stored as a string.
+  - `permission` must be a `SharePermission`.
+  - `label` is a required string, max 255.
+- `Data/UpdateDashboardShareData`: `permission` and `label`, both `sometimes|required`, with `Missing` for fields left out.
+- `Data/CloneDashboardData`: an optional `name`, max `NAME_MAX_LENGTH` (255), the same constant the action truncates to.
+- `Resources/DashboardShareResource` sends `uuid`, `audience_type`, `audience_id`, `label` and `permission`, with a `schema()`.
+- `Http/Controllers/DashboardShareController` (`index`, `store`, `update`, `destroy`) and `DashboardCloneController` (`store`). Each method is a single `return $request->persist();`.
+- `Http/Requests/Shares/`:
+  - `IndexDashboardShareRequest`, `StoreDashboardShareRequest`, `UpdateDashboardShareRequest` and `DeleteDashboardShareRequest`, all authorizing through `DashboardSharePolicy` (`viewAny`/`create` with the dashboard, `update`/`delete` with the share).
+  - `Concerns/ResolvesRouteShare`: finds `{share:uuid}` among the bound dashboard's shares. A share of another dashboard, an unknown uuid or a malformed one is a 404 (`ModelNotFoundException`). The controllers take only their request, so the route does no implicit binding.
+- `Http/Requests/CloneDashboardRequest`: authorizes `clone` and answers 201 with `DashboardManager::resource()`.
+- `routes.php` adds five routes, all on `{dashboard:uuid}`:
+  - `POST dashboards/{dashboard:uuid}/clone` (`dashboards.clone`);
+  - `GET` and `POST dashboards/{dashboard:uuid}/shares` (`.shares.index`, `.shares.store`);
+  - `PATCH` and `DELETE dashboards/{dashboard:uuid}/shares/{share:uuid}` (`.shares.update`, `.shares.destroy`), with `scopeBindings()`.
+
+Outside the group's list, needed by this group's change:
+- Eight action events in `src/Domains/Dashboard/Events/` (AC 22):
+  - `DashboardSharingActionEvent` / `DashboardSharedActionEvent`;
+  - `DashboardShareUpdatingActionEvent` / `DashboardShareUpdatedActionEvent`;
+  - `DashboardUnsharingActionEvent` / `DashboardUnsharedActionEvent`;
+  - `DashboardCloningActionEvent` / `DashboardClonedActionEvent`.
+  `Events/**` belonged to group 5, but no group's list includes these files.
+- `tests/Feature/Api/RoutesApiTest.php` (group 4's file): the five routes are added to `ROUTES`, which lists every route under the prefix, and the two share routes with `{share}` are asserted to enforce scoped bindings. Only the `ROUTES` constant and that test change, so this should merge cleanly with group 4's middleware edits.
+- `tests/Feature/Api/AuthApiTest.php`: a `share` route parameter is added, and the route count goes from 15 to 20.
+
+Tests:
+- `tests/Feature/Dashboard/ShareActionsTest.php` covers:
+  - the upsert, with no duplicate row, and a share per dashboard;
+  - team audiences;
+  - the field-keyed refusals: the rules through `ShareDashboardData::from()`, and the guards through the action;
+  - partial update;
+  - unshare;
+  - owner-only share management, through the policy;
+  - the manage-global ability on a global dashboard;
+  - the three event pairs, and a starting event with no finished event on a refusal.
+- `tests/Feature/Dashboard/CloneActionTest.php` covers:
+  - ownership, flags, uuids and version;
+  - placements copied with their settings, uninstalled ones included;
+  - shares not copied;
+  - a given name, and a default name truncated to 255 that keeps ` (copy)`;
+  - a failing placement copy rolling back the whole clone, with no finished event;
+  - cloning a global dashboard;
+  - the no-actor guard;
+  - who may clone;
+  - the event pair.
+- `tests/Feature/Api/DashboardShareApiTest.php` covers:
+  - the route methods, URIs and uuid bindings;
+  - index: owner only, 403 for a sharee, 404 for a stranger;
+  - store: 201, then 200 on an upsert with no duplicate row;
+  - the six field-keyed 422s, plus `dashboard` for a global dashboard;
+  - update and destroy by share uuid, owner only;
+  - 404 for a share reached through another dashboard, and for an unknown or malformed uuid;
+  - 401 for a guest.
+- `tests/Feature/Api/DashboardCloneApiTest.php` covers:
+  - the route;
+  - 201 with the full `DashboardResource` (`owned`, `permission` `owner`, `version` 1, placements, abilities);
+  - a given name, and the 422s on `name`;
+  - a sharee's clone, which takes no shares with it;
+  - cloning a global dashboard;
+  - 404 for a dashboard the user cannot see;
+  - 401 for a guest.
+- Targeted runs pass:
+  - the four new files: 68 tests;
+  - `ArchTest`, `EventsTest`, `RoutesApiTest`, `AuthApiTest`, `PolicyTest`, `tests/Feature/Dashboard` and `Api/DashboardApiTest`: 194 tests.
+- `composer analyse` (PHPStan), Pint on the changed files, and `composer test:types` (100%) pass. The full suite was not run (the gate runs it).
+- Known red outside this group: `tests/Feature/OpenApiTest.php`. `openapi.json` lacks the five new routes, so the fresh-export and one-operation-per-route cases fail. Group 9 owns `openapi.json`, `schema.d.ts` and `OpenApiTest`'s `ATRIUM_OPENAPI_RESPONSES`, where clone is `item`/`DashboardResource`, shares index is `list`/`DashboardShareResource`, store and update are `item`/`DashboardShareResource`, and destroy is `none`. It regenerates them under AC 13, or the wave integration does as it did for wave 1.
+
+Deviations: none from the standards. The new actions use `Tables::db()->transaction()` as `actions/actions-events` asks; the older Dashboard actions still use `DB::transaction()`.
+
+Notes for group 8 (MCP):
+- Share tools find a share as `ResolvesRouteShare` does: among `$dashboard->shares()` by uuid. Set the `dashboard` relation before asking the policy.
+- `ShareDashboardAction` returns the share; `wasRecentlyCreated` tells a new share from an upsert.
+- `CloneDashboardAction::execute($dashboard, $data, $actor)` needs the actor as its third argument.
