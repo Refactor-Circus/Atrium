@@ -164,3 +164,11 @@ criteria: 13, 15, 27, 28
   - the `standards-feedback.md` rows: `atrium/components` stale, and the uuid departure;
   - the Boost skill update.
 - [x] 10.3 Run `composer test` and `composer test:ui`; all green.
+
+## Group 11: Rework 1: composer test:ui browser failures
+depends on: 3, 9
+files: ui/app/**, ui/sdk/src/**, ui/sdk/test/**, dist/**
+criteria: 2, 3, 6, 26
+
+- [ ] 11.1 Make `composer test:ui` pass. pnpm is not on PATH: put a shim first on PATH that runs `npx -y pnpm@10.18.0 "$@"` (for example in a temp dir), then run `composer test:ui`. Two browser tests fail: (1) `ui/app/test/browser/boot.test.ts` "the boot order": the integration guard runs on every navigation, so the log has extra "guard" entries after "navigation:path:guarded" and after "mount"; the guard must run once in the boot order the test expects (or, if repeat runs are correct, the test must say why). (2) `ui/app/test/browser/shell.test.ts` "renders the settings screen, a card per panel": `getByTestId('atrium-settings-demo')` resolves to a hidden `<a aria-label="Shop settings">` link, so the settings card is never visible. Rebuild `dist/` if the app changes.
+- [ ] 11.2 Run `composer test` and `composer test:ui`; all green.
