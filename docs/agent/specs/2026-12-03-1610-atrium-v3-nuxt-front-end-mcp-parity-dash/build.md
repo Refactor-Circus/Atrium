@@ -494,3 +494,7 @@ What is left:
 - 8.3: run `vendor/bin/pest` (the gate).
 - Outside this group's files: `docs/agent/standards/atrium/domains.md` lists eleven domains and should gain `Mcp`, per its own rule ("A new domain is added to this list").
 - `SearchTool` repeats the route's `MAX_LENGTH` (255) and query rule, and `ResolvesSettingsScreens` repeats the Settings requests' screen resolution. The Mcp domain may not import another domain's requests (ArchTest), and neither rule lives in a Data class or service it could share.
+
+## Groups 8 and 9 merged by hand (after run wf_9a7f68bc-109)
+
+`--g8` (salvaged) and `--g9` (partial) merged into the job branch cleanly. `composer test:unit` then: 1846 of 1905 pass. All 58 failures are group 8's: every `tests/Feature/Mcp/*ToolsTest` call fails with `Tool [atrium-…] not found`, because `AtriumServer` registers its tools only behind `ToolSearch::class => self::TOOLS`, so `AtriumServer::tool()` cannot reach them by name; ArchTest also wants `AtriumTool` final (it is the abstract base, so the arch rule needs an exception or the base moves). Tasks 8.2 and 8.3 unticked so group 8 finishes this. Group 9 continues the AC 26 UI per D-016.

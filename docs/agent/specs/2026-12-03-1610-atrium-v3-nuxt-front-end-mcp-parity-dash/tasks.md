@@ -134,7 +134,7 @@ criteria: 9, 10, 11, 12
   - per domain, the success payload matches HTTP, and denials carry the codes `forbidden`, `not_found`, `validation` and `conflict`, with field keys for validation;
   - an annotations reflection table;
   - ArchTest rules for the tools.
-- [x] 8.2 Implement `McpServiceProvider`, `AtriumServer`, the `AtriumTool` base with its error mapping, one tool per `atrium.*` API route, and `Parity`.
+- [ ] 8.2 Implement `McpServiceProvider`, `AtriumServer`, the `AtriumTool` base with its error mapping, one tool per `atrium.*` API route, and `Parity`.
 - [ ] 8.3 Run `vendor/bin/pest`; all green.
 
 ## Group 9: OpenAPI, SDK types and the front-end sharing, clone and settings UI
