@@ -22,7 +22,7 @@ depends on: none
 files: composer.json, composer.lock, config/atrium.php, tests/Feature/ConfigTest.php
 criteria: 9
 
-- [ ] 2.1 Write config tests:
+- [x] 2.1 Write config tests:
   - `atrium.mcp` defaults: `enabled` false and boolean-coerced, `path` `mcp/atrium`, `middleware` `['auth:api', Authorize::class]`;
   - `atrium.audiences` types and resolver;
   - `atrium.abilities.manage_global_dashboards`;

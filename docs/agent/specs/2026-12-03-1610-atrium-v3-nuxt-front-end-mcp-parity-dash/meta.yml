@@ -8,3 +8,7 @@ standards:
     version: dev-main
     reference: a5b675396232
 review_passes: 2
+runs:
+  - { workflow: ring-master-factory, run_id: wf_a9ec3243-70b, result: escalated, round: 0, date: 2026-12-03 }
+  - { workflow: ring-master-factory, run_id: wf_cc1a5363-719, result: escalated, round: 0, date: 2026-12-03 }
+  - { workflow: ring-master-factory, run_id: wf_79c80ba3-7e6, result: needs-decision, round: 0, date: 2026-12-03 }
