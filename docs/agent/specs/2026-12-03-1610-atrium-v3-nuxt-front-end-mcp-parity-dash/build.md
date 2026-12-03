@@ -498,3 +498,26 @@ What is left:
 ## Groups 8 and 9 merged by hand (after run wf_9a7f68bc-109)
 
 `--g8` (salvaged) and `--g9` (partial) merged into the job branch cleanly. `composer test:unit` then: 1846 of 1905 pass. All 58 failures are group 8's: every `tests/Feature/Mcp/*ToolsTest` call fails with `Tool [atrium-…] not found`, because `AtriumServer` registers its tools only behind `ToolSearch::class => self::TOOLS`, so `AtriumServer::tool()` cannot reach them by name; ArchTest also wants `AtriumTool` final (it is the abstract base, so the arch rule needs an exception or the base moves). Tasks 8.2 and 8.3 unticked so group 8 finishes this. Group 9 continues the AC 26 UI per D-016.
+
+## Group 9 (retry: 9.3)
+
+Branch `ring-master/2026-12-03-1610-atrium-v3-nuxt-front-end-mcp-parity-dash--g9`. The AC 26 UI was already committed in f4b0b0d (salvaged), per D-016:
+- `ui/sdk/src/components/AtriumShareDialog.vue` and `AtriumWidgetSettingsForm.vue`: internal, not exported. `atriumFieldErrors.ts` maps 422 errors to fields.
+- `AtriumDashboardPage.vue`: `dashboard-share` (owner only, never on a global dashboard) and `dashboard-clone` in the switcher.
+- `AtriumDashboardGrid.vue`: a settings button per placement in edit mode, only for widgets with settings; a 422's `widgets.{i}.settings.{key}` errors open that placement's form.
+- `useAtriumDashboard.ts`: list, add, edit and remove shares, and clone, by uuid.
+- `ui/sdk/locales/en.json`: the strings.
+- Tests: `ui/sdk/test/sharing.test.ts`, `widget-settings.test.ts`, and the share and clone cases in `dashboard.test.ts`. They cover every data-testid that 9.1 names.
+- `dist/**` rebuilt.
+
+This retry:
+- I checked that the salvaged work covers 9.1 and 9.2, then ticked 9.1, 9.2 and 9.3.
+- I committed two build outputs that the salvaged rebuild left uncommitted. Both are outside the group's file list:
+  - `ui/sdk/css/core-classes.css` gains `h-10`, which the share dialog uses;
+  - `ui/workbench/dist/atrium/build.json` gets the matching new hash.
+  
+  Without them, the `composer test:ui` dist diff would see a stale tree.
+
+Tests: as instructed, I did not run `composer test:ui` or `vendor/bin/pest`; the gate runs them (task 9.3).
+
+Deviations: none from the standards.

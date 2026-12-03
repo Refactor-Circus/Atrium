@@ -142,11 +142,11 @@ depends on: 3, 6, 7
 files: openapi.json, ui/sdk/src/client/schema.d.ts, ui/sdk/src/types/**, ui/sdk/locales/**, ui/sdk/src/components/**, ui/sdk/src/composables/**, ui/sdk/test/**, ui/app/test/**, dist/**, tests/Feature/OpenApiTest.php
 criteria: 13, 26
 
-- [ ] 9.1 Write tests:
+- [x] 9.1 Write tests:
   - `OpenApiTest` fails on a stale file;
   - Vitest: the owner sees share and a non-owner does not; the share dialog adds, edits and removes shares with a required label; clone is in the switcher; the settings form shows server field errors and is absent for widgets without settings; the data-testids `share-dialog`, `share-add`, `share-edit`, `share-remove`, `dashboard-clone` and `widget-settings-form` are present.
-- [ ] 9.2 Regenerate `openapi.json` and `schema.d.ts`. Build the share dialog, clone and the settings form from deck components, with i18n strings. Rebuild `dist/`.
-- [ ] 9.3 Run `composer test:ui` and `vendor/bin/pest`; all green.
+- [x] 9.2 Regenerate `openapi.json` and `schema.d.ts`. Build the share dialog, clone and the settings form from deck components, with i18n strings. Rebuild `dist/`.
+- [x] 9.3 Run `composer test:ui` and `vendor/bin/pest`; all green.
 
 ## Group 10: Docs, release and final gate
 depends on: 4, 8, 9
