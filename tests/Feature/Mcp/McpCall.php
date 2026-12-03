@@ -4,19 +4,25 @@ declare(strict_types=1);
 
 namespace RefactorCircus\Atrium\Tests\Feature\Mcp;
 
+use Laravel\Mcp\Request;
 use Laravel\Mcp\Server\Testing\TestResponse;
+use Laravel\Mcp\Server\Tools\ExecuteTools;
+use Laravel\Mcp\Server\Transport\FakeTransporter;
 use PHPUnit\Framework\Assert;
 use RefactorCircus\Atrium\Domains\Mcp\AtriumServer;
 use RefactorCircus\Atrium\Domains\Mcp\Tools\AtriumTool;
+use RefactorCircus\Keystone\Testing\McpTools;
 use RefactorCircus\Keystone\Testing\StructuredSchema;
 
 /**
- * Calls an Atrium tool the way a client reaches it, `tools/call` on
- * AtriumServer as the signed-in user, and reads its result as JSON, so the
- * structured content compares with an HTTP response's body.
+ * Calls an Atrium tool the way a client reaches it, through AtriumServer's
+ * tool search (`execute-tools`, Keystone's McpTools) as the signed-in user,
+ * and reads its result as JSON, so the structured content compares with an
+ * HTTP response's body.
  *
  * A successful structured answer is checked against the tool's
- * `outputSchema()` when it declares one.
+ * `outputSchema()` when it declares one: the routes with no JsonResource
+ * (shell, search, settings, screens) declare none (AC 11).
  */
 final class McpCall
 {
@@ -27,7 +33,7 @@ final class McpCall
      */
     public static function tool(string $tool, array $arguments = []): array
     {
-        $response = AtriumServer::tool($tool, $arguments);
+        $response = McpTools::call(AtriumServer::class, $tool, $arguments, checkSchema: false);
 
         Assert::assertInstanceOf(TestResponse::class, $response);
 
@@ -57,6 +63,28 @@ final class McpCall
             'structured' => $structured,
             'text' => array_values(array_map(fn (array $content): string => $content['text'] ?? '', $result['content'] ?? [])),
         ];
+    }
+
+    /**
+     * The JSON text `execute-tools` answers a call with, as a client reads it.
+     * McpTools decodes it to arrays, which turns an empty object into `[]`;
+     * this keeps `{}` as it went out.
+     *
+     * @param  class-string<AtriumTool>  $tool
+     * @param  array<string, mixed>  $arguments
+     */
+    public static function wire(string $tool, array $arguments = []): string
+    {
+        $execute = new AtriumServer(new FakeTransporter)->createContext()->tools()
+            ->first(fn (mixed $candidate): bool => $candidate instanceof ExecuteTools);
+
+        Assert::assertInstanceOf(ExecuteTools::class, $execute, 'AtriumServer offers its tools behind tool search.');
+
+        $envelope = $execute->handle(new Request([
+            'calls' => [['name' => app($tool)->name(), 'arguments' => $arguments]],
+        ]));
+
+        return (string) ($envelope[0] ?? null)?->content();
     }
 
     /**
