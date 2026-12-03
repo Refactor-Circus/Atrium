@@ -3,6 +3,10 @@ import { join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ATRIUM_SHARED_API, ATRIUM_SHARED_MODULES } from '@refactor-circus/atrium/shared'
 import { hashInputs, stylesheetClasses } from '@refactor-circus/atrium/vite'
+import { atriumUiConfig } from '../sdk/vite/ui-config.mjs'
+import tailwindColors from 'tailwindcss/colors'
+import type { NuxtModule } from 'nuxt/schema'
+import { addTemplate, defineNuxtModule } from 'nuxt/kit'
 import type { Plugin } from 'vite'
 
 /*
@@ -79,6 +83,71 @@ function coreClasses(css: string[]): string {
 `
 }
 
+const SHADES = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950] as const
+
+/**
+ * Nuxt UI's colour variables (`--ui-color-primary-500`, `--ui-primary` and
+ * the like) as a stylesheet, written at build time from the theme's colours
+ * (`atriumUiConfig.colors` over Nuxt UI's defaults). Nuxt UI's own `colors`
+ * plugin computes the same CSS in the browser from Tailwind's palette and
+ * injects it as an inline <style>: that put the palette in the entry script
+ * (the entry-size gate, D-013), and an inline style the page's CSP refuses.
+ * The theme's colours never change at runtime, so the plugin is left out.
+ */
+const atriumColors: NuxtModule = defineNuxtModule({
+  meta: { name: 'atrium:colors' },
+  setup(_options, nuxt) {
+    const ui = nuxt.options.appConfig.ui as { colors?: Record<string, string> } | undefined
+    const theme: Record<string, string> = { ...ui?.colors, ...atriumUiConfig.colors }
+    const palette = tailwindColors as unknown as Record<string, Record<number, string> | string>
+    const shade = (color: string, step: number): string => {
+      const scale = palette[color]
+
+      return typeof scale === 'object' ? scale[step] ?? '' : ''
+    }
+    const { neutral: _neutral, ...tones } = theme
+    const css = [
+      '/* Nuxt UI\'s colour variables, from Atrium\'s theme (ui/app/nuxt.config.ts). */',
+      '@layer base {',
+      '  :root {',
+      ...Object.entries(theme).flatMap(([key, color]) => SHADES.map(step => `    --ui-color-${key}-${step}: var(--color-${color === 'neutral' ? 'old-neutral' : color}-${step}, ${shade(color, step)});`)),
+      '  }',
+      '  :root, .light {',
+      ...Object.keys(tones).map(key => `    --ui-${key}: var(--ui-color-${key}-500);`),
+      '  }',
+      '  .dark {',
+      ...Object.keys(tones).map(key => `    --ui-${key}: var(--ui-color-${key}-400);`),
+      '  }',
+      '}',
+      ''
+    ].join('\n')
+
+    const template = addTemplate({ filename: 'atrium-ui-colors.css', getContents: () => css, write: true })
+
+    nuxt.options.css.push(template.dst)
+
+    nuxt.hook('app:resolve', (app) => {
+      app.plugins = app.plugins.filter(plugin => !/@nuxt[\\/]ui[\\/]dist[\\/]runtime[\\/]plugins[\\/]colors(?:\.\w+)?$/.test(plugin.src))
+    })
+  }
+})
+
+/**
+ * Marks Nuxt's `useFetch` module free of side effects. Its one top-level
+ * statement builds the composable (`createUseFetch.__nuxt_factory()`), so
+ * Rollup kept it, and `ohash` with it, in the entry whenever a plugin
+ * imported `#app` (as @pinia/nuxt does), though nothing calls `useFetch`.
+ */
+function atriumPureComposables(): Plugin {
+  return {
+    name: 'atrium:pure-composables',
+    apply: 'build',
+    transform(_code, id) {
+      return /[\\/]nuxt[\\/]dist[\\/]app[\\/]composables[\\/]fetch\.js$/.test(id) ? { moduleSideEffects: false } : null
+    }
+  }
+}
+
 /**
  * Writes `build.json` beside the client build, in the v2 shape the Blade
  * page reads (AC 3): the build's key, shared API and sources hash, Nuxt's
@@ -141,8 +210,12 @@ function atriumPageManifest(): Plugin {
 export default defineNuxtConfig({
   compatibilityDate: '2026-12-03',
   ssr: false,
-  modules: ['@nuxt/ui', '@pinia/nuxt'],
+  modules: ['@nuxt/ui', '@pinia/nuxt', atriumColors],
+  // One build folder for `nuxt prepare` (the typecheck) and `nuxt build`,
+  // which `ui/scripts/dist.mjs` copies the client build from.
+  buildDir: '.nuxt',
   css: ['~/assets/atrium.css'],
+  sourcemap: false,
   devtools: { enabled: false },
   telemetry: false,
   // The page sets each per request in `window.__NUXT__.config.app`: the
@@ -175,7 +248,14 @@ export default defineNuxtConfig({
     // the entry by its file (an `#entry` specifier would need the page's
     // import map to carry it).
     appManifest: false,
-    entryImportMap: false
+    entryImportMap: false,
+    // No server renders a payload for the client to revive (`ssr: false`),
+    // so devalue stays out of the entry.
+    renderJsonPayloads: false,
+    // v2 neither reloaded on a failed chunk nor forced a repaint between
+    // pages; neither belongs in the entry.
+    emitRouteChunkError: false,
+    navigationRepaint: false
   },
   hooks: {
     'vite:extendConfig'(config, { isClient }) {
@@ -204,7 +284,7 @@ export default defineNuxtConfig({
 
       const plugins = (config.plugins ??= [])
 
-      plugins.push(atriumPageManifest())
+      plugins.push(atriumPureComposables(), atriumPageManifest())
     }
   }
 })

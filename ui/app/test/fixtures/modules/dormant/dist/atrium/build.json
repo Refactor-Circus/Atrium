@@ -1,0 +1,9 @@
+{
+  "key": "dormant",
+  "shared_api": "2.0",
+  "root": "../..",
+  "inputs": [
+    "src"
+  ],
+  "hash": "bc6698719e2720e539875d77405694bb31c5c083c4e68b6d77af384400b75250"
+}

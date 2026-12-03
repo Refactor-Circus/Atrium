@@ -1,6 +1,6 @@
 {
   "key": "demo",
-  "shared_api": "1.0",
+  "shared_api": "2.0",
   "root": "../..",
   "inputs": [
     "src",
@@ -9,5 +9,5 @@
     "../sdk/css",
     "../sdk/vite"
   ],
-  "hash": "c07cf9add77acb17c870e5bff8b9fd7b0dd6cdee07551a396f16e3ec73ddc204"
+  "hash": "46a2f5d7d9b35be290f2f3d35b8e51d41e7b1ca1044d14e088e88d399f5da609"
 }
