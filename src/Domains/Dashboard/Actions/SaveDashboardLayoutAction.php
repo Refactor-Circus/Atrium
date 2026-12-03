@@ -13,11 +13,14 @@ use RefactorCircus\Atrium\Domains\Dashboard\Events\DashboardLayoutSavedActionEve
 use RefactorCircus\Atrium\Domains\Dashboard\Events\DashboardLayoutSavingActionEvent;
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardModel;
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardWidgetModel;
+use RefactorCircus\Atrium\Domains\Widgets\Services\WidgetRegistry;
 use RefactorCircus\Keystone\Actions\Action;
 
 class SaveDashboardLayoutAction extends Action
 {
     use ClaimsDashboardVersion;
+
+    public function __construct(private readonly WidgetRegistry $widgets) {}
 
     /**
      * Replace a dashboard's layout with the given one.
@@ -31,7 +34,12 @@ class SaveDashboardLayoutAction extends Action
      * made from. All of it runs in one transaction: a failure part way leaves
      * the old placements as they were.
      *
+     * Every placement of an installed widget has its settings, merged over the
+     * widget's defaults, checked against the widget's rules. The settings are
+     * stored as given: defaults are merged on read only (D-004).
+     *
      * @throws ValidationException with status 409, keyed `version`, when the dashboard changed since that version
+     * @throws ValidationException keyed `widgets.{i}.settings.{key}` when a placement's settings fail its widget's rules
      */
     protected function handle(DashboardModel $dashboard, SaveDashboardLayoutData $data): DashboardModel
     {
@@ -54,6 +62,9 @@ class SaveDashboardLayoutAction extends Action
 
             /** @var array<string, DashboardWidgetModel> $existing */
             $existing = $dashboard->widgets()->get()->keyBy('uuid')->all();
+
+            $this->guardSettings($data->widgets, $existing);
+
             $widgets = array_values($data->widgets);
 
             $kept = [];
@@ -86,6 +97,40 @@ class SaveDashboardLayoutAction extends Action
         });
 
         return $dashboard->refresh();
+    }
+
+    /**
+     * Check every placement of an installed widget against its widget's
+     * settings rules, including placements sent unchanged (D-007). A placement
+     * the dashboard already has is checked against the widget it was made
+     * for. Placements of uninstalled widgets keep their settings unchecked.
+     * Every failure is reported at once, keyed by the placement's key in the
+     * layout: `widgets.{i}.settings.{key}`.
+     *
+     * @param  array<int, WidgetPlacementData>  $widgets
+     * @param  array<string, DashboardWidgetModel>  $existing
+     *
+     * @throws ValidationException
+     */
+    private function guardSettings(array $widgets, array $existing): void
+    {
+        $errors = [];
+
+        foreach ($widgets as $index => $widget) {
+            $key = $widget->uuid !== null && isset($existing[$widget->uuid])
+                ? $existing[$widget->uuid]->widget_key
+                : $widget->widgetKey;
+
+            try {
+                $this->widgets->get($key)?->validateSettings($widget->settings ?? [], "widgets.{$index}.settings");
+            } catch (ValidationException $exception) {
+                $errors = [...$errors, ...$exception->errors()];
+            }
+        }
+
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
     }
 
     /**

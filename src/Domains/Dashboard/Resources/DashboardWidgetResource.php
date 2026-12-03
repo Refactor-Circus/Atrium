@@ -19,8 +19,12 @@ use RefactorCircus\Keystone\Http\Resources\JsonResource;
  * for a lazy one. A lazy placement on the dashboard has no `data` key at
  * all. `error` is present only when resolving failed and was isolated.
  *
+ * `settings` are the stored settings merged over the widget's defaults; the
+ * defaults are never stored (D-004).
+ *
  * An orphaned placement (its widget no longer registered) has a null
- * `component`, `title` and `icon`, and is never lazy.
+ * `component`, `title` and `icon`, is never lazy, and sends its stored
+ * settings as they are.
  *
  * @mixin DashboardWidgetModel
  */
@@ -76,7 +80,7 @@ final class DashboardWidgetResource extends JsonResource
                 'width' => $cell(),
                 'height' => $cell(),
             ])->required(),
-            'settings' => $schema->object()->description('The placement\'s settings, a JSON object.')->required(),
+            'settings' => $schema->object()->description('The placement\'s settings, a JSON object, merged over the widget\'s defaults; an orphaned placement sends its stored settings.')->required(),
             'data' => $schema->object()->nullable()->description('The resolved data; absent on a lazy placement, null when it failed or is not available.'),
             'error' => $schema->object([
                 'message' => $schema->string()->required(),
@@ -90,6 +94,7 @@ final class DashboardWidgetResource extends JsonResource
     public function toArray(Request $request): array
     {
         $definition = $this->definition();
+        $stored = $this->settings ?? [];
 
         $placement = [
             'uuid' => $this->uuid,
@@ -104,7 +109,7 @@ final class DashboardWidgetResource extends JsonResource
                 'width' => $this->grid_width,
                 'height' => $this->grid_height,
             ],
-            'settings' => self::object($this->settings ?? []),
+            'settings' => self::object($definition === null ? $stored : $definition->settingsFor($stored)),
         ];
 
         if ($this->resolved === null) {

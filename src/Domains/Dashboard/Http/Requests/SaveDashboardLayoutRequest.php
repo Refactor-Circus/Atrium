@@ -60,7 +60,9 @@ final class SaveDashboardLayoutRequest extends Request
 
     /**
      * Drop placements for widgets this request may not place, so an
-     * uninstalled or unauthorized widget cannot be persisted.
+     * uninstalled or unauthorized widget cannot be persisted. The rest keep
+     * their index in the payload, so a settings error the action raises
+     * (`widgets.{i}.settings.{key}`) names the placement the client sent.
      *
      * @return array<int, array<string, mixed>>
      */
@@ -71,9 +73,9 @@ final class SaveDashboardLayoutRequest extends Request
         /** @var array<int, array<string, mixed>> $submitted */
         $submitted = $this->validated('widgets', []);
 
-        return array_values(array_filter(
+        return array_filter(
             $submitted,
             fn (array $widget): bool => is_string($widget['widget_key'] ?? null) && isset($available[$widget['widget_key']]),
-        ));
+        );
     }
 }
