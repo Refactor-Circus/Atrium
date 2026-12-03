@@ -12,7 +12,7 @@ let cached: { base: string, client: AtriumClient } | null = null
  * An `openapi-fetch` client of Atrium's API, typed by `src/client/schema.d.ts`
  * and signed as every Atrium client is (AC 75):
  *
- *   const { data } = await useAtriumClient().GET('/dashboards/{dashboard}', { params: { path: { dashboard: slug } } })
+ *   const { data } = await useAtriumClient().GET('/dashboards/{dashboard}', { params: { path: { dashboard: uuid } } })
  *
  * `useAtriumApi()` stays the untyped ofetch twin. One client per page.
  */

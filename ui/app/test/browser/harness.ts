@@ -60,7 +60,7 @@ const FIXTURES = fileURLToPath(new URL('../fixtures/modules/', import.meta.url))
 const SDK_FIXTURES = fileURLToPath(new URL('../../../sdk/test/fixtures/', import.meta.url))
 const ASSETS = '/vendor/atrium/atrium/0123456789ab/'
 
-const dashboard = { slug: 'overview', name: 'Overview', is_default: true, version: 1, widgets: [] }
+const dashboard = { uuid: '019ab000-0000-7000-8000-000000000001', name: 'Overview', is_default: true, is_global: false, owned: true, permission: 'owner', version: 1, widgets: [] }
 
 /**
  * What Atrium's API answers the shell and its own pages with: the SDK's
@@ -71,7 +71,7 @@ const dashboard = { slug: 'overview', name: 'Overview', is_default: true, versio
 export const ATRIUM_API: Record<string, unknown> = {
   '/shell': JSON.parse(readFileSync(join(SDK_FIXTURES, 'shell.json'), 'utf8')),
   '/settings': JSON.parse(readFileSync(join(SDK_FIXTURES, 'settings.json'), 'utf8')),
-  '/dashboard': { data: dashboard, meta: { abilities: { update: false, delete: false } } },
+  '/dashboard': { data: dashboard, meta: { abilities: { update: false, delete: false, share: false, clone: false } } },
   '/dashboards': { data: [dashboard] }
 }
 

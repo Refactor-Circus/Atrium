@@ -16,9 +16,9 @@
     "sdk/package.json",
     "pnpm-lock.yaml"
   ],
-  "hash": "a47ffaebadc534f11b9672d0f678a1d066edb78ab5955570229bca37c1b895e9",
+  "hash": "66047ef85557b52bc2f9c4807e088348854ada63004dc76e37dcfc9d4a0bccd2",
   "entry": {
-    "script": "_nuxt/MGAl6Q8-.js",
+    "script": "_nuxt/BLwwnecv.js",
     "styles": [
       "_nuxt/entry.Byh8SAxo.css",
       "_nuxt/refactor-circus-atrium-ui.BaXFdnJg.css"
@@ -31,7 +31,7 @@
     "vue-i18n": "_nuxt/BKWJl-IR.js",
     "@vueuse/core": "_nuxt/BlqJh5xs.js",
     "openapi-fetch": "_nuxt/CLv9k5Qq.js",
-    "@refactor-circus/atrium": "_nuxt/8B_5wVC5.js",
+    "@refactor-circus/atrium": "_nuxt/CFS-TRum.js",
     "@refactor-circus/atrium/ui": "_nuxt/BjUZ_l2x.js"
   }
 }

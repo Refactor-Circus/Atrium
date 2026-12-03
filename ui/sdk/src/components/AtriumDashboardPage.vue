@@ -16,13 +16,13 @@ import { navigateTo } from '../runtime/context'
 
 /**
  * The dashboard screen: the switcher, and the dashboard's grid. Without a
- * slug it shows the user's default dashboard, creating their first one when
+ * uuid (D-006) it shows the user's default dashboard, creating their first one when
  * they have none (useAtriumDashboard).
  */
-const props = defineProps<{ slug?: string }>()
+const props = defineProps<{ uuid?: string }>()
 
 const { t } = useI18n()
-const { page, list, dashboard, abilities, create, remove, saveLayout } = useAtriumDashboard(() => props.slug)
+const { page, list, dashboard, abilities, create, remove, saveLayout } = useAtriumDashboard(() => props.uuid)
 
 useHead({ title: () => dashboard.value?.name ?? t('atrium.dashboard.title') })
 
@@ -32,8 +32,8 @@ const newName = ref('')
 const switcher = computed(() => [
   (list.data.value ?? []).map(d => ({
     label: d.name,
-    to: d.is_default ? '/' : `/d/${encodeURIComponent(d.slug)}`,
-    icon: d.slug === dashboard.value?.slug ? 'i-lucide-check' : undefined
+    to: d.is_default ? '/' : `/d/${encodeURIComponent(d.uuid)}`,
+    icon: d.uuid === dashboard.value?.uuid ? 'i-lucide-check' : undefined
   })),
   [{ label: t('atrium.dashboard.new'), icon: 'i-lucide-plus', onSelect: () => { naming.value = true } }]
 ])
@@ -43,7 +43,7 @@ async function submitNew() {
 
   naming.value = false
   newName.value = ''
-  await navigateTo(`/d/${encodeURIComponent(created.slug)}`)
+  await navigateTo(`/d/${encodeURIComponent(created.uuid)}`)
 }
 
 async function destroy() {
@@ -69,7 +69,7 @@ async function destroy() {
             </UButton>
           </UDropdownMenu>
           <UButton
-            v-if="dashboard && abilities.delete && slug"
+            v-if="dashboard && abilities.delete && uuid"
             icon="i-lucide-trash"
             color="error"
             variant="ghost"
@@ -87,7 +87,7 @@ async function destroy() {
       <UAlert v-else-if="page.error.value" color="error" :title="t('atrium.dashboard.load_failed')" />
       <AtriumDashboardGrid
         v-else-if="dashboard"
-        :key="`${dashboard.slug}:${dashboard.version}`"
+        :key="`${dashboard.uuid}:${dashboard.version}`"
         :dashboard="dashboard"
         :editable="abilities.update"
         :save="saveLayout"

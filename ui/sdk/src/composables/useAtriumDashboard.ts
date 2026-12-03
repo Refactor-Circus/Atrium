@@ -12,10 +12,10 @@ import type {
   AtriumLayoutWidget
 } from '../types/atrium'
 
-const NO_ABILITIES: AtriumAbilities = { update: false, delete: false }
+const NO_ABILITIES: AtriumAbilities = { update: false, delete: false, share: false, clone: false }
 
 /**
- * One dashboard by slug (or the user's default), and the list for the
+ * One dashboard by uuid (D-006), or the user's default, and the list for the
  * switcher.
  *
  * Reading never creates a dashboard; a user with none gets their first one
@@ -24,7 +24,7 @@ const NO_ABILITIES: AtriumAbilities = { update: false, delete: false }
  * dashboard is reloaded and the user told, instead of overwriting their
  * change.
  */
-export function useAtriumDashboard(slug: MaybeRefOrGetter<string | undefined>) {
+export function useAtriumDashboard(uuid: MaybeRefOrGetter<string | undefined>) {
   const api = useAtriumApi()
   const toast = useToast()
   const { t } = useI18n()
@@ -32,9 +32,9 @@ export function useAtriumDashboard(slug: MaybeRefOrGetter<string | undefined>) {
   const path = (s: string) => `/dashboards/${encodeURIComponent(s)}`
 
   const page = useAsyncData(
-    () => `atrium-dashboard:${toValue(slug) ?? ''}`,
+    () => `atrium-dashboard:${toValue(uuid) ?? ''}`,
     async () => {
-      const current = toValue(slug)
+      const current = toValue(uuid)
       const url = current ? path(current) : '/dashboard'
       const response = await api<AtriumDashboardResponse>(url)
 
@@ -83,7 +83,7 @@ export function useAtriumDashboard(slug: MaybeRefOrGetter<string | undefined>) {
     }
 
     try {
-      page.data.value = await api<AtriumDashboardResponse>(path(current.slug), { method: 'PUT', body: { name, version: current.version } })
+      page.data.value = await api<AtriumDashboardResponse>(path(current.uuid), { method: 'PUT', body: { name, version: current.version } })
       await list.refresh()
     } catch (error) {
       if (!await reloadIfStale(error)) {
@@ -99,7 +99,7 @@ export function useAtriumDashboard(slug: MaybeRefOrGetter<string | undefined>) {
       return
     }
 
-    await api(path(current.slug), { method: 'DELETE' })
+    await api(path(current.uuid), { method: 'DELETE' })
     await list.refresh()
   }
 
@@ -115,7 +115,7 @@ export function useAtriumDashboard(slug: MaybeRefOrGetter<string | undefined>) {
     }
 
     try {
-      page.data.value = await api<AtriumDashboardResponse>(`${path(current.slug)}/layout`, {
+      page.data.value = await api<AtriumDashboardResponse>(`${path(current.uuid)}/layout`, {
         method: 'PUT',
         body: { version: current.version, widgets }
       })
