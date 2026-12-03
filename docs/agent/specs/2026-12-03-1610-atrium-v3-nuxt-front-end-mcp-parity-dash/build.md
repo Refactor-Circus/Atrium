@@ -208,3 +208,33 @@ Fixes, so `composer test:unit` passes (1642 passed, 1 skipped):
 Notes:
 - `ui/sdk/test/fixtures.test-d.ts` and `ui/sdk/test/dashboard.test.ts` (group 5's note above) are still for group 9; `composer test:ui` was not run.
 - `vendor/bin/testbench` removes `vendor/orchestra/testbench-core/laravel/vendor` when it exits, which breaks `SearchTest`'s process-driver case. After `composer openapi:export`, recreate that symlink to `vendor/` before running Pest.
+
+## Group 7
+
+Branch `ring-master/2026-12-03-1610-atrium-v3-nuxt-front-end-mcp-parity-dash--g7`. The code and tests landed in cbceb66, from an earlier run that stopped before the bookkeeping. On the retry I checked that commit against AC 24 and 25, kept it, ticked the tasks and wrote this section.
+
+Files:
+- `src/Domains/Widgets/Data/WidgetDefinition.php`:
+  - `settings(array $rules)` and `defaults(array $defaults)` (both optional) and their `public private(set)` properties;
+  - `settingsFor(array $stored)`, which is `array_replace($defaults, $stored)`;
+  - `validateSettings(array $stored, string $attribute = 'settings')`: it validates the merged settings and throws a `ValidationException` keyed `{attribute}.{key}`. With no rules, anything passes (as in v2);
+  - `resolveData()` passes the merged settings to the resolver.
+- `src/Domains/Widgets/Http/Resources/WidgetDefinitionResource.php`: `defaults` is sent as `(object)`, so it is `{}` when empty. `settings` is a list of `{key, required}`, where `required` means the rule contains a bare `required` (`required_if` and the like don't count). Both are in `schema()`.
+- `src/Domains/Dashboard/Actions/SaveDashboardLayoutAction.php`: it takes `WidgetRegistry` in its constructor. Inside the transaction, after the version claim, `guardSettings()` checks every placement, including ones sent unchanged:
+  - An existing placement is checked against the widget it was made for; a new one against the `widget_key` it was sent with.
+  - Unregistered widgets are skipped (v2 D-006).
+  - All failures are gathered into one 422 keyed `widgets.{i}.settings.{key}`.
+  - Settings are stored exactly as submitted.
+- `src/Domains/Dashboard/Resources/DashboardWidgetResource.php`: `settings` is `settingsFor(stored)`. An orphaned placement sends its stored settings unchanged. The `schema()` description says so.
+- `src/Domains/Dashboard/Data/WidgetPlacementData.php`: docblock only. `rules()` stays structural.
+- Tests: `tests/Feature/Widgets/WidgetSettingsTest.php` (the definition API, and the action guard: errors keyed per placement, unchanged placements checked, an old placement failing new rules rolls the save back, uninstalled placements left unchecked, no defaults stored, a later default change reaches existing placements) and `tests/Feature/Api/WidgetSettingsApiTest.php` (the catalogue's `defaults: {}` and `settings`, its `schema()`, the HTTP 422, merged settings in the layout response).
+- Outside the group's list (all needed by this group's change):
+  - `src/Domains/Dashboard/Http/Requests/SaveDashboardLayoutRequest.php`: `allowedWidgets()` no longer re-indexes with `array_values`. It still drops placements the user may not place, but the rest keep their payload index, so `widgets.{i}.settings.{key}` names the placement the client sent. The action re-indexes when it writes.
+  - `tests/Feature/Api/WidgetApiTest.php` and `tests/Feature/Api/ContractFixturesTest.php`: they now expect the new `defaults` and `settings` keys in the catalogue.
+  - `ui/sdk/test/fixtures/integrations/{impex,polycart,roster,showroom}.json`: the same two keys added to each widget.
+
+Tests:
+- The suite was not run on this retry (the gate runs it).
+- Expected red outside this group: `tests/Feature/OpenApiTest.php`. `WidgetDefinitionResource::schema()` gains `defaults` and `settings`, and the placement `settings` description changes, so `openapi.json` and `ui/sdk/src/client/schema.d.ts` are stale until group 9 regenerates them (AC 13; the files are in group 9's list). If the gate needs it green first, regenerate them as the wave 1 integration did: `composer openapi:export`, then `generate:client`.
+
+Deviations: none.

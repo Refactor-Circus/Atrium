@@ -114,14 +114,14 @@ depends on: 5
 files: src/Domains/Widgets/Data/WidgetDefinition.php, src/Domains/Widgets/Http/Resources/WidgetDefinitionResource.php, src/Domains/Dashboard/Actions/SaveDashboardLayoutAction.php, src/Domains/Dashboard/Resources/DashboardWidgetResource.php, src/Domains/Dashboard/Data/WidgetPlacementData.php, tests/Feature/Widgets/WidgetSettingsTest.php, tests/Feature/Api/WidgetSettingsApiTest.php
 criteria: 24, 25
 
-- [ ] 7.1 Write tests:
+- [x] 7.1 Write tests:
   - `settings()` and `defaults()`;
   - the catalogue sends `defaults` as an object (`{}` when empty) and `settings` as `[{key, required}]`;
   - every installed placement is validated on save, with errors keyed `widgets.{i}.settings.{key}`;
   - uninstalled placements are left unchecked;
   - stored settings hold no defaults, and a later change to a default reaches existing placements.
-- [ ] 7.2 Implement `settings`, `defaults`, `validateSettings` and `settingsFor`. Add the guard to `SaveDashboardLayoutAction`. Update the resources and their `schema()`.
-- [ ] 7.3 Run `vendor/bin/pest`; all green.
+- [x] 7.2 Implement `settings`, `defaults`, `validateSettings` and `settingsFor`. Add the guard to `SaveDashboardLayoutAction`. Update the resources and their `schema()`.
+- [x] 7.3 Run `vendor/bin/pest`; all green.
 
 ## Group 8: MCP domain and parity
 depends on: 2, 6, 7
