@@ -32,7 +32,7 @@ describe('AtriumWidget', () => {
     const wrapper = await mountSuspended(AtriumWidget, { props: { dashboardUuid: '019ab000-0000-7000-8000-000000000001', placement: lazy } })
     await settle()
 
-    expect(api).toHaveBeenCalledExactlyOnceWith(`/dashboards/overview/widgets/${lazy.uuid}`)
+    expect(api).toHaveBeenCalledExactlyOnceWith(`/dashboards/019ab000-0000-7000-8000-000000000001/widgets/${lazy.uuid}`)
     expect(wrapper.find('[data-testid="services"]').text()).toBe('APIQueue')
   })
 
