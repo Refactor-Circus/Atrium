@@ -29,7 +29,7 @@ function pageUser(): User
  */
 function bootData(string $html): array
 {
-    preg_match('#<script type="application/json" id="atrium-boot">(.*?)</script>#s', $html, $matches);
+    preg_match('#<script type="application/json" id="atrium-boot"[^>]*>(.*?)</script>#s', $html, $matches);
 
     /** @var array<string, mixed> */
     return json_decode($matches[1] ?? 'null', true, flags: JSON_THROW_ON_ERROR);
@@ -61,13 +61,13 @@ it('serves the page at client_path and every path under it, for the front end to
     $this->actingAs(pageUser())->get($path)
         ->assertOk()
         ->assertHeader('Cache-Control', 'no-store, private')
-        ->assertSee('<div id="atrium"></div>', false);
+        ->assertSee('<div id="__nuxt"></div>', false);
 })->with(['/atrium', '/atrium/', '/atrium/showroom/products/VEC-1', '/atrium/settings?tab=x']);
 
 it('keeps the API\'s own paths out of the page', function (): void {
     $this->actingAs(pageUser())->get('/atrium/api/nothing-here')
         ->assertNotFound()
-        ->assertDontSee('<div id="atrium"></div>', false);
+        ->assertDontSee('<div id="__nuxt"></div>', false);
 });
 
 it('sends a guest to the app\'s login and refuses a user the gate refuses', function (): void {

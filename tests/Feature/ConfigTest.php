@@ -99,15 +99,18 @@ function configWithEnv(array $env): array
     }
 }
 
-it('defaults the API routes to the atrium/api prefix, the session, the host guard and Authorize last', function (): void {
+it('defaults the API routes to the atrium/api prefix, the api group, the Passport guard and Authorize last', function (): void {
     /** @var array<string, mixed> $config */
     $config = require configFilePath();
 
+    // D-015: the `api` group binds `{dashboard:uuid}`, Passport's guard signs
+    // the user in, and Authorize (the viewAtrium gate) runs last.
     expect($config['routes'])->toBe([
         'enabled' => true,
         'prefix' => 'atrium/api',
-        'middleware' => ['web', 'auth', Authorize::class],
-    ])->and($config['client_path'])->toBe('/atrium')
+        'middleware' => ['api', 'auth:api', Authorize::class],
+    ])->and(config('atrium.routes.middleware'))->toBe(['api', 'auth:api', Authorize::class])
+        ->and($config['client_path'])->toBe('/atrium')
         ->and($config['client'])->toBe(['enabled' => true, 'middleware' => ['web', 'auth', Authorize::class]])
         ->and($config['assets'])->toBe(['path' => 'vendor/atrium'])
         ->and($config['scripts'])->toBe([])
@@ -118,16 +121,24 @@ it('defaults the API routes to the atrium/api prefix, the session, the host guar
 it('documents the prefix, the middleware and that Authorize stays last', function (): void {
     expect(routesBanner())
         ->toContain('`atrium/api`')
-        ->toContain("['web', 'auth', Authorize::class]")
+        ->toContain("['api', 'auth:api', Authorize::class]")
         ->toContain('Keep')
         ->toContain('Authorize::class last');
 });
 
-it('says Atrium ships no authentication and names guards to add', function (): void {
+it('says the API signs in through Passport, with the page\'s cookie, and names another guard to swap in', function (): void {
     expect(routesBanner())
-        ->toContain('Atrium ships no authentication')
+        ->toContain('Laravel Passport')
+        ->toContain('passport:install')
+        ->toContain('`passport` driver')
+        ->toContain('CreateFreshApiToken')
         ->toContain('`auth:sanctum`')
-        ->toContain('`auth:api`');
+        ->toContain('`auth:api`')
+        ->not->toContain('Atrium ships no authentication');
+});
+
+it('documents that the page sets the Passport cookie the front end calls the API with', function (): void {
+    expect(pageBanner())->toContain('CreateFreshApiToken');
 });
 
 it('documents client_path, the page, its assets and the app\'s scripts', function (): void {

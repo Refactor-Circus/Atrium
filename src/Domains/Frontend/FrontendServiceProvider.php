@@ -8,6 +8,7 @@ use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Route;
+use Laravel\Passport\Http\Middleware\CreateFreshApiToken;
 use RefactorCircus\Atrium\Domains\Access\Http\Middleware\Authorize;
 use RefactorCircus\Atrium\Domains\Frontend\Http\Controllers\FrontendController;
 use RefactorCircus\Atrium\Domains\Frontend\Services\AppPage;
@@ -65,9 +66,11 @@ final class FrontendServiceProvider extends ServiceProvider
         $base = trim((string) (is_string($path = $config->get('atrium.client_path', '/atrium')) ? $path : '/atrium'), '/');
         $middleware = $config->get('atrium.client.middleware', ['web', 'auth', Authorize::class]);
 
+        // Passport's API cookie (D-008), after the host's session, guard and
+        // the gate: the front end calls the API (`auth:api`) with it.
         Route::get(($base === '' ? '' : $base.'/').'{path?}', [FrontendController::class, 'show'])
             ->where('path', $this->pagePaths($base, [$assets, (string) $config->get('atrium.routes.prefix', 'atrium/api')]))
-            ->middleware(is_array($middleware) ? $middleware : [])
+            ->middleware([...(is_array($middleware) ? $middleware : []), CreateFreshApiToken::class])
             ->name('atrium.app')
             ->fallback();
     }

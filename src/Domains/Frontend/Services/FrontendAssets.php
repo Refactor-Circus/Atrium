@@ -78,6 +78,15 @@ final class FrontendAssets
     }
 
     /**
+     * The URL Atrium's build is served under, with its trailing slash: Nuxt's
+     * `cdnURL`, which the client resolves its lazy chunks against.
+     */
+    public function atriumBaseUrl(): string
+    {
+        return $this->url('atrium', $this->atrium()->version(), '').'/';
+    }
+
+    /**
      * The URLs of a module's scripts and styles.
      *
      * @return array{scripts: list<string>, styles: list<string>}
