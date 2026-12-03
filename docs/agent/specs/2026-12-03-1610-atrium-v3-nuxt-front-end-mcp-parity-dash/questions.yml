@@ -1,0 +1,113 @@
+- id: Q-001
+  question: "Can a dashboard's `is_global` flag be changed after creation, and who can set it?"
+  options:
+    - "Settable only at creation by users with the manage-global ability; immutable afterwards"
+    - "Settable on create and update by users with the manage-global ability; toggling to global sets owner to null and drops shares, and toggling back assigns the actor as owner"
+    - "No API flag: global dashboards are created only through a separate admin path (seeder or command)"
+  recommendation: "Settable only at creation by users with the manage-global ability; immutable afterwards"
+  evidence: "AC 14 adds `is_global`, AC 18 gates management and says owner = null, AC 20 exposes the flag. Nothing makes it writable or defines the owner or shares side effects of toggling."
+  source: spec-review
+- id: Q-002
+  question: "Is `laravel/mcp` a hard `require` or optional behind `class_exists()` and `suggest`?"
+  options:
+    - "Hard `require` (as AC 9 states), since MCP parity is a core promise"
+    - "Optional dependency behind `class_exists()` with `suggest`, with the Mcp domain and the parity test skipped when absent"
+  recommendation: "Hard `require` (as AC 9 states), since MCP parity is a core promise"
+  evidence: "AC 9 puts it in `require`, but the Risks section leaves the alternative open and notes `architecture/dependencies` prefers optional for integrations. The spec contradicts itself and should close it. Counterpoint (risk critic): MCP is off by default, so a hard require forces laravel/mcp on every upgrading host; architecture/dependencies prefers optional."
+  source: spec-review
+- id: Q-003
+  question: "How is `audience_label` derived for a share?"
+  options:
+    - "The audience model's `name` attribute, else `{alias} #{id}`"
+    - "A method on the `ResolvesAudiences` contract that hosts implement"
+    - "A config callback per audience type in `atrium.audiences.types`"
+  recommendation: "The audience model's `name` attribute, else `{alias} #{id}`"
+  evidence: "The Risks section says a convention is needed. AC 19 sends `audience_label`, but the convention is not in any criterion and it affects the public resource shape and contract."
+  source: spec-review
+- id: Q-004
+  question: "Are widget setting defaults persisted on layout save or merged only on read?"
+  options:
+    - "Merge at read time only; stored settings stay exactly as submitted"
+    - "Persist the merged settings (defaults over submitted) on layout save, and also merge when resolving widget data"
+  recommendation: "Merge at read time only; stored settings stay exactly as submitted"
+  evidence: "AC 25: 'Stored settings, and resolved widget data, see defaults merged in.' It is unclear whether this changes stored rows. That affects clone, version bumps and upgrade behaviour when a widget's defaults change. Testability critic recommended persisting; clone copies stored settings either way."
+  source: spec-review
+- id: Q-005
+  question: "What happens to v2 rows with owner NULL and is_shared = false during the v3 migration?"
+  options:
+    - "Convert them to is_global = true"
+    - "Delete them like the is_shared rows"
+    - "Leave them as orphans"
+  recommendation: "Convert them to is_global = true"
+  evidence: "v2 documents a null owner as 'shared with everyone'. The migration deletes only is_shared rows, so ownerless non-shared rows would be left invisible. Converting preserves them. The user decision to delete covers only is_shared rows."
+  source: spec-review
+- id: Q-006
+  question: "How are dashboard slugs made unambiguous now that owned, global and shared dashboards share one lookup namespace?"
+  options:
+    - "Globally unique slug (unique index, collision suffixes on create and clone)"
+    - "Unique per owner, with route binding resolved against visibleTo and a deterministic precedence of owned, then global, then shared"
+    - "Bind by uuid instead of slug"
+  recommendation: "Globally unique slug (unique index, collision suffixes on create and clone)"
+  evidence: "database/migrations/2026_01_01_000000_create_atrium_dashboards_table.php has slug as a non-unique index. The spec binds {dashboard:slug} and models/stored-identifiers keeps dashboards keyed by slug, so uuid binding would change the public contract. The migration needs a dedupe step for existing duplicates."
+  source: spec-review
+- id: Q-007
+  question: "How should layout-save settings validation treat placements that already exist and fail new rules?"
+  options:
+    - "Validate only new or changed placements' settings"
+    - "Validate every placement on every save"
+  recommendation: "Validate only new or changed placements' settings"
+  evidence: "AC 25 validates settings merged over defaults on layout save. Validating everything would make dashboards with older stored settings unsavable after a host adds rules."
+  source: spec-review
+- id: Q-008
+  question: "What default guard and middleware should the opt-in MCP route use?"
+  options:
+    - "['auth', Authorize::class] as written (web session guard)"
+    - "['auth:sanctum' or the host's token guard, 'throttle:60,1', Authorize::class]"
+    - "No default auth, host must configure"
+  recommendation: "['auth:sanctum' or the host's token guard, 'throttle:60,1', Authorize::class]"
+  evidence: "AC 9 sets ['auth', Authorize::class]. MCP clients use bearer tokens, and tools bypass the API group's throttle middleware."
+  source: spec-review
+- id: Q-009
+  question: "Does the SDK and payload removal of is_shared require bumping ATRIUM_SHARED_API?"
+  options:
+    - "Keep it at 1.x as the spec says and document the type removal"
+    - "Bump to 2.x and make every module rebuild"
+  recommendation: "Keep it at 1.x as the spec says and document the type removal"
+  evidence: "AC 7 and 15. Suite modules must keep working unchanged. A bump would break that promise, so verify first that no suite module reads is_shared."
+  source: spec-review
+- id: Q-010
+  question: "What does the spike count as a pass or fail on, and how is the result recorded?"
+  options:
+    - "A committed browser-level test (Playwright or Vitest browser mode) with a v2.0.0-built fixture module, which stays in composer test:ui as a regression test"
+    - "A one-off script run during the spike only, with the result written in the PR"
+    - "A Node/happy-dom test only, without a real browser"
+  recommendation: "A committed browser-level test (Playwright or Vitest browser mode) with a v2.0.0-built fixture module, which stays in composer test:ui as a regression test"
+  evidence: "AC 1 and AC 6 depend on module instance identity and script ordering, which happy-dom cannot fully reproduce. The spec names no runner."
+  source: spec-review
+- id: Q-011
+  question: "How do MCP tools report forbidden, not-found, validation and version-conflict errors (the stand-ins for 403, 404, 422 and 409 in AC 11)?"
+  options:
+    - "A fixed mapping in AtriumTool: an isError response with a stable machine-readable code plus a message; validation errors keyed by field"
+    - "laravel/mcp defaults: a thrown exception's message, with no stable codes"
+    - "Field-keyed errors for validation only; other cases are free-text messages"
+  recommendation: "A fixed mapping in AtriumTool: an isError response with a stable machine-readable code plus a message; validation errors keyed by field"
+  evidence: "AC 11 and AC 17 say 'the MCP error stands in for...' and 'not-found on MCP' without a shape. Parity tests across about 18 tools need one assertion format."
+  source: spec-review
+- id: Q-012
+  question: "What is the shape of the widget catalogue's settings metadata in atrium.widgets.index (AC 24)?"
+  options:
+    - "`defaults` as an object per widget, plus `settings: [{key, required}]` listing the rule keys"
+    - "`defaults` plus the raw Laravel rules, serialised per key"
+    - "`defaults` plus a `required_settings` list of keys"
+  recommendation: "`defaults` as an object per widget, plus `settings: [{key, required}]` listing the rule keys"
+  evidence: "AC 24 says 'plus the setting keys with whether each is required' without a payload shape. It is a public API and SDK type contract, and the schema() and OpenAPI tests need it."
+  source: spec-review
+- id: Q-013
+  question: "What is the performance or size budget for the Nuxt build, and is it enforced?"
+  options:
+    - "Enforce a limit relative to the v2 dist/ (for example, entry JS at most 1.5x) in composer test:ui"
+    - "Report the size only, with no assertion"
+    - "Set an absolute byte budget"
+  recommendation: "Enforce a limit relative to the v2 dist/ (for example, entry JS at most 1.5x) in composer test:ui"
+  evidence: "The risks section says 'Measure it in the spike' with no pass condition, so the criterion can never fail."
+  source: spec-review
