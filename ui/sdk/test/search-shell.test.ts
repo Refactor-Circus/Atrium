@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { h } from 'vue'
-import DefaultLayout from '../../app/src/layouts/AtriumDefaultLayout.vue'
+import DefaultLayout from '../../app/app/layouts/default.vue'
 import AtriumSearch from '../src/components/AtriumSearch.vue'
 import { mockAtriumApi, mountSuspended, shell, useShell } from '../src/testing/index'
 

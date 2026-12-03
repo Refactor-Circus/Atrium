@@ -1,4 +1,4 @@
 {
   "extends": "../tsconfig.base.json",
-  "include": ["src", "test", "vite/*.d.mts", "../app/types"]
+  "include": ["src", "test", "vite/*.d.mts"]
 }

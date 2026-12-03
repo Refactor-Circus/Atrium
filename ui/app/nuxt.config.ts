@@ -7,7 +7,7 @@ import { atriumUiConfig } from '../sdk/vite/ui-config.mjs'
 import tailwindColors from 'tailwindcss/colors'
 import type { NuxtModule } from 'nuxt/schema'
 import { addTemplate, defineNuxtModule } from 'nuxt/kit'
-import type { Plugin } from 'vite'
+import type { Plugin, UserConfig } from 'vite'
 
 /*
  * Atrium's front end, on Nuxt 4 (v3): a client-only app served by the one
@@ -98,7 +98,7 @@ const atriumColors: NuxtModule = defineNuxtModule({
   meta: { name: 'atrium:colors' },
   setup(_options, nuxt) {
     const ui = nuxt.options.appConfig.ui as { colors?: Record<string, string> } | undefined
-    const theme: Record<string, string> = { ...ui?.colors, ...atriumUiConfig.colors }
+    const theme: Record<string, string> = { ...ui?.colors, ...(atriumUiConfig.colors as Record<string, string> | undefined) }
     const palette = tailwindColors as unknown as Record<string, Record<number, string> | string>
     const shade = (color: string, step: number): string => {
       const scale = palette[color]
@@ -258,11 +258,13 @@ export default defineNuxtConfig({
     navigationRepaint: false
   },
   hooks: {
-    'vite:extendConfig'(config, { isClient }) {
+    'vite:extendConfig'(viteConfig, { isClient }) {
       if (!isClient) {
         return
       }
 
+      // Nuxt types the config read-only; extending it in place is what this hook is for.
+      const config = viteConfig as UserConfig
       const build = (config.build ??= {})
       const rollup = (build.rollupOptions ??= {})
       const input = rollup.input

@@ -10,8 +10,10 @@ import {
   useAtriumShellStore,
   useAtriumTheme
 } from '@refactor-circus/atrium'
+import { useHead } from '@unhead/vue'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
 
 /**
  * The Atrium shell (D-077, D-091), Nuxt UI's dashboard: a <UDashboardGroup>

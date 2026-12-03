@@ -118,6 +118,27 @@ it('exports from each shared specifier\'s file every name v2 exported', function
     expect(array_values(array_diff(v2Exports()[$specifier], esmExports(distDirectory().'/'.$file))))->toBe([], "{$specifier} ({$file}) lost v2 exports");
 })->with(SHARED_SPECIFIERS);
 
+it('holds the v2.0.0 entry script as the size baseline, unchanged', function (): void {
+    /** @var array{file: string, bytes: int, sha256: string, max_ratio: float|int} $baseline */
+    $baseline = json_decode((string) file_get_contents(dirname(__DIR__, 2).'/Fixtures/v2-entry/baseline.json'), true, flags: JSON_THROW_ON_ERROR);
+    $file = dirname(__DIR__, 2).'/Fixtures/v2-entry/'.$baseline['file'];
+
+    expect(filesize($file))->toBe($baseline['bytes'])
+        ->and(hash_file('sha256', $file))->toBe($baseline['sha256'])
+        ->and($baseline['max_ratio'])->toEqual(1.5);
+});
+
+it('keeps the entry script within 1.5x the v2.0.0 entry\'s gzip size (D-013)', function (): void {
+    /** @var array{file: string, max_ratio: float|int} $baseline */
+    $baseline = json_decode((string) file_get_contents(dirname(__DIR__, 2).'/Fixtures/v2-entry/baseline.json'), true, flags: JSON_THROW_ON_ERROR);
+    $gzip = fn (string $file): int => strlen((string) gzencode((string) file_get_contents($file), 9));
+
+    $limit = $gzip(dirname(__DIR__, 2).'/Fixtures/v2-entry/'.$baseline['file']) * $baseline['max_ratio'];
+    $entry = $gzip(distDirectory().'/'.distBuild()['entry']['script']);
+
+    expect($entry)->toBeLessThanOrEqual((int) floor($limit), "The entry script is {$entry} bytes gzipped, over the {$limit}-byte budget.");
+});
+
 it('reads the exports of a Rollup chunk: lists, re-exports, declarations and default', function (): void {
     $directory = sys_get_temp_dir().'/atrium-esm-'.bin2hex(random_bytes(4));
     mkdir($directory);
