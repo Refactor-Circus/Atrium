@@ -55,6 +55,7 @@
       "audience_id": "Audience ID",
       "label": "Label",
       "label_hint": "How this share is listed, such as the person's or team's name.",
+      "label_required": "Give this share a label.",
       "permission": "Permission",
       "permissions": {
         "view": "Can view",

@@ -9,14 +9,20 @@ import type {
   AtriumDashboard,
   AtriumDashboardListResponse,
   AtriumDashboardResponse,
+  AtriumDashboardShare,
+  AtriumDashboardShareListResponse,
+  AtriumDashboardShareResponse,
   AtriumLayoutWidget
 } from '../types/atrium'
+
+type ShareInput = Pick<AtriumDashboardShare, 'audience_type' | 'audience_id' | 'label' | 'permission'>
+type ShareChanges = Partial<Pick<AtriumDashboardShare, 'label' | 'permission'>>
 
 const NO_ABILITIES: AtriumAbilities = { update: false, delete: false, share: false, clone: false }
 
 /**
  * One dashboard by uuid (D-006), or the user's default, and the list for the
- * switcher.
+ * switcher, with the calls the switcher's share dialog and clone make.
  *
  * Reading never creates a dashboard; a user with none gets their first one
  * here, with an explicit `POST dashboards`. Writes send the `version` the
@@ -127,5 +133,52 @@ export function useAtriumDashboard(uuid: MaybeRefOrGetter<string | undefined>) {
     }
   }
 
-  return { page, list, dashboard, abilities, create, rename, remove, saveLayout }
+  /** The loaded dashboard's uuid; share and clone calls need one. */
+  function loaded(): string {
+    const current = dashboard.value
+
+    if (!current) {
+      throw new Error('No dashboard is loaded')
+    }
+
+    return current.uuid
+  }
+
+  /** The dashboard's shares (`atrium.dashboards.shares.index`); the owner's only. */
+  async function shares(): Promise<AtriumDashboardShare[]> {
+    return (await api<AtriumDashboardShareListResponse>(`${path(loaded())}/shares`)).data
+  }
+
+  /**
+   * Shares the dashboard with an audience, under a typed `label` (D-003).
+   * Sharing with an audience it is shared with already updates that share
+   * (D-014). A 422 is keyed by field.
+   */
+  async function share(input: ShareInput): Promise<AtriumDashboardShare> {
+    return (await api<AtriumDashboardShareResponse>(`${path(loaded())}/shares`, { method: 'POST', body: input })).data
+  }
+
+  /** Changes one share's `label` or `permission`, by its uuid. */
+  async function updateShare(uuid: string, changes: ShareChanges): Promise<AtriumDashboardShare> {
+    return (await api<AtriumDashboardShareResponse>(`${path(loaded())}/shares/${encodeURIComponent(uuid)}`, { method: 'PATCH', body: changes })).data
+  }
+
+  /** Removes one share, by its uuid. */
+  async function unshare(uuid: string): Promise<void> {
+    await api(`${path(loaded())}/shares/${encodeURIComponent(uuid)}`, { method: 'DELETE' })
+  }
+
+  /**
+   * Copies the dashboard, its placements and their settings, as the user's
+   * own; without a `name` the copy is called "{name} (copy)". Resolves with
+   * the copy, once the switcher's list holds it.
+   */
+  async function clone(name?: string): Promise<AtriumDashboard> {
+    const copy = (await api<{ data: AtriumDashboard }>(`${path(loaded())}/clone`, { method: 'POST', body: name ? { name } : {} })).data
+    await list.refresh()
+
+    return copy
+  }
+
+  return { page, list, dashboard, abilities, create, rename, remove, saveLayout, shares, share, updateShare, unshare, clone }
 }
