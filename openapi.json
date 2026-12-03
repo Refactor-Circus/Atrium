@@ -759,7 +759,8 @@
         "schemas": {
             "DashboardResource": {
                 "properties": {
-                    "slug": {
+                    "uuid": {
+                        "description": "The dashboard's public identity: routes and inputs name it by this.",
                         "type": "string"
                     },
                     "name": {
@@ -767,6 +768,23 @@
                     },
                     "is_default": {
                         "type": "boolean"
+                    },
+                    "is_global": {
+                        "description": "Shown to every user, with no owner.",
+                        "type": "boolean"
+                    },
+                    "owned": {
+                        "description": "Whether the current user owns it.",
+                        "type": "boolean"
+                    },
+                    "permission": {
+                        "description": "What the current user is to it: its owner, an editor (an edit share, or the manage-global ability on a global dashboard) or a viewer.",
+                        "enum": [
+                            "owner",
+                            "edit",
+                            "view"
+                        ],
+                        "type": "string"
                     },
                     "version": {
                         "description": "Bumped by every change; sent back with a layout or update (409 when stale).",
@@ -882,9 +900,12 @@
                 },
                 "type": "object",
                 "required": [
-                    "slug",
+                    "uuid",
                     "name",
                     "is_default",
+                    "is_global",
+                    "owned",
+                    "permission",
                     "version"
                 ],
                 "title": "DashboardResource"
@@ -1571,10 +1592,14 @@
             },
             "StoreDashboardRequest": {
                 "type": "object",
+                "description": "Creates a dashboard owned by the user, or a global one (`is_global`),\nwhich needs the manage-global ability as well.",
                 "properties": {
                     "name": {
                         "type": "string",
                         "maxLength": 255
+                    },
+                    "is_global": {
+                        "type": "boolean"
                     }
                 },
                 "required": [
@@ -1584,13 +1609,16 @@
             },
             "UpdateDashboardRequest": {
                 "type": "object",
-                "description": "Renames a dashboard or makes it the default. The client sends the\n`version` it loaded; a dashboard changed since answers 409.",
+                "description": "Renames a dashboard, makes it the default, or turns it global or back.\nThe client sends the `version` it loaded; a dashboard changed since\nanswers 409.",
                 "properties": {
                     "name": {
                         "type": "string",
                         "maxLength": 255
                     },
                     "is_default": {
+                        "type": "boolean"
+                    },
+                    "is_global": {
                         "type": "boolean"
                     },
                     "version": {

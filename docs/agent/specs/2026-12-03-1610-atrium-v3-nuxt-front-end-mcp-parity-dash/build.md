@@ -195,3 +195,16 @@ Retry run:
   - `ui/sdk/test/fixtures.test-d.ts` type-checks this fixture against `AtriumDashboardResponse`. It fails until the SDK types gain `uuid`/`is_global`/`owned`/`permission` and drop `slug`.
   - `ui/sdk/test/dashboard.test.ts` still addresses dashboards by `slug` (`/dashboards/overview`, `current.value?.slug`).
   - Neither file is in any group's list. Group 9 has to update them alongside `schema.d.ts`, or `composer test:ui` stays red.
+
+## Wave 1 integration (groups 3 and 5)
+
+Merged `--g3`, then `--g5`, with `--no-ff`. The only conflict was this file: both sections are kept. Group 3's build section and its task ticks had been written into the job worktree rather than its own, so they were carried over by hand.
+
+Fixes, so `composer test:unit` passes (1642 passed, 1 skipped):
+- `openapi.json` regenerated (`composer openapi:export`) and `ui/sdk/src/client/schema.d.ts` regenerated from it (`generate:client`). Group 5's payload (`uuid`, `is_global`, `owned`, `permission`, no `slug`) left them stale: 7 `OpenApiTest` cases. Group 9 still owns the rest of AC 13; it regenerates both again after its own changes.
+- `dist/build.json` rebuilt (`pnpm -C ui build`): the new `schema.d.ts` is one of its hashed sources. Only the hash changed; the `_nuxt/` files are byte-identical.
+- `tests/Fixtures/Frontend/billing/dist/atrium/build.json`: `shared_api` `1.0` → `2.0`. Group 3's build ships shared API 2.0 (D-009), so the page refused the fixture as another major (2 `PageTest` cases). The `legacy` fixture (0.9) still covers the refusal.
+
+Notes:
+- `ui/sdk/test/fixtures.test-d.ts` and `ui/sdk/test/dashboard.test.ts` (group 5's note above) are still for group 9; `composer test:ui` was not run.
+- `vendor/bin/testbench` removes `vendor/orchestra/testbench-core/laravel/vendor` when it exits, which breaks `SearchTest`'s process-driver case. After `composer openapi:export`, recreate that symlink to `vendor/` before running Pest.
