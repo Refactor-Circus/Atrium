@@ -89,3 +89,9 @@
 - Rationale: User chose the recommendation. The spec's literal `['auth:api']` would drop the viewAtrium gate and implicit binding from every API route; AC 11 needs MCP and HTTP to authorize alike.
 - Date: 2026-12-03
 - Raised by: build (group 2)
+
+## D-016: Where do the AC 26 share dialog, clone action and per-placement widget settings form live?
+- Choice: Internal, unexported SDK components (`ui/sdk/src/components/AtriumShareDialog.vue`, `AtriumWidgetSettingsForm.vue`), used directly by `AtriumDashboardPage` (share and clone in the switcher) and `AtriumDashboardGrid` (a settings button per placement in edit mode, with 422 `widgets.{i}.settings.{key}` errors routed to the form), plus share and clone calls in `useAtriumDashboard`. No new exports or slots. Vitest cases go in `ui/sdk/test`. Group 9's file list widens to those SDK files; `ui/app/app/components` is not used.
+- Rationale: User chose the recommendation; keeps the spec's "no new module-facing APIs" boundary.
+- Date: 2026-12-03
+- Raised by: build (group 9)

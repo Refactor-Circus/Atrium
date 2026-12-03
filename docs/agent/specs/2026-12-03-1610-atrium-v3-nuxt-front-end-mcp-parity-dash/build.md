@@ -419,3 +419,78 @@ Notes:
 - Group 9 still owns AC 13: the SDK types (`ui/sdk/src/types/**`), `fixtures.test-d.ts`, `dashboard.test.ts` and a final regeneration. `composer test:ui` was not run.
 - Next integration: if a merged group changes a `config/atrium.php` default, such as group 8's `atrium.mcp`, first delete `vendor/orchestra/testbench-core/laravel/config/atrium.php`. Otherwise the copy `CommandsTest` published keeps the old defaults.
 - `composer analyse` and Pint on the changed PHP pass.
+
+## Group 9
+
+Branch `ring-master/2026-12-03-1610-atrium-v3-nuxt-front-end-mcp-parity-dash--g9`, commit 2ec6871. This is partial. AC 13 is done. AC 26 (the share dialog, clone and the widget settings form) is waiting on a decision about where those components live, which the run returned. No task is ticked yet.
+
+Files:
+- `tests/Feature/OpenApiTest.php`:
+  - The abilities beside a dashboard are now `update`, `delete`, `share` and `clone`.
+  - New: the v3 fields are documented: `DashboardResource` has `uuid`, `is_global`, `owned` and `permission`, and no `slug` or `is_shared`; `DashboardShareResource` has its five fields; `WidgetDefinitionResource` has `defaults` and `settings`.
+  - New: the clone and share paths are on `{dashboard}` and `{share}`.
+  - New: the freshness check fails on a stale document (one with a field removed).
+- `openapi.json` regenerated (`composer openapi:export`). `ui/sdk/src/client/schema.d.ts` regenerated from it (`node ui/scripts/generate-client.mjs`).
+- `ui/sdk/src/types/atrium.ts`:
+  - New aliases: `AtriumDashboardPermission`, `AtriumDashboardShare`, `AtriumSharePermission`, `AtriumDashboardShareListResponse`, `AtriumDashboardShareResponse` and `AtriumWidgetSetting`.
+  - The docs now describe `uuid`, `is_global`, `owned`/`permission`, and the widget `defaults`/`settings`.
+  - `AtriumAbilities` now includes `share` and `clone`, through the generated client.
+- `ui/sdk/locales/en.json`: the strings for the switcher's share and clone entries, the share dialog (`atrium.share.*`) and the settings form (`atrium.settings_form.*`). The UI that uses them is not built yet.
+- `ui/app/test/browser/harness.ts`: the stubbed dashboard is the v3 payload (`uuid`, `is_global`, `owned`, `permission`, and four abilities).
+- `dist/**` rebuilt with `pnpm -C ui build` (Herd's Node 22 `pnpm`). The entry script is 11143 bytes gzipped, against a 14646-byte budget.
+
+Outside the group's list, needed by AC 13 and D-006 (the earlier groups' notes left these to group 9):
+- `workbench/app/OpenApi/AtriumOpenApi.php`: `meta.abilities` documents `share` and `clone`, which `DashboardManager::abilities()` already sends.
+- The SDK addresses dashboards by uuid (D-006). The regenerated client has no `slug`, so the typecheck needed this.
+  - `composables/useAtriumDashboard.ts`: takes a uuid; the no-abilities default has four keys.
+  - `components/AtriumDashboardPage.vue`: the `slug` prop becomes `uuid`, and the switcher links to `/d/{uuid}`.
+  - `components/AtriumDashboardGrid.vue` and `components/AtriumWidget.vue`: the `dashboardSlug` prop becomes `dashboardUuid`.
+  - `composables/useAtriumClient.ts`: the doc example.
+- `ui/app/app/pages/d/[slug].vue`: passes `route.params.slug` as `uuid`. The route keeps v2's name `d-slug` and its `slug` param (AC 7 route snapshot). The param now holds the uuid.
+- SDK tests:
+  - `dashboard.test.ts`, `client.test.ts`, `widget.test.ts` and `registry.test.ts` use uuids and the four abilities.
+  - `fixtures.test-d.ts`:
+    - checks the new aliases, the dashboard's v3 fields, the four abilities and the widget settings shape;
+    - compares `dashboard.json` against the contract with string literals widened (`Widened<T>`), because a JSON import types `"permission": "owner"` as `string`.
+
+Tests:
+- `pnpm -C ui typecheck` passes for the SDK, the app and the workbench.
+- Pint passes on the changed PHP.
+- As instructed, I did not run Pest, Vitest or `composer test:ui`; the gate runs them.
+
+Deviations: none from the standards.
+
+Open (returned as a decision): the dashboard switcher (`AtriumDashboardPage`) and edit mode (`AtriumDashboardGrid`) are SDK components exported to modules. The group's list puts the new UI in `ui/app/app/components/**`, and the spec puts "new SDK or module-facing APIs for sharing or clone" out of scope. The share dialog, clone and settings form need one of two things:
+- they are built inside the SDK's dashboard components, outside the list; or
+- the SDK components gain slots that the app fills, which is new module-facing API.
+
+Tasks 9.1 (the Vitest UI cases), 9.2 (the components) and 9.3 are left for the retry once that is decided.
+
+## Group 8 (salvaged)
+
+Branch `ring-master/2026-12-03-1610-atrium-v3-nuxt-front-end-mcp-parity-dash--g8`, commit b04e67c.
+
+What I found: the earlier build agent stopped without returning. There was no index lock and no merge or rebase in progress. Its work was uncommitted:
+- the tests of 8.1, complete: `tests/Feature/Mcp/**` (the `McpCall` helper, the route, parity, annotations and per-domain tool tests) and the MCP rules in `tests/ArchTest.php`;
+- three files of 8.2: the `AtriumTool` base with its error mapping, `ShellTool` and `SettingsIndexTool`. `SettingsIndexTool` imported a concern that did not exist.
+
+What I committed, on top of that:
+- `AtriumTool`: the HTTP request handed to the services now carries the tool's arguments as query, body and JSON, and no route. A request built from an earlier HTTP request no longer leaks that request's route or body.
+- `Mcp/Concerns/ResolvesSettingsScreens`: the settings screens, resolved as the Settings requests resolve them. It sits outside `Tools/` so the tool arch rules see only tools.
+- The other 16 tools, one per `atrium.*` API route. Each one runs in the route's order: the `viewAtrium` gate, the uuid lookup among visible dashboards (not found otherwise), the same policy checks, the same Data `rules()`, then the same action or service. Each answers with the route's payload.
+  - Tools that send a JsonResource declare an `outputSchema` from its `schema()`. Destroy and unshare answer with a line of text.
+  - Annotations follow the AC 12 table.
+- `AtriumServer` (Keystone `Server`; `TOOLS` behind `ToolSearch`, as Roster does).
+- `McpServiceProvider`: it registers `Mcp::oauthRoutes()` and the `atrium.mcp` web route from `atrium.mcp.path` and `.middleware`. This happens only when `atrium.mcp.enabled === true` and the path is set, and routes are not cached.
+- `DomainServiceProvider` registers `McpServiceProvider`.
+- `src/Testing/Parity.php`:
+  - `check(?array $tools = null)` returns sorted `missing` route names and `stray` tool names (an extra tool for a covered route counts as stray), and never throws.
+  - `EXCLUDED` is `['atrium.app', 'atrium.assets', 'atrium.mcp']`.
+  - Plugin routes (`atrium.plugins.*`) are the plugins' own and are skipped.
+
+Checks: Pint passes on the group's files, and PHPStan passes on `src/Domains/Mcp`, `src/Testing/Parity.php` and `DomainServiceProvider`. As instructed, I did not run Pest.
+
+What is left:
+- 8.3: run `vendor/bin/pest` (the gate).
+- Outside this group's files: `docs/agent/standards/atrium/domains.md` lists eleven domains and should gain `Mcp`, per its own rule ("A new domain is added to this list").
+- `SearchTool` repeats the route's `MAX_LENGTH` (255) and query rule, and `ResolvesSettingsScreens` repeats the Settings requests' screen resolution. The Mcp domain may not import another domain's requests (ArchTest), and neither rule lives in a Data class or service it could share.

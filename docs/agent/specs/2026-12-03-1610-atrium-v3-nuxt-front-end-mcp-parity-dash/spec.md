@@ -303,3 +303,7 @@ Answers in `decisions.md` D-001 to D-013 override anything above that conflicts.
 ## Addendum (2026-12-03, D-015)
 
 `atrium.routes.middleware` defaults to `['api', 'auth:api', Authorize::class]`, not `['auth:api']`. Every API route keeps the `viewAtrium` gate and implicit binding. Group 4 changes the default and updates the route tests that assert the v2 stack.
+
+## Addendum (2026-12-03, D-016)
+
+The share dialog, clone action and widget settings form are internal SDK components used by `AtriumDashboardPage` and `AtriumDashboardGrid`, not exported and with no new slots. Their Vitest cases live in `ui/sdk/test`.
