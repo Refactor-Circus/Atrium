@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use RefactorCircus\Atrium\Domains\Dashboard\Enums\SharePermission;
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardModel;
+use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardShareModel;
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardWidgetModel;
 use RefactorCircus\Atrium\Domains\Widgets\Data\WidgetDefinition;
 use RefactorCircus\Atrium\Domains\Widgets\Services\WidgetRegistry;
@@ -22,10 +24,20 @@ it('creates the dashboard tables with the placement uuid and the dashboard versi
         ->and(Schema::hasColumn('atrium_dashboards', 'version'))->toBeTrue();
 });
 
-it('slugs a dashboard on creation', function (): void {
+it('names a dashboard by uuid, with no slug', function (): void {
     $dashboard = DashboardModel::query()->create(['name' => 'Operations Overview']);
 
-    expect($dashboard->slug)->toBe('operations-overview');
+    expect(Str::isUuid($dashboard->uuid))->toBeTrue()
+        ->and(Schema::hasColumn('atrium_dashboards', 'slug'))->toBeFalse()
+        ->and($dashboard->fresh()?->getAttributes())->not->toHaveKey('slug');
+});
+
+it('starts a dashboard neither global nor default', function (): void {
+    $dashboard = DashboardModel::query()->create(['name' => 'Ops']);
+
+    expect($dashboard->is_global)->toBeFalse()
+        ->and($dashboard->is_default)->toBeFalse()
+        ->and($dashboard->fresh()?->is_global)->toBeFalse();
 });
 
 it('starts a dashboard at version 1', function (): void {
@@ -57,17 +69,27 @@ it('keeps a uuid given on create', function (): void {
     expect($placement->fresh()?->uuid)->toBe($uuid);
 });
 
-it('resolves a users own dashboards alongside shared ones', function (): void {
+it('resolves a users own dashboards alongside global and shared ones', function (): void {
     $user = persistenceUser('ada@example.com');
     $other = persistenceUser('grace@example.com');
 
     DashboardModel::query()->create(['name' => 'Mine', 'owner_type' => $user->getMorphClass(), 'owner_id' => $user->getKey()]);
     DashboardModel::query()->create(['name' => 'Theirs', 'owner_type' => $other->getMorphClass(), 'owner_id' => $other->getKey()]);
-    DashboardModel::query()->create(['name' => 'Shared', 'is_shared' => true]);
+    DashboardModel::query()->create(['name' => 'Global', 'is_global' => true]);
+
+    $shared = DashboardModel::query()->create(['name' => 'Shared', 'owner_type' => $other->getMorphClass(), 'owner_id' => $other->getKey()]);
+    DashboardShareModel::query()->create([
+        'dashboard_id' => $shared->id,
+        'audience_type' => 'user',
+        'audience_id' => (string) $user->getKey(),
+        'permission' => SharePermission::View,
+        'label' => 'Ada',
+    ]);
 
     $visible = DashboardModel::query()->visibleTo($user)->pluck('name')->all();
 
-    expect($visible)->toContain('Mine')->toContain('Shared')->not->toContain('Theirs');
+    expect($visible)->toContain('Mine')->toContain('Global')->toContain('Shared')->not->toContain('Theirs')
+        ->and(DashboardModel::query()->visibleTo(null)->pluck('name')->all())->toBe(['Global']);
 });
 
 it('cascades widget deletes when a dashboard is removed', function (): void {
@@ -102,9 +124,9 @@ it('knows which owner a dashboard belongs to', function (): void {
     $user = persistenceUser('ada2@example.com');
 
     $owned = DashboardModel::query()->create(['name' => 'Mine', 'owner_type' => $user->getMorphClass(), 'owner_id' => $user->getKey()]);
-    $shared = DashboardModel::query()->create(['name' => 'Shared', 'is_shared' => true]);
+    $global = DashboardModel::query()->create(['name' => 'Global', 'is_global' => true]);
 
     expect($owned->isOwnedBy($user))->toBeTrue()
-        ->and($shared->isOwnedBy($user))->toBeFalse()
+        ->and($global->isOwnedBy($user))->toBeFalse()
         ->and($owned->isOwnedBy(null))->toBeFalse();
 });

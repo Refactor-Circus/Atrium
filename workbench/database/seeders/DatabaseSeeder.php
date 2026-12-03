@@ -53,9 +53,9 @@ class DatabaseSeeder extends Seeder
             ['demo.users', 6, 1],
         ]);
 
-        // Grace shares a dashboard with everyone. Shared dashboards have no
-        // owner, so the admin can view it but not edit it.
-        $this->dashboard(new CreateDashboardData('Company KPIs', isShared: true), $grace, [
+        // A global dashboard, shown to everyone. Global dashboards have no
+        // owner: only a user with the manage-global ability may edit it.
+        $this->dashboard(new CreateDashboardData('Company KPIs', isGlobal: true), $grace, [
             ['demo.revenue', 4, 1],
             ['demo.orders', 4, 1],
             ['demo.conversion', 4, 1],

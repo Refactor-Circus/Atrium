@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Validation\ValidationException;
 use RefactorCircus\Atrium\Domains\Dashboard\Actions\CreateDashboardAction;
 use RefactorCircus\Atrium\Domains\Dashboard\Actions\DeleteDashboardAction;
 use RefactorCircus\Atrium\Domains\Dashboard\Actions\SaveDashboardLayoutAction;
@@ -200,7 +201,7 @@ it('carries the input on the start event and the result on the finish event', fu
 
     Event::assertDispatched(
         DashboardCreatingActionEvent::class,
-        fn (DashboardCreatingActionEvent $event): bool => $event->data->toArray() === ['name' => 'Operations', 'is_shared' => false] && $event->owner?->is($user) === true,
+        fn (DashboardCreatingActionEvent $event): bool => $event->data->toArray() === ['name' => 'Operations', 'is_global' => false] && $event->owner?->is($user) === true,
     );
     Event::assertDispatched(DashboardCreatedActionEvent::class, fn (DashboardCreatedActionEvent $event): bool => $event->dashboard->is($dashboard));
     Event::assertDispatched(DashboardUpdatingActionEvent::class, fn (DashboardUpdatingActionEvent $event): bool => $event->data->toArray() === ['name' => 'Renamed']);
@@ -213,14 +214,22 @@ it('carries the input on the start event and the result on the finish event', fu
     Event::assertDispatched(DashboardDeletedActionEvent::class, fn (DashboardDeletedActionEvent $event): bool => $event->dashboard->is($dashboard));
 });
 
-it('creates a shared dashboard with no owner', function (): void {
+it('creates a global dashboard with no owner', function (): void {
     $dashboard = app(CreateDashboardAction::class)->execute(
-        new CreateDashboardData('Company', isShared: true),
-        actor('shared@example.com'),
+        new CreateDashboardData('Company', isGlobal: true),
+        actor('global@example.com'),
     );
 
-    expect($dashboard->is_shared)->toBeTrue()
-        ->and($dashboard->owner_id)->toBeNull();
+    expect($dashboard->is_global)->toBeTrue()
+        ->and($dashboard->owner_id)->toBeNull()
+        ->and($dashboard->owner_type)->toBeNull();
+});
+
+it('refuses a dashboard that is neither global nor owned', function (): void {
+    expect(fn (): DashboardModel => app(CreateDashboardAction::class)->execute(new CreateDashboardData('Nobody\'s')))
+        ->toThrow(ValidationException::class);
+
+    expect(DashboardModel::query()->count())->toBe(0);
 });
 
 it('starts before the work and finishes only once it is committed', function (): void {

@@ -91,3 +91,107 @@ Notes for group 3: the build warns that `@unhead/vue` is imported directly in `u
 Both build agents ran out of turns (80) before finishing and returned no result, so the workflow skipped its own salvage. Their uncommitted work was committed as found, untested, on `--g3` (34 files: v2 pages, layouts and App.vue moved into Nuxt's `app/`, new fixture modules `boot`, `broken`, `dormant`, `tests/Fixtures/v2-entry`) and `--g5` (40 files: `ResolvesAudiences` contract, share enums, events, exceptions, `DashboardShareModel`, support and service classes, tests under `tests/Feature/Dashboard`). The next build of each group continues from that commit: check what is there, finish the open tasks, and make the tests pass.
 
 Run wf_3ad49530-a0a: both agents again stopped at the 80-turn cap (set by the agent definition, not the run args); work committed again on --g3 and --g5.
+
+## Group 3
+
+Branch `ring-master/2026-12-03-1610-atrium-v3-nuxt-front-end-mcp-parity-dash--g3`, commit 3d72733, on top of the two salvaged commits (b04f64f, 097d62a). I checked those and kept them: the v2 pages, layouts and `App.vue` in Nuxt's `app/`, the boot/broken/dormant fixture modules, the browser tests `boot.test.ts` (boot order and skip behaviour) and `shell.test.ts` (route-name snapshot and v2 data-testids), `BuildManifestTest`, and the v2 entry fixture.
+
+Files:
+- `ui/scripts/dist.mjs` (new): `pnpm -C ui build` runs `nuxt build`, then copies `.nuxt/dist/client` to `dist/` and the class list to `ui/sdk/css/core-classes.css`. `--check` (`pnpm -C ui dist:check`) does a fresh build and copies it to a temp folder. It then fails on:
+  - any file-name or content difference with `dist/` or `core-classes.css`;
+  - a `build.json` hash that does not match its sources (D-085), a missing listed file, or a name that is not content-hashed;
+  - an entry script whose gzip size is over 1.5x the v2.0.0 entry's (D-013).
+- `ui/package.json`: `test` now ends with `pnpm dist:check`, so `composer test:ui` runs the dist diff, the hash check and the size gate after Vitest, which includes the browser tests. `composer.json` itself is unchanged. `dev` now watches only the workbench, because the Nuxt app has no watch build.
+- `ui/app/package.json`: `build` runs `node ../scripts/dist.mjs`, `typecheck` runs `nuxt prepare && vue-tsc -b --noEmit`, and `test:fixtures` builds all five v3 fixtures. The dead `build:nuxt` and `watch` scripts are removed.
+- `ui/app/nuxt.config.ts`: type fixes so the typecheck passes (the read-only Vite config in `vite:extendConfig` is cast to `UserConfig`, and the theme colours are cast).
+- `ui/app/app/layouts/default.vue`: imports `useRoute` (vue-router) and `useHead` (@unhead/vue) explicitly, so the SDK suites that mount it type-check without Nuxt's generated types.
+- `dist/**` rebuilt from the Nuxt build (`_nuxt/…` files, `build.json` with `shared_api` `2.0`). The v2 `chunks/`, `shared/`, `assets/` and `.vite/` folders are gone. `ui/sdk/css/core-classes.css` and `ui/workbench/dist/atrium/build.json` were rebuilt too.
+- `tests/Feature/Frontend/BuildManifestTest.php`: adds the baseline-fixture integrity check and the gzip entry-size gate (1.5x).
+- Outside the group's list, needed for AC 7 and the gates:
+  - `ui/sdk/test/{theme-bridge,search-shell,nuxt-ui-guard,field-row,integration-routing,section-panel}.test.ts` now point at `ui/app/app/…` (layouts `default.vue`/`public.vue`, `utils/integration-guard.ts`, `assets/atrium.css`) instead of the removed `ui/app/src/…`;
+  - `ui/sdk/tsconfig.json` drops the deleted `../app/types`;
+  - `tests/Feature/Frontend/BuildFreshnessTest.php` expects `shared_api` `2.0` (D-009).
+
+Tests:
+- The Nuxt app typecheck (`vue-tsc -b`) and the SDK typecheck both pass.
+- `node ui/scripts/dist.mjs --check` passed after a rebuild: a fresh build matches `dist/` byte for byte. The entry is 11141 bytes gzipped, against a 14646-byte budget.
+- Pint passes on the changed PHP tests.
+- As instructed, I did not run Vitest (SDK or browser), `composer test:ui` or `vendor/bin/pest`; the gate runs them.
+
+Deviations: none from the standards.
+
+Notes for later groups:
+- Group 4: the asset paths in `build.json` are `_nuxt/<hash>.js`, served from `dist/_nuxt/` under `atrium.assets`. Blade's `window.__NUXT__.config.app` should set `buildAssetsDir` to `/_nuxt/` and `cdnURL` to the asset route's versioned URL, as `ui/app/test/browser/harness.ts` does. `PageTest` still asserts `<div id="atrium">`.
+- Building the workbench with Vite from outside `ui/workbench` writes its `build.json` to the working directory, because the preset's root is `process.cwd()`. Run it from the workbench folder (`pnpm -C ui build` does).
+
+Retry check: the previous run finished every task and wrote this section, but ended before it returned a result. This retry changed no files. I rebuilt `dist/` (`node ui/scripts/dist.mjs`) and the workbench module (from `ui/workbench`), and both match the committed output byte for byte. The entry is 11141 bytes gzipped, against a 14646-byte budget. The fixture folder is `tests/Fixtures/v2-entry`, which follows the repo's existing `tests/Fixtures`; the task list writes it as `tests/fixtures/v2-entry`.
+
+## Group 5
+
+Branch `ring-master/2026-12-03-1610-atrium-v3-nuxt-front-end-mcp-parity-dash--g5`. It builds on two salvaged commits from runs that stopped (22d4c3d, f52e3e6). I checked them, kept them, and finished the group in the commit that follows them.
+
+Files:
+- `database/migrations/2026_12_03_000000_atrium_v3_dashboard_sharing.php`. The steps run in the AC 14 order:
+  - Create the `dashboard_shares` table: `uuid`, `dashboard_id` FK with cascade, `audience_type`/`audience_id` as strings, `permission`, a required `label`, timestamps, the unique `(dashboard_id, audience_type, audience_id)` and an `(audience_type, audience_id)` index.
+  - Add `is_global` (default false) and a backfilled, unique dashboard `uuid`.
+  - In one transaction, delete the placements and then the dashboards that are shared or ownerless. The count goes to `$output` or the console.
+  - Drop `is_shared` and `slug`.
+  - `down()` restores `is_shared` (default false) and a nullable `slug`, and drops the shares table, `is_global` and `uuid`.
+  - The dashboard `uuid` stays nullable. Making it required with `->change()` rebuilds the table on SQLite, and the rebuild cascades into and deletes the placements (I tried it and the tests caught it). The model always generates a uuid.
+- `src/Contracts/ResolvesAudiences.php`.
+- Dashboard domain:
+  - `Models/DashboardShareModel`: morph alias `atrium.dashboard_share`, `forAudiences` scope, `reaches()`.
+  - `Models/DashboardModel`: `uuid` via `HasUuids` on `uniqueIds()`, `is_global`, `shares()`, and `visibleTo` (owner, global, or shared with the user's audiences).
+  - `Enums/SharePermission` (`view`, `edit`, `strongest()`) and `Enums/DashboardPermission` (`owner`, `edit`, `view`, for the payload).
+  - `Support/UserAudienceResolver`, `Support/AudienceTypes`, and the scoped `Services/Audiences`.
+  - `Services/DashboardManager`: `visible`, `findVisible`, `current` (three tiers), `permission`, and `abilities` with `share` and `clone`.
+  - `Policies/Policy`: `sharedPermission`, and `managesGlobal`, which denies when the ability is undefined.
+  - `Policies/DashboardPolicy`: `view`, `update` (edit through a share), owner-or-manager `delete` and `share`, `clone` and `manageGlobal`.
+  - `Policies/DashboardSharePolicy`, which defers to `share` on the dashboard.
+  - Ten `DashboardShare{Hook}Event` classes.
+  - `Resources/DashboardResource` and its `schema()`: `uuid`, `is_global`, `owned`, `permission`.
+  - `Data/CreateDashboardData` and `Data/UpdateDashboardData`, with `is_global`.
+  - `Actions/CreateDashboardAction`: a global dashboard has no owner.
+  - `Actions/UpdateDashboardAction`: making a dashboard global, in one transaction, sets owner null, deletes its shares one by one so their events fire, and clears `is_default`. Making it personal sets owner = actor. `is_default` on a global dashboard is a field-keyed 422.
+  - `DashboardServiceProvider`:
+    - binds `ResolvesAudiences` from `atrium.audiences.resolver` and `Audiences` as `scoped`;
+    - registers the morph map;
+    - binds `{dashboard:uuid}` through `findVisible`, so an unseen dashboard is a 404;
+    - deletes an audience's shares when the audience model is deleted.
+  - `routes.php`: `{dashboard:uuid}`.
+  - `Http/Requests/*`: storing or toggling `is_global` also needs `manageGlobal`.
+- This run:
+  - `Policies/DashboardPolicy`: `clone()` called `$this->view(...)`, which broke the ArchTest one-view rule (D-079). It now shares a private `sees()` with `view()`.
+  - `Exceptions/InvalidAudienceException` is now `final` on `AtriumException` (status 500), per `atrium/domains`.
+- Tests: `tests/Feature/Dashboard/{SharingMigration,Audiences,Visibility,GlobalDashboard,DashboardPayload,DefaultDashboard,ShareModel,UuidBinding}Test.php`, `tests/Fixtures/Team.php` and `TeamAudienceResolver.php`. I also updated `PolicyTest`, `EventsTest`, `DashboardPersistenceTest`, `WidgetRegistryTest`, `Api/DashboardApiTest`, `Api/DashboardLayoutApiTest`, `Api/WidgetApiTest` and `Api/AuthApiTest`.
+- Outside the group's list (all needed by this group's change):
+  - `config/atrium.php`: a `policies` entry `DashboardShareModel => DashboardSharePolicy`, for the ArchTest every-model-has-a-policy rule (group 2's note).
+  - `src/Domains/Dashboard/Exceptions/InvalidAudienceException.php`.
+  - `tests/Feature/Api/RoutesApiTest.php`: the binding fields are now `uuid`.
+  - `tests/Feature/PlacementUuidMigrationTest.php` and `tests/Modes/RenamedTables/RenamedTablesTest.php`: they roll the v3 migration back before testing the v2 one. RenamedTables also covers the v3 migration on renamed tables.
+  - `workbench/database/seeders/DatabaseSeeder.php`: the shared demo dashboard is now global.
+
+Audience cleanup (AC 14): deleting an audience model deletes its shares through an `eloquent.deleted: *` listener, not a prune command. Shares go one by one, so their events fire. A soft delete keeps the shares until the force delete. The reason is in the provider's docblock. The README section on this belongs to group 10.
+
+Tests:
+- These passed in targeted runs:
+  - `tests/Feature/Dashboard`: 59 tests.
+  - The other owned test files, with `PlacementUuidMigrationTest` and `RoutesApiTest`: 117 tests.
+  - `tests/Modes` and `tests/ArchTest.php`.
+- `composer analyse` (PHPStan), `composer lint:check` (Pint) and `composer test:types` (100%) pass.
+- The full suite was not run (the gate runs it).
+- Known red outside this group: `tests/Feature/OpenApiTest.php` (7 cases). `openapi.json` and `schema.d.ts` still carry `slug` and lack `is_global`/`owned`/`permission`. Group 9 regenerates them (AC 13).
+
+Deviations: none beyond the D-006 uuid binding, which group 10 records in `standards-feedback.md`.
+
+Retry run:
+- I checked the earlier commits against AC 14 to 22. Tasks 5.1 and 5.2 were complete.
+- `tests/Feature/Api/ContractFixturesTest.php` failed: `test_the_default_dashboard_matches_its_fixture`. The fixture still held the v2 payload (`slug`, no `is_global`/`owned`/`permission`, no `share`/`clone` abilities).
+- I regenerated only `ui/sdk/test/fixtures/dashboard.json` with `UPDATE_FIXTURES=1`. This file is outside the group's list, and no group lists it. The new payload is required by AC 20 and D-006.
+- Tests now passing, in targeted runs:
+  - `tests/Feature/Dashboard`: 59 tests.
+  - `PolicyTest`, `EventsTest`, `DashboardPersistenceTest`, `WidgetRegistryTest`, `tests/Feature/Api/*`, `PlacementUuidMigrationTest` and `ArchTest`: 231 tests, including all 14 `ContractFixturesTest` cases.
+- For group 9:
+  - `ui/sdk/test/fixtures.test-d.ts` type-checks this fixture against `AtriumDashboardResponse`. It fails until the SDK types gain `uuid`/`is_global`/`owned`/`permission` and drop `slug`.
+  - `ui/sdk/test/dashboard.test.ts` still addresses dashboards by `slug` (`/dashboards/overview`, `current.value?.slug`).
+  - Neither file is in any group's list. Group 9 has to update them alongside `schema.d.ts`, or `composer test:ui` stays red.

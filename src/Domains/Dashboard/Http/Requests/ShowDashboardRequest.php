@@ -10,8 +10,8 @@ use RefactorCircus\Atrium\Domains\Dashboard\Services\DashboardManager;
 use RefactorCircus\Atrium\Http\Requests\Request;
 
 /**
- * One dashboard, by slug, with its placements and what the user may do to
- * it.
+ * One dashboard, by uuid, with its placements, the user's `permission` on it
+ * and what they may do to it.
  */
 final class ShowDashboardRequest extends Request
 {

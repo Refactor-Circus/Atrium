@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Gate;
 use RefactorCircus\Atrium\AtriumServiceProvider;
+use RefactorCircus\Atrium\Domains\Dashboard\Enums\SharePermission;
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardModel;
+use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardShareModel;
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardWidgetModel;
 use RefactorCircus\Atrium\Domains\Dashboard\Policies\DashboardPolicy;
+use RefactorCircus\Atrium\Domains\Dashboard\Policies\DashboardSharePolicy;
 use RefactorCircus\Atrium\Domains\Dashboard\Policies\DashboardWidgetPolicy;
 use RefactorCircus\Atrium\Domains\Plugins\Services\PluginRegistry;
 use RefactorCircus\Atrium\Tests\Fixtures\AlphaPlugin;
@@ -50,10 +53,22 @@ function ownedDashboard(User $owner, string $name = 'Mine'): DashboardModel
     ]);
 }
 
+function policyShare(DashboardModel $dashboard, User $with, SharePermission $permission = SharePermission::View): DashboardShareModel
+{
+    return DashboardShareModel::query()->create([
+        'dashboard_id' => $dashboard->id,
+        'audience_type' => 'user',
+        'audience_id' => (string) $with->getKey(),
+        'permission' => $permission,
+        'label' => $with->name,
+    ]);
+}
+
 it('registers the policies from the config', function (): void {
     expect(Gate::getPolicyFor(DashboardModel::class))->toBeInstanceOf(DashboardPolicy::class)
         ->and(Gate::getPolicyFor(TeamDashboard::class))->toBeInstanceOf(DashboardPolicy::class)
-        ->and(Gate::getPolicyFor(DashboardWidgetModel::class))->toBeInstanceOf(DashboardWidgetPolicy::class);
+        ->and(Gate::getPolicyFor(DashboardWidgetModel::class))->toBeInstanceOf(DashboardWidgetPolicy::class)
+        ->and(Gate::getPolicyFor(DashboardShareModel::class))->toBeInstanceOf(DashboardSharePolicy::class);
 });
 
 it('lets the owner do anything with their dashboard', function (): void {
@@ -64,17 +79,33 @@ it('lets the owner do anything with their dashboard', function (): void {
         ->and($this->ann->can('view', $dashboard))->toBeTrue()
         ->and($this->ann->can('update', $dashboard))->toBeTrue()
         ->and($this->ann->can('delete', $dashboard))->toBeTrue()
+        ->and($this->ann->can('share', $dashboard))->toBeTrue()
+        ->and($this->ann->can('clone', $dashboard))->toBeTrue()
         ->and($this->bob->can('view', $dashboard))->toBeFalse()
+        ->and($this->bob->can('clone', $dashboard))->toBeFalse()
+        ->and($this->bob->can('share', $dashboard))->toBeFalse()
         ->and($this->bob->can('update', $dashboard))->toBeFalse()
         ->and($this->bob->can('delete', $dashboard))->toBeFalse();
 });
 
-it('lets everyone view a shared dashboard but nobody change it', function (): void {
-    $shared = DashboardModel::query()->create(['name' => 'Company', 'is_shared' => true]);
+it('lets a view share read a dashboard but not change it', function (): void {
+    $shared = ownedDashboard($this->ann, 'Company');
+    policyShare($shared, $this->bob);
 
     expect($this->bob->can('view', $shared))->toBeTrue()
+        ->and($this->bob->can('clone', $shared))->toBeTrue()
         ->and($this->bob->can('update', $shared))->toBeFalse()
-        ->and($this->bob->can('delete', $shared))->toBeFalse();
+        ->and($this->bob->can('delete', $shared))->toBeFalse()
+        ->and($this->bob->can('share', $shared))->toBeFalse();
+});
+
+it('lets everyone view a global dashboard, and nobody change it without the ability', function (): void {
+    $global = DashboardModel::query()->create(['name' => 'Company', 'is_global' => true]);
+
+    expect($this->bob->can('view', $global))->toBeTrue()
+        ->and($this->bob->can('update', $global))->toBeFalse()
+        ->and($this->bob->can('delete', $global))->toBeFalse()
+        ->and($this->ann->can('update', $global))->toBeFalse();
 });
 
 it('refuses guests', function (): void {
@@ -93,8 +124,13 @@ it('checks widget placements against their dashboard', function (): void {
     $dashboard = ownedDashboard($this->ann);
     $widget = $dashboard->widgets()->create(['widget_key' => 'alpha.stats']);
 
-    $shared = DashboardModel::query()->create(['name' => 'Company', 'is_shared' => true]);
+    $shared = ownedDashboard($this->ann, 'Company');
+    policyShare($shared, $this->bob);
     $sharedWidget = $shared->widgets()->create(['widget_key' => 'alpha.stats']);
+
+    $edited = ownedDashboard($this->ann, 'Edited');
+    policyShare($edited, $this->bob, SharePermission::Edit);
+    $editedWidget = $edited->widgets()->create(['widget_key' => 'alpha.stats']);
 
     expect($this->ann->can('viewAny', [DashboardWidgetModel::class, $dashboard]))->toBeTrue()
         ->and($this->ann->can('create', [DashboardWidgetModel::class, $dashboard]))->toBeTrue()
@@ -106,7 +142,11 @@ it('checks widget placements against their dashboard', function (): void {
         ->and($this->bob->can('delete', $widget))->toBeFalse()
         ->and($this->bob->can('view', $sharedWidget))->toBeTrue()
         ->and($this->bob->can('create', [DashboardWidgetModel::class, $shared]))->toBeFalse()
-        ->and($this->bob->can('update', $sharedWidget))->toBeFalse();
+        ->and($this->bob->can('update', $sharedWidget))->toBeFalse()
+        // An edit share reaches the placements too.
+        ->and($this->bob->can('create', [DashboardWidgetModel::class, $edited]))->toBeTrue()
+        ->and($this->bob->can('update', $editedWidget))->toBeTrue()
+        ->and($this->bob->can('delete', $editedWidget))->toBeTrue();
 });
 
 it('uses a dashboard policy swapped in the config, for dashboards and their widgets', function (): void {
@@ -126,7 +166,7 @@ it('uses a dashboard policy swapped in the config, for dashboards and their widg
     $this->actingAs($this->ann)->getJson(route('atrium.dashboards.show', $dashboard))
         ->assertOk()
         ->assertJsonPath('data.widgets.0.key', 'alpha.stats')
-        ->assertJsonPath('meta.abilities', ['update' => false, 'delete' => true]);
+        ->assertJsonPath('meta.abilities', ['update' => false, 'delete' => true, 'share' => true, 'clone' => false]);
 
     // Deleting is still the owner's call under this policy.
     $this->actingAs($this->ann)->deleteJson(route('atrium.dashboards.destroy', $dashboard))->assertNoContent();

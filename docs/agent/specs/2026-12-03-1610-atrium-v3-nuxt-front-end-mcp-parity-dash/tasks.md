@@ -36,19 +36,19 @@ depends on: 1
 files: ui/app/**, ui/sdk/src/**, ui/sdk/css/core-classes.css, ui/scripts/**, ui/package.json, ui/pnpm-lock.yaml, dist/**, ui/workbench/**, tests/Feature/Frontend/BuildManifestTest.php, tests/fixtures/v2-entry/**
 criteria: 2, 3, 6, 7, 8
 
-- [ ] 3.1 Write tests:
+- [x] 3.1 Write tests:
   - `build.json`: the shape, the specifier keys, the files existing, and an export-name snapshot;
   - a route-name snapshot;
   - the boot-order event log and the skip behaviour, in browser mode;
   - `dist/` matches a fresh build;
   - the `build.json` hashes match the files;
   - the gzip entry-size gate at 1.5x the v2.0.0 baseline fixture.
-- [ ] 3.2 Port the v2 pages, layouts and `App.vue` into Nuxt conventions, keeping route names and data-testids.
+- [x] 3.2 Port the v2 pages, layouts and `App.vue` into Nuxt conventions, keeping route names and data-testids.
   - Remove `ui/app/vite.config.ts` and `src/main.ts`.
   - The build hook writes `dist/build.json` and `core-classes.css`.
   - The mount point becomes `#__nuxt`, and `watchFieldRows` targets it.
-- [ ] 3.3 Wire `composer test:ui`: typecheck, build, Vitest, the consumer build, the browser test, the dist diff and the size gate. Rebuild `dist/`.
-- [ ] 3.4 Run `composer test:ui` and `vendor/bin/pest`; all green.
+- [x] 3.3 Wire `composer test:ui`: typecheck, build, Vitest, the consumer build, the browser test, the dist diff and the size gate. Rebuild `dist/`.
+- [x] 3.4 Run `composer test:ui` and `vendor/bin/pest`; all green.
 
 ## Group 4: Blade page, Frontend domain, Passport auth
 depends on: 2, 3
@@ -73,7 +73,7 @@ depends on: 2
 files: database/migrations/2026_12_03_000000_atrium_v3_dashboard_sharing.php, src/Contracts/ResolvesAudiences.php, src/Domains/Dashboard/Models/**, src/Domains/Dashboard/Enums/**, src/Domains/Dashboard/Support/**, src/Domains/Dashboard/Services/**, src/Domains/Dashboard/Policies/**, src/Domains/Dashboard/Events/**, src/Domains/Dashboard/Resources/DashboardResource.php, src/Domains/Dashboard/Data/CreateDashboardData.php, src/Domains/Dashboard/Data/UpdateDashboardData.php, src/Domains/Dashboard/Actions/CreateDashboardAction.php, src/Domains/Dashboard/Actions/UpdateDashboardAction.php, src/Domains/Dashboard/Actions/DeleteDashboardAction.php, src/Domains/Dashboard/DashboardServiceProvider.php, src/Domains/Dashboard/routes.php, src/Domains/Dashboard/Http/Controllers/DashboardController.php, src/Domains/Dashboard/Http/Controllers/DashboardLayoutController.php, src/Domains/Dashboard/Http/Controllers/DashboardWidgetController.php, src/Domains/Dashboard/Http/Requests/**, tests/Feature/Dashboard/**, tests/Feature/PolicyTest.php, tests/Feature/EventsTest.php, tests/Feature/DashboardPersistenceTest.php, tests/Feature/WidgetRegistryTest.php, tests/Feature/Api/DashboardApiTest.php, tests/Feature/Api/DashboardLayoutApiTest.php, tests/Feature/Api/WidgetApiTest.php, tests/Feature/Api/AuthApiTest.php, tests/Fixtures/Team*.php
 criteria: 14, 15, 16, 17, 18, 20, 21, 22
 
-- [ ] 5.1 Write tests:
+- [x] 5.1 Write tests:
   - the migration: step order, deleting shared and ownerless rows with their placements, the deleted count, renamed tables, `down()`;
   - audiences: scoped memo, the Team fixture resolver, the error for a non-Eloquent provider;
   - visibility and edit-through-share, and the viewer-actor widget resolution;
@@ -82,7 +82,7 @@ criteria: 14, 15, 16, 17, 18, 20, 21, 22
   - the default-dashboard tiers;
   - share model events;
   - uuid route binding.
-- [ ] 5.2 Implement:
+- [x] 5.2 Implement:
   - the migration (shares table with `label`, `is_global`, deletes, dropping `is_shared` and `slug`);
   - `DashboardShareModel` with its morph alias and audience-deletion cleanup;
   - `SharePermission`, `ResolvesAudiences`, `UserAudienceResolver` and scoped `Audiences`;
@@ -92,7 +92,7 @@ criteria: 14, 15, 16, 17, 18, 20, 21, 22
   - `is_global` in the create and update Data and actions;
   - removing `is_shared` everywhere in PHP;
   - `{dashboard:uuid}` binding.
-- [ ] 5.3 Run `vendor/bin/pest`; all green.
+- [x] 5.3 Run `vendor/bin/pest`; all green.
 
 ## Group 6: Share, update-share, unshare and clone actions with HTTP
 depends on: 5
