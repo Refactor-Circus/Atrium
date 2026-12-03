@@ -42,6 +42,11 @@ final class RoutesApiTest extends TestCase
         'atrium.dashboards.destroy' => ['DELETE', 'atrium/api/dashboards/{dashboard}', ['dashboard' => 'uuid']],
         'atrium.dashboards.layout' => ['PUT', 'atrium/api/dashboards/{dashboard}/layout', ['dashboard' => 'uuid']],
         'atrium.dashboards.widgets.show' => ['GET', 'atrium/api/dashboards/{dashboard}/widgets/{widget}', ['dashboard' => 'uuid', 'widget' => 'uuid']],
+        'atrium.dashboards.clone' => ['POST', 'atrium/api/dashboards/{dashboard}/clone', ['dashboard' => 'uuid']],
+        'atrium.dashboards.shares.index' => ['GET', 'atrium/api/dashboards/{dashboard}/shares', ['dashboard' => 'uuid']],
+        'atrium.dashboards.shares.store' => ['POST', 'atrium/api/dashboards/{dashboard}/shares', ['dashboard' => 'uuid']],
+        'atrium.dashboards.shares.update' => ['PATCH', 'atrium/api/dashboards/{dashboard}/shares/{share}', ['dashboard' => 'uuid', 'share' => 'uuid']],
+        'atrium.dashboards.shares.destroy' => ['DELETE', 'atrium/api/dashboards/{dashboard}/shares/{share}', ['dashboard' => 'uuid', 'share' => 'uuid']],
         'atrium.widgets.index' => ['GET', 'atrium/api/widgets', []],
         'atrium.search' => ['GET', 'atrium/api/search', []],
         'atrium.settings.index' => ['GET', 'atrium/api/settings', []],
@@ -125,6 +130,8 @@ final class RoutesApiTest extends TestCase
         }
 
         $this->assertTrue($routes['atrium.dashboards.widgets.show']->enforcesScopedBindings());
+        $this->assertTrue($routes['atrium.dashboards.shares.update']->enforcesScopedBindings());
+        $this->assertTrue($routes['atrium.dashboards.shares.destroy']->enforcesScopedBindings());
     }
 
     public function test_no_other_route_is_served_under_the_prefix(): void

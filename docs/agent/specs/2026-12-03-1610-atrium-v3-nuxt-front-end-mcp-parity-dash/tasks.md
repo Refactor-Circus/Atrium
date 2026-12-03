@@ -99,15 +99,15 @@ depends on: 5
 files: src/Domains/Dashboard/Actions/ShareDashboardAction.php, src/Domains/Dashboard/Actions/UpdateDashboardShareAction.php, src/Domains/Dashboard/Actions/UnshareDashboardAction.php, src/Domains/Dashboard/Actions/CloneDashboardAction.php, src/Domains/Dashboard/Data/ShareDashboardData.php, src/Domains/Dashboard/Data/UpdateDashboardShareData.php, src/Domains/Dashboard/Data/CloneDashboardData.php, src/Domains/Dashboard/Http/Controllers/DashboardShareController.php, src/Domains/Dashboard/Http/Controllers/DashboardCloneController.php, src/Domains/Dashboard/Http/Requests/Shares/**, src/Domains/Dashboard/Http/Requests/CloneDashboardRequest.php, src/Domains/Dashboard/Resources/DashboardShareResource.php, src/Domains/Dashboard/routes.php, tests/Feature/Dashboard/ShareActionsTest.php, tests/Feature/Dashboard/CloneActionTest.php, tests/Feature/Api/DashboardShareApiTest.php, tests/Feature/Api/DashboardCloneApiTest.php
 criteria: 19, 22, 23
 
-- [ ] 6.1 Write action tests:
+- [x] 6.1 Write action tests:
   - share upserts `permission` and `label`: 201 for a new pair, 200 for an existing one, no duplicate row;
   - the field-keyed 422s: `audience_type`, `audience_id`, self-share, a global dashboard, `permission`, `label`;
   - update-share and unshare are owner-only;
   - clone: copies placements, not shares; `"{name} (copy)"` truncated to the max length; a failure rolls back; a global dashboard clones into an owned, non-global, non-default copy; a dashboard the user cannot see is not found;
   - the action event pairs fire.
-- [ ] 6.2 Write HTTP wiring tests for the share routes `.index`, `.store`, `.update` and `.destroy`, and for `atrium.dashboards.clone`.
-- [ ] 6.3 Implement the actions, Data classes, controllers, requests and `DashboardShareResource`, and add the routes.
-- [ ] 6.4 Run `vendor/bin/pest`; all green.
+- [x] 6.2 Write HTTP wiring tests for the share routes `.index`, `.store`, `.update` and `.destroy`, and for `atrium.dashboards.clone`.
+- [x] 6.3 Implement the actions, Data classes, controllers, requests and `DashboardShareResource`, and add the routes.
+- [x] 6.4 Run `vendor/bin/pest`; all green.
 
 ## Group 7: Widget settings
 depends on: 5
