@@ -268,3 +268,22 @@ Atrium v3.0.0 does four things:
 - **`laravel/mcp` becomes a hard dependency.** Alternatively it goes behind `class_exists()` and `suggest`. `architecture/dependencies` prefers optional for integrations, but MCP parity is a core promise here.
 - **Audience labels** (`audience_label`) need a convention: a `name` attribute, else `{alias} #{id}`.
 - **Bundle size.** Nuxt's runtime adds weight over plain Vue. Measure it in the spike.
+
+## Addendum 2026-12-03 (spec review decisions)
+
+Answers in `decisions.md` D-001 to D-013 override anything above that conflicts. Scope changes:
+
+- **Shared API 2.x (D-009).**
+  - Suite modules no longer load unchanged: `ATRIUM_SHARED_API` moves to 2.0.
+  - AC 1, AC 7 and the "modules unchanged" goal now mean a module built against the v3 SDK.
+  - Rebuilding the seven suite modules is out of scope here; each needs its own spec.
+- **Passport OAuth (D-008).**
+  - `laravel/passport` joins `require`.
+  - Both the API and MCP default to the `auth:api` guard.
+  - With MCP enabled, the OAuth routes are registered.
+  - The Blade page attaches `CreateFreshApiToken`.
+  - The upgrade guide covers `passport:install`.
+- **Dashboards by uuid (D-006).** Routes, inputs and payloads use `uuid`, not `slug`.
+- **Typed share labels (D-003).** Shares store a required `label`, and an update-share route and tool are added.
+- **Migration (D-005).** The migration also deletes ownerless dashboards.
+- **`is_global` (D-001).** It is writable on update, with the side effects on owner and shares described in D-001.

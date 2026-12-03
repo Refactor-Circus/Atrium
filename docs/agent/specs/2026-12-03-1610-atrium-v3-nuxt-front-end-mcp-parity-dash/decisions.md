@@ -1,0 +1,79 @@
+# Decisions
+
+## D-001: Can a dashboard's `is_global` flag be changed after creation, and who can set it?
+- Choice: Settable on create and update by users with the manage-global ability; toggling to global sets owner to null and drops shares, and toggling back assigns the actor as owner.
+- Rationale: User chose "Toggleable on update".
+- Date: 2026-12-03
+- Raised by: spec review (scope)
+
+## D-002: Is `laravel/mcp` a hard `require` or optional?
+- Choice: Hard `require`.
+- Rationale: MCP parity is a core promise (user chose the recommendation).
+- Date: 2026-12-03
+- Raised by: spec review (scope, risk)
+
+## D-003: How is a share's display label set?
+- Choice: The label is typed by whoever creates the share: a required `label` string stored on the share, editable later (an update-share endpoint and tool). Never derived from the audience model. `audience_label` in the resource becomes `label`.
+- Rationale: User: "dashboard should be given a label, not auto generated", then confirmed "Yes, label typed on share".
+- Date: 2026-12-03
+- Raised by: spec review (scope, risk)
+
+## D-004: Are widget setting defaults persisted on layout save or merged only on read?
+- Choice: Merge at read time only; stored settings stay exactly as submitted.
+- Rationale: User chose the recommendation, so later default changes reach existing placements.
+- Date: 2026-12-03
+- Raised by: spec review (risk, testability)
+
+## D-005: What happens to v2 rows with owner NULL and is_shared = false during the v3 migration?
+- Choice: Delete them, like the is_shared rows (with their placements).
+- Rationale: User: "delete them, no one is using the package yet".
+- Date: 2026-12-03
+- Raised by: spec review (risk)
+
+## D-006: How are dashboards addressed now that owned, global and shared dashboards share one lookup?
+- Choice: Bind by uuid instead of slug: routes become `dashboards/{dashboard:uuid}`, inputs and payloads reference dashboards by `uuid`. The slug column is dropped unless something else still needs it (write-spec decides). A deliberate departure from models/stored-identifiers' slug preference, recorded in standards-feedback.md.
+- Rationale: User chose "Bind by uuid" (no consumers yet, per D-005).
+- Date: 2026-12-03
+- Raised by: spec review (risk)
+
+## D-007: What does layout-save settings validation check?
+- Choice: Every placement on every save (settings merged over defaults), except placements of uninstalled widgets, which keep their stored settings unchecked (D-006 of v2).
+- Rationale: User chose "Every placement".
+- Date: 2026-12-03
+- Raised by: spec review (risk)
+
+## D-008: What auth do the MCP route and the API use by default?
+- Choice: OAuth via Laravel Passport. `laravel/passport` is required. When MCP is enabled Atrium registers laravel/mcp's Passport OAuth routes (`Mcp::oauthRoutes()`); `atrium.mcp.middleware` defaults to `['auth:api', Authorize::class]`. Atrium's JSON API (`atrium.routes.middleware`) also defaults to the Passport guard `auth:api`, and the Blade page adds Passport's `CreateFreshApiToken` so the served SPA authenticates with the Passport cookie. Hosts run `passport:install`. The same move for the other suite packages is their own specs, not this one.
+- Rationale: User: "everything, all auth should be oauth (passport) across all packages. oauth has become the standard for mcp"; then chose "Require laravel/passport".
+- Date: 2026-12-03
+- Raised by: spec review (risk)
+
+## D-009: Does removing is_shared (and the v3 changes) bump ATRIUM_SHARED_API?
+- Choice: Bump to 2.x. Every suite module must rebuild against the v3 SDK; a module built for 1.x is refused (existing rule). AC 1's spike proves a module built against the v3 SDK shares the Nuxt app's instances; rebuilding the seven suite modules is their own specs.
+- Rationale: User chose "Bump to 2.x".
+- Date: 2026-12-03
+- Raised by: spec review (risk)
+
+## D-010: How is the spike recorded?
+- Choice: A committed browser-level test (Playwright or Vitest browser mode) with a fixture module built against the SDK, kept in `composer test:ui` as a regression test.
+- Rationale: User chose the recommendation.
+- Date: 2026-12-03
+- Raised by: spec review (testability)
+
+## D-011: How do MCP tools report errors?
+- Choice: A fixed mapping in `AtriumTool`: an isError response with a stable code (`forbidden`, `not_found`, `validation`, `conflict`) plus a message; validation errors keyed by field.
+- Rationale: User chose the recommendation.
+- Date: 2026-12-03
+- Raised by: spec review (testability)
+
+## D-012: Shape of the widget catalogue's settings metadata?
+- Choice: `defaults` as an object per widget, plus `settings: [{key, required}]` listing the rule keys.
+- Rationale: User chose the recommendation.
+- Date: 2026-12-03
+- Raised by: spec review (testability)
+
+## D-013: Is the Nuxt build's size enforced?
+- Choice: Yes: `composer test:ui` fails when the entry JS exceeds 1.5x the v2.0.0 `dist/` entry.
+- Rationale: User chose the recommendation.
+- Date: 2026-12-03
+- Raised by: spec review (testability)
