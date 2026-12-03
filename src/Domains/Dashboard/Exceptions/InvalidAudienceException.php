@@ -4,16 +4,19 @@ declare(strict_types=1);
 
 namespace RefactorCircus\Atrium\Domains\Dashboard\Exceptions;
 
-use InvalidArgumentException;
 use RefactorCircus\Atrium\Contracts\ResolvesAudiences;
+use RefactorCircus\Atrium\Exceptions\AtriumException;
 
 /**
  * The `atrium.audiences` config cannot be used: an alias whose model cannot
  * be found, or a resolver that is not one. Thrown where shares are first
- * used, with the key to fix.
+ * used, with the key to fix. It is a bug of the host's config, so it is a
+ * 500.
  */
-class InvalidAudienceException extends InvalidArgumentException
+final class InvalidAudienceException extends AtriumException
 {
+    protected int $status = 500;
+
     public static function providerNotEloquent(string $alias, string $guard, string $provider): self
     {
         return new self(sprintf(

@@ -85,3 +85,61 @@ Tests:
 Deviations: none.
 
 Notes for group 3: the build warns that `@unhead/vue` is imported directly in `ui/sdk/src/components/AtriumDashboardPage.vue` and `AtriumIntegrationUnavailable.vue` (Nuxt prefers `#imports`). The warning is harmless, because the SDK must stay Nuxt-free. `ui/app/.nuxt/` and `ui/app/.output/` still need a `.gitignore` entry.
+
+## Group 5
+
+Branch `ring-master/2026-12-03-1610-atrium-v3-nuxt-front-end-mcp-parity-dash--g5`. It builds on two salvaged commits from runs that stopped (22d4c3d, f52e3e6). I checked them, kept them, and finished the group in the commit that follows them.
+
+Files:
+- `database/migrations/2026_12_03_000000_atrium_v3_dashboard_sharing.php`. The steps run in the AC 14 order:
+  - Create the `dashboard_shares` table: `uuid`, `dashboard_id` FK with cascade, `audience_type`/`audience_id` as strings, `permission`, a required `label`, timestamps, the unique `(dashboard_id, audience_type, audience_id)` and an `(audience_type, audience_id)` index.
+  - Add `is_global` (default false) and a backfilled, unique dashboard `uuid`.
+  - In one transaction, delete the placements and then the dashboards that are shared or ownerless. The count goes to `$output` or the console.
+  - Drop `is_shared` and `slug`.
+  - `down()` restores `is_shared` (default false) and a nullable `slug`, and drops the shares table, `is_global` and `uuid`.
+  - The dashboard `uuid` stays nullable. Making it required with `->change()` rebuilds the table on SQLite, and the rebuild cascades into and deletes the placements (I tried it and the tests caught it). The model always generates a uuid.
+- `src/Contracts/ResolvesAudiences.php`.
+- Dashboard domain:
+  - `Models/DashboardShareModel`: morph alias `atrium.dashboard_share`, `forAudiences` scope, `reaches()`.
+  - `Models/DashboardModel`: `uuid` via `HasUuids` on `uniqueIds()`, `is_global`, `shares()`, and `visibleTo` (owner, global, or shared with the user's audiences).
+  - `Enums/SharePermission` (`view`, `edit`, `strongest()`) and `Enums/DashboardPermission` (`owner`, `edit`, `view`, for the payload).
+  - `Support/UserAudienceResolver`, `Support/AudienceTypes`, and the scoped `Services/Audiences`.
+  - `Services/DashboardManager`: `visible`, `findVisible`, `current` (three tiers), `permission`, and `abilities` with `share` and `clone`.
+  - `Policies/Policy`: `sharedPermission`, and `managesGlobal`, which denies when the ability is undefined.
+  - `Policies/DashboardPolicy`: `view`, `update` (edit through a share), owner-or-manager `delete` and `share`, `clone` and `manageGlobal`.
+  - `Policies/DashboardSharePolicy`, which defers to `share` on the dashboard.
+  - Ten `DashboardShare{Hook}Event` classes.
+  - `Resources/DashboardResource` and its `schema()`: `uuid`, `is_global`, `owned`, `permission`.
+  - `Data/CreateDashboardData` and `Data/UpdateDashboardData`, with `is_global`.
+  - `Actions/CreateDashboardAction`: a global dashboard has no owner.
+  - `Actions/UpdateDashboardAction`: making a dashboard global, in one transaction, sets owner null, deletes its shares one by one so their events fire, and clears `is_default`. Making it personal sets owner = actor. `is_default` on a global dashboard is a field-keyed 422.
+  - `DashboardServiceProvider`:
+    - binds `ResolvesAudiences` from `atrium.audiences.resolver` and `Audiences` as `scoped`;
+    - registers the morph map;
+    - binds `{dashboard:uuid}` through `findVisible`, so an unseen dashboard is a 404;
+    - deletes an audience's shares when the audience model is deleted.
+  - `routes.php`: `{dashboard:uuid}`.
+  - `Http/Requests/*`: storing or toggling `is_global` also needs `manageGlobal`.
+- This run:
+  - `Policies/DashboardPolicy`: `clone()` called `$this->view(...)`, which broke the ArchTest one-view rule (D-079). It now shares a private `sees()` with `view()`.
+  - `Exceptions/InvalidAudienceException` is now `final` on `AtriumException` (status 500), per `atrium/domains`.
+- Tests: `tests/Feature/Dashboard/{SharingMigration,Audiences,Visibility,GlobalDashboard,DashboardPayload,DefaultDashboard,ShareModel,UuidBinding}Test.php`, `tests/Fixtures/Team.php` and `TeamAudienceResolver.php`. I also updated `PolicyTest`, `EventsTest`, `DashboardPersistenceTest`, `WidgetRegistryTest`, `Api/DashboardApiTest`, `Api/DashboardLayoutApiTest`, `Api/WidgetApiTest` and `Api/AuthApiTest`.
+- Outside the group's list (all needed by this group's change):
+  - `config/atrium.php`: a `policies` entry `DashboardShareModel => DashboardSharePolicy`, for the ArchTest every-model-has-a-policy rule (group 2's note).
+  - `src/Domains/Dashboard/Exceptions/InvalidAudienceException.php`.
+  - `tests/Feature/Api/RoutesApiTest.php`: the binding fields are now `uuid`.
+  - `tests/Feature/PlacementUuidMigrationTest.php` and `tests/Modes/RenamedTables/RenamedTablesTest.php`: they roll the v3 migration back before testing the v2 one. RenamedTables also covers the v3 migration on renamed tables.
+  - `workbench/database/seeders/DatabaseSeeder.php`: the shared demo dashboard is now global.
+
+Audience cleanup (AC 14): deleting an audience model deletes its shares through an `eloquent.deleted: *` listener, not a prune command. Shares go one by one, so their events fire. A soft delete keeps the shares until the force delete. The reason is in the provider's docblock. The README section on this belongs to group 10.
+
+Tests:
+- These passed in targeted runs:
+  - `tests/Feature/Dashboard`: 59 tests.
+  - The other owned test files, with `PlacementUuidMigrationTest` and `RoutesApiTest`: 117 tests.
+  - `tests/Modes` and `tests/ArchTest.php`.
+- `composer analyse` (PHPStan), `composer lint:check` (Pint) and `composer test:types` (100%) pass.
+- The full suite was not run (the gate runs it).
+- Known red outside this group: `tests/Feature/OpenApiTest.php` (7 cases). `openapi.json` and `schema.d.ts` still carry `slug` and lack `is_global`/`owned`/`permission`. Group 9 regenerates them (AC 13).
+
+Deviations: none beyond the D-006 uuid binding, which group 10 records in `standards-feedback.md`.

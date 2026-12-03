@@ -41,9 +41,7 @@ class DashboardPolicy extends Policy
 
     public function view(Model $user, DashboardModel $dashboard): bool
     {
-        return $dashboard->is_global
-            || $this->owns($user, $dashboard)
-            || $this->sharedPermission($user, $dashboard) !== null;
+        return $this->sees($user, $dashboard);
     }
 
     public function update(Model $user, DashboardModel $dashboard): bool
@@ -74,7 +72,7 @@ class DashboardPolicy extends Policy
      */
     public function clone(Model $user, DashboardModel $dashboard): bool
     {
-        return $this->view($user, $dashboard) && $this->create($user);
+        return $this->sees($user, $dashboard) && $this->create($user);
     }
 
     /**
@@ -84,6 +82,16 @@ class DashboardPolicy extends Policy
     public function manageGlobal(Model $user): bool
     {
         return $this->managesGlobal($user);
+    }
+
+    /**
+     * Global, owned, or shared with any of the user's audiences.
+     */
+    private function sees(Model $user, DashboardModel $dashboard): bool
+    {
+        return $dashboard->is_global
+            || $this->owns($user, $dashboard)
+            || $this->sharedPermission($user, $dashboard) !== null;
     }
 
     private function ownerOrManager(Model $user, DashboardModel $dashboard): bool

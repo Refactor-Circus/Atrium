@@ -80,6 +80,9 @@ return new class extends Migration
             }
         });
 
+        // The column stays nullable: making it required would rebuild the
+        // table on SQLite, and the rebuild cascades into the placements.
+        // The model always generates one.
         Schema::table($dashboards, function (Blueprint $table): void {
             $table->unique('uuid');
         });
