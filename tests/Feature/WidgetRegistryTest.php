@@ -47,7 +47,7 @@ it('collects widget definitions from registered plugins', function (): void {
 it('offers widgets without placing them on any dashboard', function (): void {
     app(PluginRegistry::class)->register(BetaPlugin::class);
 
-    $dashboard = DashboardModel::query()->create(['name' => 'Ops', 'is_shared' => true]);
+    $dashboard = DashboardModel::query()->create(['name' => 'Ops', 'is_global' => true]);
 
     expect(widgets()->all())->toHaveKey('beta.chart')
         ->and($dashboard->widgets()->count())->toBe(0);

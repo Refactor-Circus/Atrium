@@ -6,7 +6,9 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Gate;
+use RefactorCircus\Atrium\Domains\Dashboard\Enums\SharePermission;
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardModel;
+use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardShareModel;
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardWidgetModel;
 use RefactorCircus\Atrium\Domains\Widgets\Data\WidgetDefinition;
 use RefactorCircus\Atrium\Domains\Widgets\Services\WidgetRegistry;
@@ -48,6 +50,34 @@ function dashboardApiOwned(User $user, array $attributes = []): DashboardModel
 }
 
 /**
+ * Share Bob's dashboard with a user: view only unless told otherwise.
+ */
+function dashboardApiShared(User $owner, User $with, string $name, SharePermission $permission = SharePermission::View): DashboardModel
+{
+    $dashboard = dashboardApiOwned($owner, ['name' => $name]);
+
+    DashboardShareModel::query()->create([
+        'dashboard_id' => $dashboard->id,
+        'audience_type' => 'user',
+        'audience_id' => (string) $with->getKey(),
+        'permission' => $permission,
+        'label' => $with->name,
+    ]);
+
+    return $dashboard;
+}
+
+/**
+ * The abilities an owner has on their own dashboard.
+ *
+ * @return array<string, bool>
+ */
+function dashboardApiOwnerAbilities(): array
+{
+    return ['update' => true, 'delete' => true, 'share' => true, 'clone' => true];
+}
+
+/**
  * @return array<string, int>
  */
 function dashboardApiGrid(int $row = 0, int $column = 0, int $width = 4, int $height = 2): array
@@ -68,9 +98,12 @@ it('returns the default dashboard in the exact resource shape, with its abilitie
         ->assertOk()
         ->assertExactJson([
             'data' => [
-                'slug' => 'mine',
+                'uuid' => $dashboard->uuid,
                 'name' => 'Mine',
                 'is_default' => true,
+                'is_global' => false,
+                'owned' => true,
+                'permission' => 'owner',
                 'version' => 1,
                 'widgets' => [
                     [
@@ -109,29 +142,29 @@ it('returns the default dashboard in the exact resource shape, with its abilitie
                     ],
                 ],
             ],
-            'meta' => ['abilities' => ['update' => true, 'delete' => true]],
+            'meta' => ['abilities' => dashboardApiOwnerAbilities()],
         ]);
 
     expect($this->lazyCalls)->toBe(0);
 });
 
-it('answers {"data": null} with no meta when the user has no dashboard, and creates none', function (): void {
+it('answers 404 when the user has no dashboard, and creates none', function (): void {
     $this->actingAs($this->ann)
         ->getJson(route('atrium.dashboards.default'))
-        ->assertOk()
-        ->assertExactJson(['data' => null]);
+        ->assertNotFound()
+        ->assertExactJson(['message' => 'Not found.']);
 
     expect(DashboardModel::query()->count())->toBe(0);
 });
 
 it('falls back to the first visible dashboard when none is the default', function (): void {
     dashboardApiOwned($this->ann, ['name' => 'Beta', 'sort' => 1]);
-    dashboardApiOwned($this->ann, ['name' => 'Alpha', 'sort' => 0]);
+    $alpha = dashboardApiOwned($this->ann, ['name' => 'Alpha', 'sort' => 0]);
 
     $this->actingAs($this->ann)
         ->getJson(route('atrium.dashboards.default'))
         ->assertOk()
-        ->assertJsonPath('data.slug', 'alpha');
+        ->assertJsonPath('data.uuid', $alpha->uuid);
 });
 
 it('never writes on a read', function (): void {
@@ -165,7 +198,7 @@ it('never writes on a read', function (): void {
     $bob = User::forceCreate(['name' => 'Bob', 'email' => 'bob@example.com', 'password' => bcrypt('x')]);
     $writes = [];
 
-    $this->actingAs($bob)->getJson(route('atrium.dashboards.default'))->assertExactJson(['data' => null]);
+    $this->actingAs($bob)->getJson(route('atrium.dashboards.default'))->assertNotFound();
     $this->actingAs($bob)->getJson(route('atrium.dashboards.index'))->assertExactJson(['data' => []]);
 
     expect(DashboardModel::query()->count())->toBe(1)
@@ -176,8 +209,9 @@ it('never writes on a read', function (): void {
 it('lists the visible dashboards without their widgets', function (): void {
     $bob = User::forceCreate(['name' => 'Bob', 'email' => 'bob@example.com', 'password' => bcrypt('x')]);
 
-    dashboardApiOwned($this->ann, ['name' => 'Mine', 'sort' => 1])->widgets()->create(['widget_key' => 'app.orders']);
-    DashboardModel::query()->create(['name' => 'Company', 'is_shared' => true, 'is_default' => true, 'sort' => 0]);
+    $mine = dashboardApiOwned($this->ann, ['name' => 'Mine', 'sort' => 1]);
+    $mine->widgets()->create(['widget_key' => 'app.orders']);
+    $company = DashboardModel::query()->create(['name' => 'Company', 'is_global' => true, 'sort' => 0]);
     dashboardApiOwned($bob, ['name' => 'Theirs']);
 
     $this->actingAs($this->ann)
@@ -185,14 +219,15 @@ it('lists the visible dashboards without their widgets', function (): void {
         ->assertOk()
         ->assertExactJson([
             'data' => [
-                ['slug' => 'company', 'name' => 'Company', 'is_default' => true, 'version' => 1],
-                ['slug' => 'mine', 'name' => 'Mine', 'is_default' => false, 'version' => 1],
+                ['uuid' => $company->uuid, 'name' => 'Company', 'is_default' => false, 'is_global' => true, 'owned' => false, 'permission' => 'view', 'version' => 1],
+                ['uuid' => $mine->uuid, 'name' => 'Mine', 'is_default' => false, 'is_global' => false, 'owned' => true, 'permission' => 'owner', 'version' => 1],
             ],
         ]);
 });
 
-it('shows a dashboard by its slug, with what the user may do to it', function (): void {
-    $shared = DashboardModel::query()->create(['name' => 'Company KPIs', 'is_shared' => true]);
+it('shows a dashboard by its uuid, with what the user may do to it', function (): void {
+    $bob = User::forceCreate(['name' => 'Bob', 'email' => 'bob@example.com', 'password' => bcrypt('x')]);
+    $shared = dashboardApiShared($bob, $this->ann, 'Company KPIs');
     $placement = $shared->widgets()->create(['widget_key' => 'app.orders']);
 
     $this->actingAs($this->ann)
@@ -200,9 +235,12 @@ it('shows a dashboard by its slug, with what the user may do to it', function ()
         ->assertOk()
         ->assertExactJson([
             'data' => [
-                'slug' => 'company-kpis',
+                'uuid' => $shared->uuid,
                 'name' => 'Company KPIs',
                 'is_default' => false,
+                'is_global' => false,
+                'owned' => false,
+                'permission' => 'view',
                 'version' => 1,
                 'widgets' => [[
                     'uuid' => $placement->uuid,
@@ -216,54 +254,69 @@ it('shows a dashboard by its slug, with what the user may do to it', function ()
                     'data' => ['count' => 3, 'settings' => []],
                 ]],
             ],
-            // Shared: viewable, but nobody edits it through Atrium.
-            'meta' => ['abilities' => ['update' => false, 'delete' => false]],
+            // Shared to view: readable and clonable, never changed.
+            'meta' => ['abilities' => ['update' => false, 'delete' => false, 'share' => false, 'clone' => true]],
         ]);
 
-    expect(route('atrium.dashboards.show', $shared))->toEndWith('/dashboards/company-kpis');
+    expect(route('atrium.dashboards.show', $shared))->toEndWith('/dashboards/'.$shared->uuid);
 });
 
-it('answers 404 for a slug the user cannot see or that does not exist', function (): void {
+it('answers 404 for a uuid the user cannot see or that does not exist', function (): void {
     $bob = User::forceCreate(['name' => 'Bob', 'email' => 'bob@example.com', 'password' => bcrypt('x')]);
-    dashboardApiOwned($bob, ['name' => 'Private']);
+    $private = dashboardApiOwned($bob, ['name' => 'Private']);
 
-    $this->actingAs($this->ann)->getJson(route('atrium.dashboards.show', 'private'))
+    $this->actingAs($this->ann)->getJson(route('atrium.dashboards.show', $private))
         ->assertNotFound()
         ->assertExactJson(['message' => 'Not found.']);
 
-    $this->actingAs($this->ann)->getJson(route('atrium.dashboards.show', 'missing'))->assertNotFound();
+    $this->actingAs($this->ann)->getJson(route('atrium.dashboards.show', '0199a3c1-0000-7000-8000-000000000000'))->assertNotFound();
 });
 
-it('resolves a slug among the dashboards the user can see', function (): void {
+it('keeps two users\' dashboards of the same name apart', function (): void {
     $bob = User::forceCreate(['name' => 'Bob', 'email' => 'bob@example.com', 'password' => bcrypt('x')]);
 
-    // Slugs are not unique: both users have a "mine".
-    dashboardApiOwned($bob, ['name' => 'Mine']);
-    dashboardApiOwned($this->ann, ['name' => 'Mine'])->widgets()->create(['widget_key' => 'app.orders']);
+    $theirs = dashboardApiOwned($bob, ['name' => 'Mine']);
+    $mine = dashboardApiOwned($this->ann, ['name' => 'Mine']);
+    $mine->widgets()->create(['widget_key' => 'app.orders']);
 
     $this->actingAs($this->ann)
-        ->getJson(route('atrium.dashboards.show', 'mine'))
+        ->getJson(route('atrium.dashboards.show', $mine))
         ->assertOk()
         ->assertJsonPath('meta.abilities.update', true)
         ->assertJsonCount(1, 'data.widgets');
 
     $this->actingAs($bob)
-        ->getJson(route('atrium.dashboards.show', 'mine'))
+        ->getJson(route('atrium.dashboards.show', $theirs))
         ->assertOk()
         ->assertJsonPath('meta.abilities.update', true)
         ->assertJsonCount(0, 'data.widgets');
+
+    $this->actingAs($bob)->getJson(route('atrium.dashboards.show', $mine))->assertNotFound();
 });
 
 it('creates a dashboard and answers 201 with the resource and its abilities', function (): void {
-    $this->actingAs($this->ann)
+    $response = $this->actingAs($this->ann)
         ->postJson(route('atrium.dashboards.store'), ['name' => 'Operations'])
-        ->assertCreated()
-        ->assertExactJson([
-            'data' => ['slug' => 'operations', 'name' => 'Operations', 'is_default' => false, 'version' => 1, 'widgets' => []],
-            'meta' => ['abilities' => ['update' => true, 'delete' => true]],
-        ]);
+        ->assertCreated();
 
-    expect(DashboardModel::query()->sole()->isOwnedBy($this->ann))->toBeTrue();
+    $dashboard = DashboardModel::query()->sole();
+
+    $response->assertExactJson([
+        'data' => [
+            'uuid' => $dashboard->uuid,
+            'name' => 'Operations',
+            'is_default' => false,
+            'is_global' => false,
+            'owned' => true,
+            'permission' => 'owner',
+            'version' => 1,
+            'widgets' => [],
+        ],
+        'meta' => ['abilities' => dashboardApiOwnerAbilities()],
+    ]);
+
+    expect($dashboard->isOwnedBy($this->ann))->toBeTrue()
+        ->and($dashboard->is_global)->toBeFalse();
 });
 
 it('updates a dashboard and answers with the resource, its new version and its abilities', function (): void {
@@ -275,9 +328,12 @@ it('updates a dashboard and answers with the resource, its new version and its a
         ->assertOk()
         ->assertExactJson([
             'data' => [
-                'slug' => 'mine',
+                'uuid' => $dashboard->uuid,
                 'name' => 'Renamed',
                 'is_default' => false,
+                'is_global' => false,
+                'owned' => true,
+                'permission' => 'owner',
                 'version' => 2,
                 'widgets' => [[
                     'uuid' => $placement->uuid,
@@ -291,7 +347,7 @@ it('updates a dashboard and answers with the resource, its new version and its a
                     'data' => ['count' => 3, 'settings' => []],
                 ]],
             ],
-            'meta' => ['abilities' => ['update' => true, 'delete' => true]],
+            'meta' => ['abilities' => dashboardApiOwnerAbilities()],
         ]);
 
     expect($dashboard->fresh()?->name)->toBe('Renamed');
@@ -320,6 +376,7 @@ it('rejects an invalid create', function (array $payload, string $field): void {
     'no name' => [[], 'name'],
     'an empty name' => [['name' => ''], 'name'],
     'a name too long' => [['name' => str_repeat('x', 256)], 'name'],
+    'a global flag that is not a boolean' => [['name' => 'Ops', 'is_global' => 'maybe'], 'is_global'],
 ]);
 
 it('rejects an invalid update and changes nothing', function (array $payload, string $field): void {
@@ -337,6 +394,7 @@ it('rejects an invalid update and changes nothing', function (array $payload, st
     'a version that is not a number' => [['name' => 'Renamed', 'version' => 'one'], 'version'],
     'an empty name' => [['name' => '', 'version' => 1], 'name'],
     'a default flag that is not a boolean' => [['is_default' => 'maybe', 'version' => 1], 'is_default'],
+    'a global flag that is not a boolean' => [['is_global' => 'maybe', 'version' => 1], 'is_global'],
 ]);
 
 it('guards an update with the dashboard version', function (): void {
@@ -364,7 +422,8 @@ it('guards an update with the dashboard version', function (): void {
 });
 
 it('refuses changes to a dashboard the user may view but not modify', function (): void {
-    $shared = DashboardModel::query()->create(['name' => 'Company', 'is_shared' => true]);
+    $bob = User::forceCreate(['name' => 'Bob', 'email' => 'bob@example.com', 'password' => bcrypt('x')]);
+    $shared = dashboardApiShared($bob, $this->ann, 'Company');
     $shared->widgets()->create(['widget_key' => 'app.orders']);
 
     $this->actingAs($this->ann)->putJson(route('atrium.dashboards.update', $shared), ['name' => 'Mine now', 'version' => 1])->assertForbidden();
