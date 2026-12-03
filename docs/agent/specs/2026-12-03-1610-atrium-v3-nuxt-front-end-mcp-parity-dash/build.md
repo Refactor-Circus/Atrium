@@ -647,3 +647,21 @@ What I committed:
 What is left:
 - 10.3 (`composer test` and `composer test:ui`) was ticked by the build agent but never run in full. That agent ran only a targeted run of the group's three test files: 265 tests passed. As instructed, I did not run the suite. The gate's run is what checks 10.3.
 - The open items in the Group 10 section above are still open. They are outside this group's files.
+
+## Group 10 (retry: 10.1, 10.2, 10.3)
+
+Branch `ring-master/2026-12-03-1610-atrium-v3-nuxt-front-end-mcp-parity-dash`. I kept the work committed in bcefcb9 and checked it against the tasks. No group file needed a change.
+- 10.1: `tests/Feature/DocsTest.php`, `tests/Feature/ChangelogUpgradeTest.php` and `tests/Feature/NoIsSharedTest.php` are present and cover AC 13, 15, 27 and 28 as the Group 10 section above describes.
+- 10.2:
+  - The README has the "Sharing and global dashboards", "Cloning a dashboard", "Widget settings", "MCP server" (naming `atrium.mcp` and `mcp/atrium`), Passport "Authentication" and Nuxt "The front end" sections.
+  - The CHANGELOG has `## [v3.0.0]` and `### Upgrading from v2` with the five `####` topics.
+  - MODULES.md §3 reads `ATRIUM_SHARED_API` = `2.0`, with the `#v3.0.0` pin.
+  - `standards-feedback.md` has the `atrium/components` and `models/stored-identifiers` rows.
+  - The Boost skill covers Passport, MCP, `->settings(` and the `#v3.0.0` pin.
+- AC 15 spot check: searching `src/`, `config/`, `ui/sdk/src`, `ui/app` (without `node_modules`, `.nuxt` and `.output`), `README.md` and `openapi.json` for `is_shared` finds nothing.
+
+Files: this note only.
+
+Tests: as instructed, I did not run `composer test` or `composer test:ui`. 10.3 stays ticked so the gate runs them.
+
+Deviations: none.
