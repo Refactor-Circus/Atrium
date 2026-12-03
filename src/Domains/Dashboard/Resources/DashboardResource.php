@@ -7,18 +7,21 @@ namespace RefactorCircus\Atrium\Domains\Dashboard\Resources;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Http\Request;
 use Illuminate\JsonSchema\Types\Type;
+use RefactorCircus\Atrium\Domains\Dashboard\Enums\DashboardPermission;
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardModel;
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardWidgetModel;
 use RefactorCircus\Keystone\Http\Resources\JsonResource;
 
 /**
- * A dashboard, named by its slug. Its placements are included when loaded,
+ * A dashboard, named by its uuid. Its placements are included when loaded,
  * as on a single dashboard; the list leaves them out.
  *
- * The placements' data is resolved before the resource is built and handed
- * in by uuid with `placementData()` (see DashboardManager::resource()), so
- * the resource never runs a resolver or reads the request. What the user may
- * do to the dashboard goes in the response's `meta.abilities`, never in the
+ * What the current user is to the dashboard (`owned`, `permission`) and the
+ * placements' data are worked out before the resource is built and handed in
+ * with `permission()` and `placementData()` (see DashboardManager), so the
+ * resource never runs a resolver, a policy or reads the request. A resource
+ * built without a permission says `view`, the least. What the user may do
+ * to the dashboard goes in the response's `meta.abilities`, never in the
  * resource.
  *
  * @mixin DashboardModel
@@ -31,6 +34,8 @@ final class DashboardResource extends JsonResource
      * @var array<string, array{data: array<array-key, mixed>|null, error?: array{message: string}}>
      */
     private array $placementData = [];
+
+    private DashboardPermission $permission = DashboardPermission::View;
 
     /**
      * Send the given data with the placements it names by uuid. A placement
@@ -46,6 +51,17 @@ final class DashboardResource extends JsonResource
     }
 
     /**
+     * What the current user is to the dashboard: its owner, an editor or a
+     * viewer.
+     */
+    public function permission(DashboardPermission $permission): static
+    {
+        $this->permission = $permission;
+
+        return $this;
+    }
+
+    /**
      * A dashboard as `toArray()` sends it. `widgets` is not required: the
      * dashboard list leaves the placements out.
      *
@@ -54,9 +70,15 @@ final class DashboardResource extends JsonResource
     public static function schema(JsonSchema $schema): array
     {
         return [
-            'slug' => $schema->string()->required(),
+            'uuid' => $schema->string()->description('The dashboard\'s public identity: routes and inputs name it by this.')->required(),
             'name' => $schema->string()->required(),
             'is_default' => $schema->boolean()->required(),
+            'is_global' => $schema->boolean()->description('Shown to every user, with no owner.')->required(),
+            'owned' => $schema->boolean()->description('Whether the current user owns it.')->required(),
+            'permission' => $schema->string()
+                ->enum(array_column(DashboardPermission::cases(), 'value'))
+                ->description('What the current user is to it: its owner, an editor (an edit share, or the manage-global ability on a global dashboard) or a viewer.')
+                ->required(),
             'version' => $schema->integer()->description('Bumped by every change; sent back with a layout or update (409 when stale).')->required(),
             'widgets' => $schema->array()->items($schema->object(DashboardWidgetResource::schema($schema)))->description('Absent in the dashboard list.'),
         ];
@@ -68,9 +90,12 @@ final class DashboardResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'slug' => $this->slug,
+            'uuid' => $this->uuid,
             'name' => $this->name,
             'is_default' => $this->is_default,
+            'is_global' => $this->is_global,
+            'owned' => $this->permission === DashboardPermission::Owner,
+            'permission' => $this->permission->value,
             'version' => $this->version,
             'widgets' => $this->whenLoaded('widgets', fn (): array => $this->widgets
                 ->map(fn (DashboardWidgetModel $placement): array => new DashboardWidgetResource($placement)->data($this->placementData[$placement->uuid] ?? null)->resolve($request))

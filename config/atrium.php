@@ -3,8 +3,10 @@
 declare(strict_types=1);
 use RefactorCircus\Atrium\Domains\Access\Http\Middleware\Authorize;
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardModel;
+use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardShareModel;
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardWidgetModel;
 use RefactorCircus\Atrium\Domains\Dashboard\Policies\DashboardPolicy;
+use RefactorCircus\Atrium\Domains\Dashboard\Policies\DashboardSharePolicy;
 use RefactorCircus\Atrium\Domains\Dashboard\Policies\DashboardWidgetPolicy;
 use RefactorCircus\Atrium\Domains\Dashboard\Support\UserAudienceResolver;
 use RefactorCircus\Atrium\Domains\Themes\Features\ThemeSwitcherFeature;
@@ -181,14 +183,16 @@ return [
     | checked against these, on top of the gate above. By default a
     | dashboard's owner may do anything, the audiences it is shared with may
     | view it (or edit it, with an `edit` share), everyone may view a global
-    | dashboard, and widget placements follow their dashboard. Point a model
-    | at your own class to replace its policy.
+    | dashboard, widget placements follow their dashboard, and its shares
+    | are managed by whoever may share it. Point a model at your own class
+    | to replace its policy.
     |
     */
 
     'policies' => [
         DashboardModel::class => DashboardPolicy::class,
         DashboardWidgetModel::class => DashboardWidgetPolicy::class,
+        DashboardShareModel::class => DashboardSharePolicy::class,
     ],
 
     /*

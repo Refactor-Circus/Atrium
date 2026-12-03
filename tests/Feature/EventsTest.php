@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Validation\ValidationException;
 use RefactorCircus\Atrium\Domains\Dashboard\Actions\CreateDashboardAction;
 use RefactorCircus\Atrium\Domains\Dashboard\Actions\DeleteDashboardAction;
 use RefactorCircus\Atrium\Domains\Dashboard\Actions\SaveDashboardLayoutAction;
@@ -226,7 +227,7 @@ it('creates a global dashboard with no owner', function (): void {
 
 it('refuses a dashboard that is neither global nor owned', function (): void {
     expect(fn (): DashboardModel => app(CreateDashboardAction::class)->execute(new CreateDashboardData('Nobody\'s')))
-        ->toThrow(Illuminate\Validation\ValidationException::class);
+        ->toThrow(ValidationException::class);
 
     expect(DashboardModel::query()->count())->toBe(0);
 });

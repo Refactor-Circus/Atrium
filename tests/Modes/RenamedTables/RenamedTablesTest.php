@@ -7,7 +7,6 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
-use Symfony\Component\Console\Output\BufferedOutput;
 use RefactorCircus\Atrium\Domains\Dashboard\Enums\SharePermission;
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardModel;
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardShareModel;
@@ -15,6 +14,7 @@ use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardWidgetModel;
 use RefactorCircus\Atrium\Domains\Widgets\Data\WidgetDefinition;
 use RefactorCircus\Atrium\Domains\Widgets\Services\WidgetRegistry;
 use RefactorCircus\Atrium\Support\Tables;
+use Symfony\Component\Console\Output\BufferedOutput;
 use Workbench\App\Models\User;
 
 beforeEach(function (): void {

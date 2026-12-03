@@ -4,8 +4,13 @@ declare(strict_types=1);
 
 namespace RefactorCircus\Atrium\Domains\Dashboard\Policies;
 
+use Illuminate\Contracts\Config\Repository;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Gate;
+use RefactorCircus\Atrium\Domains\Dashboard\Enums\SharePermission;
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardModel;
+use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardShareModel;
+use RefactorCircus\Atrium\Domains\Dashboard\Services\Audiences;
 use RefactorCircus\Keystone\Policies\Policy as BasePolicy;
 
 /**
@@ -24,5 +29,36 @@ abstract class Policy extends BasePolicy
     protected function owns(Model $user, DashboardModel $dashboard): bool
     {
         return $dashboard->isOwnedBy($user);
+    }
+
+    /**
+     * The strongest permission the user's shares of the dashboard give, or
+     * null when none of their audiences has one. Uses the dashboard's loaded
+     * shares when they are loaded, so a listing checks without a query each.
+     */
+    protected function sharedPermission(Model $user, DashboardModel $dashboard): ?SharePermission
+    {
+        $audiences = app(Audiences::class)->of($user);
+
+        if ($audiences === []) {
+            return null;
+        }
+
+        $shares = $dashboard->relationLoaded('shares')
+            ? $dashboard->shares->filter(fn (DashboardShareModel $share): bool => $share->reaches($audiences))
+            : $dashboard->shares()->forAudiences($audiences)->get();
+
+        return SharePermission::strongest($shares->map(fn (DashboardShareModel $share): SharePermission => $share->permission));
+    }
+
+    /**
+     * Whether the user has the Gate ability named by
+     * `atrium.abilities.manage_global_dashboards`. Undefined, it denies.
+     */
+    protected function managesGlobal(Model $user): bool
+    {
+        $ability = app(Repository::class)->get('atrium.abilities.manage_global_dashboards');
+
+        return is_string($ability) && $ability !== '' && Gate::forUser($user)->allows($ability);
     }
 }

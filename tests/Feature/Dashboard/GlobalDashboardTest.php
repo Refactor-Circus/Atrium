@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use RefactorCircus\Atrium\Domains\Dashboard\Actions\CreateDashboardAction;
 use RefactorCircus\Atrium\Domains\Dashboard\Actions\UpdateDashboardAction;
 use RefactorCircus\Atrium\Domains\Dashboard\Data\CreateDashboardData;
@@ -217,7 +218,7 @@ it('refuses to make a dashboard personal without an actor to own it', function (
     $global = globalDashboard();
 
     expect(fn () => app(UpdateDashboardAction::class)->execute($global, new UpdateDashboardData(isGlobal: false)))
-        ->toThrow(Illuminate\Validation\ValidationException::class);
+        ->toThrow(ValidationException::class);
 
     expect($global->fresh()?->is_global)->toBeTrue();
 });

@@ -50,6 +50,18 @@ function sharingV2Dashboard(string $name, array $attributes = [], int $placement
     return $id;
 }
 
+it('says nothing when there is nothing to delete and no output is set', function (): void {
+    $migration = sharingMigration();
+    $migration->down();
+
+    sharingV2Dashboard('Mine');
+
+    // No output set and nothing deleted: nothing reaches the console.
+    $migration->up();
+
+    expect(DB::table(Tables::name('dashboards'))->count())->toBe(1);
+});
+
 it('creates the shares table, adds is_global and a dashboard uuid, and drops is_shared and slug', function (): void {
     $dashboards = Tables::name('dashboards');
     $shares = Tables::name('dashboard_shares');
@@ -127,6 +139,7 @@ it('runs its steps in order: schema first, then the deletes in a transaction, pl
         $statements[] = strtolower($query->sql);
     });
 
+    $migration->output = new BufferedOutput;
     $migration->up();
 
     $first = function (string $needle) use ($statements): int {

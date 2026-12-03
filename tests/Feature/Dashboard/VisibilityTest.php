@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use RefactorCircus\Atrium\Contracts\ResolvesAudiences;
 use RefactorCircus\Atrium\Domains\Dashboard\Enums\SharePermission;
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardModel;
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardShareModel;
@@ -120,10 +122,10 @@ it('lets the strongest of a user\'s shares win', function (): void {
     ]);
 
     app()->instance(
-        RefactorCircus\Atrium\Contracts\ResolvesAudiences::class,
-        new class implements RefactorCircus\Atrium\Contracts\ResolvesAudiences
+        ResolvesAudiences::class,
+        new class implements ResolvesAudiences
         {
-            public function audiences(Illuminate\Database\Eloquent\Model $user): array
+            public function audiences(Model $user): array
             {
                 return ['user' => [$user->getKey()], 'crew' => [9]];
             }

@@ -11,11 +11,16 @@ use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardModel;
 use RefactorCircus\Atrium\Domains\Dashboard\Services\DashboardManager;
 use RefactorCircus\Atrium\Http\Requests\Request;
 
+/**
+ * Creates a dashboard owned by the user, or a global one (`is_global`),
+ * which needs the manage-global ability as well.
+ */
 final class StoreDashboardRequest extends Request
 {
     public function authorize(): bool
     {
-        return $this->allows('create', DashboardModel::class);
+        return $this->allows('create', DashboardModel::class)
+            && (! $this->boolean('is_global') || $this->allows('manageGlobal', DashboardModel::class));
     }
 
     /**
