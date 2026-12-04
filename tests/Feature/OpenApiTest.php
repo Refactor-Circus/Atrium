@@ -305,7 +305,7 @@ it('sends the abilities beside a dashboard, and null when there is no default', 
         ->and((array) ($body('atrium.dashboards.default')['properties']['data'] ?? []))->toHaveKey('anyOf');
 });
 
-it('documents the v3 dashboard, share and widget-settings fields', function (): void {
+it('documents the v2.1 dashboard, share and widget-settings fields', function (): void {
     $schemas = (array) (openApiDocument()['components']['schemas'] ?? []);
     $properties = fn (string $schema): array => array_keys((array) ($schemas[$schema]['properties'] ?? []));
 
@@ -315,7 +315,7 @@ it('documents the v3 dashboard, share and widget-settings fields', function (): 
         ->and($properties('WidgetDefinitionResource'))->toContain('defaults', 'settings');
 });
 
-it('addresses dashboards and shares by uuid in the v3 paths', function (): void {
+it('addresses dashboards and shares by uuid in the v2.1 paths', function (): void {
     $paths = array_keys((array) openApiDocument()['paths']);
 
     expect($paths)->toContain(

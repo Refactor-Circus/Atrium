@@ -7,7 +7,7 @@ import { openAtrium, readBuild, type AtriumPage } from './harness'
 
 /*
  * The spike, kept as a regression test (AC 1, D-009, D-010): a module built
- * against the v3 SDK (shared API 2.x), committed as built, loads in the
+ * against the v2.1 SDK (shared API 2.x), committed as built, loads in the
  * Nuxt-built app, registers a route, a widget and a screen extension, and
  * runs on the app's own `vue`, `vue-router`, Pinia and SDK; a module built
  * for shared API 1.x is refused, and the modules around it still load.
@@ -39,7 +39,7 @@ describe('the Nuxt client build', () => {
   })
 })
 
-describe('a module built against the v3 SDK, in the Nuxt-built app', () => {
+describe('a module built against the v2.1 SDK, in the Nuxt-built app', () => {
   let atrium: AtriumPage
 
   beforeAll(async () => {

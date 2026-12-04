@@ -12,11 +12,11 @@ use RefactorCircus\Atrium\Support\Tables;
 use Symfony\Component\Console\Output\BufferedOutput;
 
 /**
- * The v3 sharing migration (AC 14), as the migrator loads it.
+ * The v2.1 sharing migration (AC 14), as the migrator loads it.
  */
 function sharingMigration(): Migration
 {
-    return require __DIR__.'/../../../database/migrations/2026_12_03_000000_atrium_v3_dashboard_sharing.php';
+    return require __DIR__.'/../../../database/migrations/2026_12_03_000000_add_atrium_dashboard_sharing.php';
 }
 
 /**

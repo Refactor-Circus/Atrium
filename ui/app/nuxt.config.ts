@@ -10,7 +10,7 @@ import { addTemplate, defineNuxtModule } from 'nuxt/kit'
 import type { Plugin, UserConfig } from 'vite'
 
 /*
- * Atrium's front end, on Nuxt 4 (v3): a client-only app served by the one
+ * Atrium's front end, on Nuxt 4 (v2.1): a client-only app served by the one
  * Blade page, which writes Nuxt's runtime config (`window.__NUXT__`) per
  * request. Every shared specifier (v2 D-082) is an entry of the client build
  * of its own, so the page's import map points modules at the very instances

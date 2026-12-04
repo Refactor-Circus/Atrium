@@ -3,7 +3,7 @@ import { defineComponent, h, type App } from 'vue'
 import type { NavigationGuardWithThis, Router } from 'vue-router'
 
 /*
- * The boot-order fixture (AC 6, v2 D-082), built against the v3 SDK and
+ * The boot-order fixture (AC 6, v2 D-082), built against the v2.1 SDK and
  * committed as built. It writes what it sees to `window.__atriumBootLog`:
  * its script running (before Nuxt's entry), its `setup()` (Atrium's client
  * plugin installing the modules), every guard the app adds to the router

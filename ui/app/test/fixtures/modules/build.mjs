@@ -5,8 +5,8 @@
  *
  *   node test/fixtures/modules/build.mjs spike companion boot broken dormant
  *
- * `legacy` stays as it was built by the v2 SDK (shared API 1.0) and is never
- * rebuilt: it is the module Atrium v3 must refuse.
+ * `legacy` stays as it was built by the v2.0 SDK (shared API 1.0) and is never
+ * rebuilt: it is the module Atrium v2.1 must refuse.
  */
 import { rmSync } from 'node:fs'
 import { join } from 'node:path'

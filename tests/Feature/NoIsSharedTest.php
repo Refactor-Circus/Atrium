@@ -5,10 +5,10 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\File;
 
 /*
- * No `is_shared` left (AC 15): v3 replaced the all-or-nothing flag with
+ * No `is_shared` left (AC 15): v2.1 replaced the all-or-nothing flag with
  * audience shares and global dashboards, so nothing Atrium ships still names
  * it: not the PHP (`src/`, `config/`), the SDK's sources, the Nuxt app, the
- * README or `openapi.json`. The v3 migration (which drops the column) and this
+ * README or `openapi.json`. The v2.1 migration (which drops the column) and this
  * test sit outside the searched paths, and so does the CHANGELOG, whose
  * upgrade guide has to name what was removed.
  */

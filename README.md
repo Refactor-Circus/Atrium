@@ -12,7 +12,7 @@ A plug-and-play dashboard for Laravel that other packages can extend.
 
 Atrium serves the dashboard as a JSON API (the shell: navigation, themes, settings panels, search; the user's dashboards, their widgets and who they are shared with; the screens packages extend) and renders it with a Nuxt front end it ships **prebuilt**: one Blade page at `/atrium` loads it, so your application needs no Node and no build step, as with Horizon or Telescope. Packages register a plugin on the PHP side and ship a front-end **module** (their pages, widgets, tabs, settings panels and search, built against Atrium's SDK) that the page loads beside Atrium's own. Every API route also has an MCP tool, for AI clients. Users sign in through Laravel Passport.
 
-Upgrading? Atrium 3 rebuilds the front end on Nuxt, moves the API to Passport and replaces `shared` dashboards with audience shares: see the v3.0.0 upgrade guide in [CHANGELOG.md](CHANGELOG.md), which also holds the v2.0.0 guide for moving off the Blade dashboard of v1.
+Upgrading? Atrium 2.1 rebuilds the front end on Nuxt, moves the API to Passport and replaces `shared` dashboards with audience shares: see the v2.1.0 upgrade guide in [CHANGELOG.md](CHANGELOG.md), which also holds the v2.0.0 guide for moving off the Blade dashboard of v1.
 
 ## Installation
 
@@ -182,12 +182,12 @@ or with `atrium.scripts` and `atrium.styles` in the config. Such a script calls 
 
 ### The shared modules and the SDK
 
-The page's import map gives every module Atrium's own copy of `vue`, `vue-router`, `pinia`, `vue-i18n`, `@vueuse/core`, `openapi-fetch`, `@refactor-circus/atrium` (the SDK: the registry, the `useAtrium*` composables, the `Atrium*` components, the module contract and the types) and `@refactor-circus/atrium/ui` (Nuxt UI's components and composables, styled by Atrium's theme). Each specifier maps to an entry of the Nuxt build with its exports kept, so a module shares the app's own `vue`, router and Pinia store. The list is a versioned API (`ATRIUM_SHARED_API`, `2.0` since Atrium 3): removing a specifier or a library's new major is a new major, and a module built for another major is not loaded. A module built for `1.x` (against the v2 SDK) is refused, and the others still load: rebuild it against the v3 SDK, with no change to its code (D-009).
+The page's import map gives every module Atrium's own copy of `vue`, `vue-router`, `pinia`, `vue-i18n`, `@vueuse/core`, `openapi-fetch`, `@refactor-circus/atrium` (the SDK: the registry, the `useAtrium*` composables, the `Atrium*` components, the module contract and the types) and `@refactor-circus/atrium/ui` (Nuxt UI's components and composables, styled by Atrium's theme). Each specifier maps to an entry of the Nuxt build with its exports kept, so a module shares the app's own `vue`, router and Pinia store. The list is a versioned API (`ATRIUM_SHARED_API`, `2.0` since Atrium 2.1): removing a specifier or a library's new major is a new major, and a module built for another major is not loaded. A module built for `1.x` (against the v2.0 SDK) is refused, and the others still load: rebuild it against the v2.1 SDK, with no change to its code (D-009).
 
 The SDK is `ui/sdk` in this repository. A module installs it as a development dependency from the release it targets, and builds with its Vite preset:
 
 ```json
-"devDependencies": { "@refactor-circus/atrium": "github:refactor-circus/atrium#v3.0.0&path:ui/sdk" }
+"devDependencies": { "@refactor-circus/atrium": "github:refactor-circus/atrium#v2.1.0&path:ui/sdk" }
 ```
 
 ```ts

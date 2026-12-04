@@ -17,7 +17,7 @@ metadata:
 
 Use this skill when a Laravel application needs to integrate the Atrium package, or when a package needs to expose itself inside an Atrium dashboard.
 
-Atrium 3 serves a JSON API (routes named `atrium.*`, signed in through Laravel Passport), an MCP server with one tool per route, and renders the API with a Nuxt 4 front end it ships prebuilt in the package: one Blade page, `atrium::app`, at `atrium.client_path` (default `/atrium`) loads it, so the app needs no Node and no build. Everything a package shows is data from PHP plus a Vue component its front-end **module** registers under the same key. The page is the only HTML Atrium renders.
+Atrium 2.1 serves a JSON API (routes named `atrium.*`, signed in through Laravel Passport), an MCP server with one tool per route, and renders the API with a Nuxt 4 front end it ships prebuilt in the package: one Blade page, `atrium::app`, at `atrium.client_path` (default `/atrium`) loads it, so the app needs no Node and no build. Everything a package shows is data from PHP plus a Vue component its front-end **module** registers under the same key. The page is the only HTML Atrium renders.
 
 ## Primary Goal
 
@@ -28,7 +28,7 @@ Atrium 3 serves a JSON API (routes named `atrium.*`, signed in through Laravel P
 ### 1. Inspect the Laravel app context
 
 - confirm the app is a Laravel project with `refactor-circus/atrium` installed, and which release (`^3` is the Nuxt front end on Passport auth; `^2` was headless on the session; `^1` and `^0.1` were Blade)
-- read `config/atrium.php` if it has been published; a v1 config with `path`, `domain`, `middleware`, `alpine` or `logout_route` needs upgrading (see the package CHANGELOG's v2.0.0 upgrade guide), and a v2 one still holding `'middleware' => ['web', 'auth', Authorize::class]` under `routes` needs the v3 stack (the v3.0.0 upgrade guide)
+- read `config/atrium.php` if it has been published; a v1 config with `path`, `domain`, `middleware`, `alpine` or `logout_route` needs upgrading (see the package CHANGELOG's v2.0.0 upgrade guide), and a v2 one still holding `'middleware' => ['web', 'auth', Authorize::class]` under `routes` needs the v2.1 stack (the v2.1.0 upgrade guide)
 - check whether a `viewAtrium` gate is already defined, whether Passport is installed (`passport:install` run, an `api` guard with the `passport` driver, `HasApiTokens` on the user model), and whether the app defines `manageAtriumGlobalDashboards`
 - check whether the app sets `atrium.client.enabled` to `false` (it serves a front end of its own against the API), or already loads modules or scripts of its own (`Atrium::module()`, `Atrium::script()`, `atrium.scripts`)
 
@@ -77,7 +77,7 @@ Nothing to install or build: `php artisan atrium:install` and opening `/atrium` 
 
 - `atrium.client_path` (default `/atrium`) is where the page is served and the base of every front-end path: nav and search links are sent as `link: {path, external}` relative to it, and unsafe URLs as `link: null`. Link a nav item to a front-end page with `->path('/billing/invoices')`.
 - Keep a package's module and the Composer package on one release: the shell's `api_version` is compared with the SDK's version, and a mismatch shows a warning banner.
-- A package's front end is a **module**: Vue code built with Atrium's Vite preset (`atriumModule()` from `@refactor-circus/atrium/vite`, the SDK `github:refactor-circus/atrium#v3.0.0&path:ui/sdk` as a dev dependency) into a committed `dist/atrium/`, declared in the package's `composer.json` with no Composer dependency on Atrium, and discovered by `php artisan atrium:discover` (run by `package:discover`):
+- A package's front end is a **module**: Vue code built with Atrium's Vite preset (`atriumModule()` from `@refactor-circus/atrium/vite`, the SDK `github:refactor-circus/atrium#v2.1.0&path:ui/sdk` as a dev dependency) into a committed `dist/atrium/`, declared in the package's `composer.json` with no Composer dependency on Atrium, and discovered by `php artisan atrium:discover` (run by `package:discover`):
 
 ```json
 "extra": { "atrium": { "scripts": ["dist/atrium/atrium.js"], "styles": ["dist/atrium/atrium.css"] } }
@@ -97,7 +97,7 @@ export default defineAtriumModule({
 })
 ```
 
-- Atrium 3's shared modules are `ATRIUM_SHARED_API` `2.0`: a module built against the v2 SDK (shared API `1.x`) is refused while the others load. Rebuild it against the v3 SDK; its code does not change.
+- Atrium 2.1's shared modules are `ATRIUM_SHARED_API` `2.0`: a module built against the v2.0 SDK (shared API `1.x`) is refused while the others load. Rebuild it against the v2.1 SDK; its code does not change.
 - An application adds its own module or files from a provider: `Atrium::module(base_path('atrium'))`, `Atrium::script('resources/js/atrium.ts')` (an entry of its Vite build, or a URL), `Atrium::style(...)`, or `atrium.scripts` / `atrium.styles`; they load after every package's. `atrium.disabled` hides a module by key; `atrium.client.enabled = false` turns the page off for an app with its own front end.
 
 A key with no component renders a fallback card. Widget components get `data` and `settings` props, extensions `data` and `record`, settings panels `data`. `useAtriumApi()` is an ofetch client of Atrium's API signed like every Atrium request, for a module's own pages; `useAtriumClient()` is its typed twin. `useAtrium()` still exposes the registry (`.auth()`, `.widget()`, `.extension()`, `.settingsPanel()`, `.responseHandler()`, `.notify()`) for a module's `setup()`. MODULES.md in the package is the full contract.
@@ -281,7 +281,7 @@ Read before executing:
 
 - `config/atrium.php` for `routes` (`enabled`, `prefix`, `middleware`), `client_path`, `client` (`enabled`, `middleware`), `assets.path`, `scripts`, `styles`, `icons.remote`, `mcp` (`enabled`, `path`, `middleware`), `gate`, `policies`, `abilities.manage_global_dashboards`, `audiences` (`types`, `resolver`), `tables` (table names, set before migrating), `audit`, `discover`, `plugins`, `disabled`, `search`, `themes`, `theme` and `integrations`
 - the package README for the API, the auth setups, the MCP server, sharing and the front end, and MODULES.md for the module contract
-- the package CHANGELOG's v3.0.0 upgrade guide when moving an app or package off v2 (its migration deletes every shared and ownerless dashboard: back up first), and the v2.0.0 guide when moving off v1
+- the package CHANGELOG's v2.1.0 upgrade guide when moving an app or package off v2 (its migration deletes every shared and ownerless dashboard: back up first), and the v2.0.0 guide when moving off v1
 
 ## Key Behaviors
 
@@ -303,7 +303,7 @@ Read before executing:
 - do not place widgets on a user's dashboard programmatically as a convenience
 - do not register plugin routes outside the plugin's `routes()` method, which would skip Atrium's middleware and prefix
 - do not put the guard after `Authorize::class`, and do not rely on the `local` fallback instead of defining the gate
-- do not keep v2's `['web', 'auth', Authorize::class]` in `atrium.routes.middleware` on v3: the front end calls the API with Passport's cookie, so the API needs `['api', 'auth:api', Authorize::class]` (or another token guard)
+- do not keep v2's `['web', 'auth', Authorize::class]` in `atrium.routes.middleware` on v2.1: the front end calls the API with Passport's cookie, so the API needs `['api', 'auth:api', Authorize::class]` (or another token guard)
 - do not turn the MCP server on without a guard in `atrium.mcp.middleware`, or define `manageAtriumGlobalDashboards` for everyone: a global dashboard is what every user sees
 - do not address dashboards by slug or id; routes, inputs and payloads use `uuid`
 - do not copy the workbench's sign-in route (`/_workbench`) or its suite stand-in into an application, or store tokens on Atrium's behalf

@@ -8,8 +8,8 @@
  * major of its library, is a new major; adding one, or a minor or patch
  * update of a library, is not.
  *
- * 2.0 is Atrium v3's (D-009): the specifiers now map to entries of the Nuxt
- * build, so every module rebuilds against the v3 SDK.
+ * 2.0 is Atrium v2.1's (D-009): the specifiers now map to entries of the Nuxt
+ * build, so every module rebuilds against the v2.1 SDK.
  */
 
 /** The shared module API's version, `major.minor`. */

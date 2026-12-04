@@ -14,7 +14,7 @@ use Symfony\Component\Console\Output\ConsoleOutput;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /**
- * Atrium 3: audience-based sharing and global dashboards replace `is_shared`,
+ * Atrium 2.1: audience-based sharing and global dashboards replace `is_shared`,
  * and dashboards are named by `uuid` instead of `slug` (D-005, D-006).
  *
  * The steps run in an order that limits what a failure leaves behind, since
@@ -143,7 +143,7 @@ return new class extends Migration
         $output = $this->output ?? ($deleted > 0 && app()->runningInConsole() ? new ConsoleOutput : null);
 
         $output?->writeln(sprintf(
-            'Deleted %d shared or ownerless dashboard%s, with their placements (Atrium 3 removed is_shared).',
+            'Deleted %d shared or ownerless dashboard%s, with their placements (Atrium 2.1 removed is_shared).',
             $deleted,
             $deleted === 1 ? '' : 's',
         ));

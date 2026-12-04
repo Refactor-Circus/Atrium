@@ -6,7 +6,7 @@ declare(strict_types=1);
  * The v2.0.0 upgrade guide (AC 23): every removed symbol, config key and
  * route from AC 16, the removed path helpers (D-016), the published-file
  * cleanup and the new migration step are named in the CHANGELOG's v2.0.0
- * section, each with what replaces it. The v3.0.0 guide follows at the end.
+ * section, each with what replaces it. The v2.1.0 guide follows at the end.
  */
 
 /**
@@ -340,7 +340,7 @@ it("names Atrium's own OpenAPI document and client", function (): void {
 });
 
 /*
- * The v3.0.0 upgrade guide (AC 27): the CHANGELOG has a 3.0.0 entry whose
+ * The v2.1.0 upgrade guide (AC 27): the CHANGELOG has a 2.1.0 entry whose
  * guide covers the five topics: the Nuxt build (the module API unchanged,
  * modules rebuilt for shared API 2.0, D-009); `is_shared` removed and the
  * migration deleting every shared and ownerless dashboard (back up or clone
@@ -349,13 +349,13 @@ it("names Atrium's own OpenAPI document and client", function (): void {
  */
 
 /**
- * The CHANGELOG's v3.0.0 section: from its level-two heading up to the next.
+ * The CHANGELOG's v2.1.0 section: from its level-two heading up to the next.
  */
 function changelogV3Section(): string
 {
     $markdown = (string) file_get_contents(dirname(__DIR__, 2).'/CHANGELOG.md');
 
-    if (preg_match('/^## \[v3\.0\.0\][^\n]*\R(.*?)(?=^## |\z)/ms', $markdown, $matches) !== 1) {
+    if (preg_match('/^## \[v2\.1\.0\][^\n]*\R(.*?)(?=^## |\z)/ms', $markdown, $matches) !== 1) {
         return '';
     }
 
@@ -363,7 +363,7 @@ function changelogV3Section(): string
 }
 
 /**
- * One `####` topic of the v3.0.0 upgrade guide: from its heading up to the
+ * One `####` topic of the v2.1.0 upgrade guide: from its heading up to the
  * next heading of that level or higher.
  */
 function changelogV3Topic(string $heading): string
@@ -375,12 +375,12 @@ function changelogV3Topic(string $heading): string
     return $matches[1];
 }
 
-it('has a v3.0.0 section with an upgrade guide, above v2.0.0', function (): void {
+it('has a v2.1.0 section with an upgrade guide, above v2.0.0', function (): void {
     $markdown = (string) file_get_contents(dirname(__DIR__, 2).'/CHANGELOG.md');
 
     expect(changelogV3Section())->not->toBe('')
-        ->toContain('### Upgrading from v2')
-        ->and(strpos($markdown, '## [v3.0.0]'))->toBeLessThan(strpos($markdown, '## [v2.0.0]'));
+        ->toContain('### Upgrading from v2.0')
+        ->and(strpos($markdown, '## [v2.1.0]'))->toBeLessThan(strpos($markdown, '## [v2.0.0]'));
 });
 
 it('has each of the five upgrade topics', function (string $heading): void {
@@ -402,14 +402,14 @@ it('covers the Nuxt build, with the module API unchanged and modules rebuilt for
         ->toContain('`ATRIUM_SHARED_API`')
         ->toContain('`2.0`')
         ->toContain('1.x')
-        ->toContain('github:refactor-circus/atrium#v3.0.0&path:ui/sdk')
+        ->toContain('github:refactor-circus/atrium#v2.1.0&path:ui/sdk')
         ->toContain('D-009');
 });
 
 it('covers is_shared removed and the migration deleting shared and ownerless dashboards', function (): void {
     expect(changelogV3Topic('is_shared removed'))
         ->toContain('`is_shared`')
-        ->toContain('2026_12_03_000000_atrium_v3_dashboard_sharing')
+        ->toContain('2026_12_03_000000_add_atrium_dashboard_sharing')
         ->toContain('php artisan migrate')
         ->toContain('every shared dashboard')
         ->toContain('every ownerless')

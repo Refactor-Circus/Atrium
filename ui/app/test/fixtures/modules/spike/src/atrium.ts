@@ -4,7 +4,7 @@ import * as Vue from 'vue'
 import { useRouter } from 'vue-router'
 
 /*
- * The spike's module (AC 1), built against the v3 SDK (shared API 2.x) and
+ * The spike's module (AC 1), built against the v2.1 SDK (shared API 2.x) and
  * committed as built. It registers a route, a widget and a screen extension,
  * and records, on `window.__atriumSpike`, what its own copies of `vue`,
  * `vue-router`, `pinia` and the SDK hand it, for the browser test to compare

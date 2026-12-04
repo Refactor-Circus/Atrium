@@ -1,31 +1,31 @@
 # Release Notes
 
-## [Unreleased](https://github.com/Refactor-Circus/Atrium/compare/v3.0.0...main)
+## [Unreleased](https://github.com/Refactor-Circus/Atrium/compare/v2.1.0...main)
 
-## [v3.0.0](https://github.com/Refactor-Circus/Atrium/compare/v2.0.0...v3.0.0) - Unreleased
+## [v2.1.0](https://github.com/Refactor-Circus/Atrium/compare/v2.0.0...v2.1.0) - Unreleased
 
-Atrium 3 rebuilds the prebuilt front end on Nuxt 4, still served by the one Blade page; gives every JSON API route an MCP tool; replaces the all-or-nothing shared flag with shares to audiences and global dashboards; adds dashboard cloning and validated widget settings; and signs the API in through Laravel Passport. Dashboards are now named by `uuid`. The upgrade deletes data: read "is_shared removed" below before you migrate.
+Atrium 2.1 rebuilds the prebuilt front end on Nuxt 4, still served by the one Blade page; gives every JSON API route an MCP tool; replaces the all-or-nothing shared flag with shares to audiences and global dashboards; adds dashboard cloning and validated widget settings; and signs the API in through Laravel Passport. Dashboards are now named by `uuid`. The upgrade deletes data: read "is_shared removed" below before you migrate.
 
-### Upgrading from v2
+### Upgrading from v2.0
 
 Work through these in order.
 
 1. **Back up the dashboards table**, or have users clone what they want to keep: the migration deletes every shared and every ownerless dashboard (see "is_shared removed").
-2. **Require the new release**: `composer require refactor-circus/atrium:^3`, then `php artisan optimize:clear`. It brings `laravel/passport` and `laravel/mcp`.
+2. **Require the new release**: `composer require refactor-circus/atrium:^2.1`, then `php artisan optimize:clear`. It brings `laravel/passport` and `laravel/mcp`.
 3. **Install Passport** and point the API's guard at it (see "Passport and OAuth").
 4. **Run the migration**: `php artisan migrate`.
 5. **Update a published `config/atrium.php`** (see "New config and the Gate ability").
-6. **Rebuild your front-end modules** against the v3 SDK (see "The Nuxt build").
+6. **Rebuild your front-end modules** against the v2.1 SDK (see "The Nuxt build").
 7. **Turn the MCP server on** if you want it (see "The MCP server").
 
 #### The Nuxt build
 
 Atrium's front end is now a Nuxt 4 app (`ssr: false`, Nuxt UI 4 and Pinia as Nuxt modules), built into the committed `dist/`. Hosts change nothing: the one Blade page, `atrium::app`, still serves it at `atrium.client_path`, with no Node and no build step, and its files still come from the `atrium.assets` route with no publish step. The page now writes Nuxt's runtime config (`window.__NUXT__`, with `app.baseURL` set to `client_path` and the asset paths pointing at `atrium.assets`) before the import map, and mounts on `<div id="__nuxt">` instead of `#atrium`; Nuxt's entry is the page's last script. A host that overrode the page's view (there is no publish tag for it) must drop the override. The look, the data-testids and the route names (`impex-runs-run` and the like) are unchanged.
 
-The module API is unchanged: `defineAtriumModule()` takes the same `routes`, `widgets`, `extensions`, `settingsPanels` and the rest, the same eight shared specifiers, and the same Vite preset. But the specifiers now map to entries of the Nuxt build, so `ATRIUM_SHARED_API` moves from `1.0` to `2.0` (D-009), and a module built for `1.x` is refused (the others still load). Rebuild every module against the v3 SDK, with no change to its code:
+The module API is unchanged: `defineAtriumModule()` takes the same `routes`, `widgets`, `extensions`, `settingsPanels` and the rest, the same eight shared specifiers, and the same Vite preset. But the specifiers now map to entries of the Nuxt build, so `ATRIUM_SHARED_API` moves from `1.0` to `2.0` (D-009), and a module built for `1.x` is refused (the others still load). Rebuild every module against the v2.1 SDK, with no change to its code:
 
 ```json
-"devDependencies": { "@refactor-circus/atrium": "github:refactor-circus/atrium#v3.0.0&path:ui/sdk" }
+"devDependencies": { "@refactor-circus/atrium": "github:refactor-circus/atrium#v2.1.0&path:ui/sdk" }
 ```
 
 Then `vite build` and commit the new `dist/atrium/`, whose `build.json` records `shared_api` `2.0`. The suite packages' modules each need this release of their own.
@@ -34,23 +34,23 @@ Then `vite build` and commit the new `dist/atrium/`, whose `build.json` records 
 
 The `is_shared` column and flag are gone from the model, the Data, the actions, the policy, `DashboardManager`, the resources, `openapi.json`, the SDK's types and the README. Sharing is now per audience (a user, or a team or role your resolver defines), with `view` or `edit`, and a dashboard everyone sees is a global one (`is_global`). See the README's "Sharing and global dashboards".
 
-The migration `2026_12_03_000000_atrium_v3_dashboard_sharing`, run by `php artisan migrate`:
+The migration `2026_12_03_000000_add_atrium_dashboard_sharing`, run by `php artisan migrate`:
 
 1. creates the `atrium.tables.dashboard_shares` table and adds `is_global` (false for every existing row);
 2. **deletes every shared dashboard (`is_shared = true`) and every ownerless one (`owner IS NULL`)**, with their placements, in one transaction (D-005), and writes how many it deleted to the migration's output;
 3. drops `is_shared`, and drops the `slug` column: dashboards are named by `uuid` (D-006).
 
-Nothing converts those dashboards or tells their owners. **Back up the dashboards and placements tables first**, or clone what you want to keep beforehand (on v2, recreate a shared dashboard as a user's own; on v3, an owner can share it again). `down()` re-adds `is_shared` (false) and a nullable `slug` and drops the shares table and `is_global`, but restores no deleted row. It reads the table names from `atrium.tables`, so renamed tables are migrated too. MySQL does not run DDL in a transaction, so the steps run in the order above to limit what a failure leaves behind.
+Nothing converts those dashboards or tells their owners. **Back up the dashboards and placements tables first**, or clone what you want to keep beforehand (on v2.0, recreate a shared dashboard as a user's own; on v2.1, an owner can share it again). `down()` re-adds `is_shared` (false) and a nullable `slug` and drops the shares table and `is_global`, but restores no deleted row. It reads the table names from `atrium.tables`, so renamed tables are migrated too. MySQL does not run DDL in a transaction, so the steps run in the order above to limit what a failure leaves behind.
 
 Every route now binds dashboards as `{dashboard:uuid}` instead of `{dashboard:slug}`, and the payloads, the Data inputs, the SDK and the front end's `/d/{uuid}` paths use `uuid`: update any stored link, script or `route()` call that used a slug. `DashboardManager::findVisible($request, $uuid)` takes the uuid.
 
 #### New config and the Gate ability
 
-Laravel merges only the top-level keys of a published config, so the new sections reach a published `config/atrium.php` that lacks them, but a key you published keeps its v2 value. Republish (`php artisan vendor:publish --tag=atrium-config --force`) or edit it by hand:
+Laravel merges only the top-level keys of a published config, so the new sections reach a published `config/atrium.php` that lacks them, but a key you published keeps its v2.0 value. Republish (`php artisan vendor:publish --tag=atrium-config --force`) or edit it by hand:
 
 | Key | Default | What it does |
 | --- | --- | --- |
-| `atrium.routes.middleware` | `['api', 'auth:api', Authorize::class]` | Changed: see "Passport and OAuth". A published v2 value keeps the session stack, under which the front end's calls fail. |
+| `atrium.routes.middleware` | `['api', 'auth:api', Authorize::class]` | Changed: see "Passport and OAuth". A published v2.0 value keeps the session stack, under which the front end's calls fail. |
 | `atrium.mcp` | `enabled` `false`, `path` `mcp/atrium`, `middleware` `['auth:api', Authorize::class]` | New: the MCP server (below). |
 | `atrium.audiences` | `types` `['user' => null]`, `resolver` `UserAudienceResolver::class` | New: who a dashboard can be shared with, and which audiences a user belongs to (`RefactorCircus\Atrium\Contracts\ResolvesAudiences`). |
 | `atrium.abilities.manage_global_dashboards` | `manageAtriumGlobalDashboards` | New: the Gate ability that creates, updates, lays out, deletes and toggles global dashboards. |

@@ -79,7 +79,7 @@ it('requires only PHP, Laravel, Laravel MCP, Passport and Keystone', function ()
     $required = array_values(array_diff(array_keys($composer['require']), ['orchestra/testbench']));
 
     // laravel/mcp and laravel/passport serve the MCP server and its OAuth
-    // (v3 D-002, D-008).
+    // (v2.1 D-002, D-008).
     expect($required)->toEqualCanonicalizing([
         'php',
         'laravel/framework',

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /*
  * The documentation promises of Atrium 2 (AC 23 and 25, D-079 to D-087), as
- * Atrium 3 changed them (Passport auth, D-008 and D-015; the Nuxt build and
+ * Atrium 2.1 changed them (Passport auth, D-008 and D-015; the Nuxt build and
  * shared API 2.0, D-009): the README covers installing, the auth of the page
  * and its API, and the front end Atrium serves with its modules; the README and the Boost
  * skill explain screen extensions as JSON plus components a module
@@ -101,11 +101,11 @@ it('documents the front end and its modules', function (): void {
         ->toContain('Atrium::style(')
         ->toContain('atrium.scripts')
         ->toContain('MODULES.md')
-        // The shared modules and the SDK: shared API 2.0, the v3 SDK (D-009).
+        // The shared modules and the SDK: shared API 2.0, the v2.1 SDK (D-009).
         ->toContain('ATRIUM_SHARED_API')
         ->toContain('`2.0`')
         ->toContain('@refactor-circus/atrium/ui')
-        ->toContain('github:refactor-circus/atrium#v3.0.0&path:ui/sdk')
+        ->toContain('github:refactor-circus/atrium#v2.1.0&path:ui/sdk')
         ->not->toContain('#v2.0.0&path:ui/sdk')
         ->toContain('atriumModule(')
         // Built with Nuxt 4, still served by the one page (AC 2, AC 4).
@@ -124,7 +124,7 @@ it('documents the front end and its modules', function (): void {
 });
 
 /*
- * Atrium 3 (AC 13, 17 to 21, 23 to 25, 27): the README documents the MCP
+ * Atrium 2.1 (AC 13, 17 to 21, 23 to 25, 27): the README documents the MCP
  * server (its config key and route path), sharing and global dashboards,
  * clone, widget settings and the uuid routes; the Boost skill and MODULES.md
  * follow.
@@ -211,7 +211,7 @@ it('documents widget settings (AC 24, AC 25)', function (): void {
         ->toContain('never stored');
 });
 
-it('lists the v3 routes by uuid in the API table', function (string $route): void {
+it('lists the v2.1 routes by uuid in the API table', function (string $route): void {
     expect(docsSection(docsPath('README.md'), 'The API'))->toContain($route);
 })->with([
     '`atrium.dashboards.clone`',
@@ -235,7 +235,7 @@ it('lists the Mcp domain in the package layout', function (): void {
         ->toContain('AtriumServer');
 });
 
-it('teaches Atrium 3 in the Boost skill', function (): void {
+it('teaches Atrium 2.1 in the Boost skill', function (): void {
     expect((string) file_get_contents(docsPath('resources/boost/skills/atrium-development/SKILL.md')))
         ->toContain('php artisan passport:install')
         ->toContain("['api', 'auth:api', Authorize::class]")
@@ -244,7 +244,7 @@ it('teaches Atrium 3 in the Boost skill', function (): void {
         ->toContain('manageAtriumGlobalDashboards')
         ->toContain('atrium.dashboards.clone')
         ->toContain('->settings(')
-        ->toContain('github:refactor-circus/atrium#v3.0.0&path:ui/sdk')
+        ->toContain('github:refactor-circus/atrium#v2.1.0&path:ui/sdk')
         ->not->toContain('#v2.0.0&path:ui/sdk')
         ->not->toContain('is_shared')
         ->not->toContain('marked shared');
@@ -254,11 +254,11 @@ it('notes shared API 2.0 in MODULES.md (D-009)', function (): void {
     expect(docsSection(docsPath('MODULES.md'), 'The contract'))
         ->toContain('`ATRIUM_SHARED_API` = `2.0`')
         ->toContain('1.x')
-        ->toContain('github:refactor-circus/atrium#v3.0.0&path:ui/sdk')
+        ->toContain('github:refactor-circus/atrium#v2.1.0&path:ui/sdk')
         ->not->toContain('#v2.0.0&path:ui/sdk');
 });
 
-it('records the v3 departures in standards-feedback.md (AC 28)', function (): void {
+it('records the v2.1 departures in standards-feedback.md (AC 28)', function (): void {
     $feedback = (string) file_get_contents(docsPath('docs/agent/standards-feedback.md'));
 
     expect($feedback)->toContain('2026-12-03-1610-atrium-v3-nuxt-front-end-mcp-parity-dash');

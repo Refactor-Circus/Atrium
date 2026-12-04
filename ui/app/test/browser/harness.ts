@@ -121,7 +121,7 @@ export function renderPage(build: AtriumBuild, modules: string[], clientPath: st
   const imports = Object.fromEntries(Object.entries(build.imports).map(([specifier, file]) => [specifier, `${ASSETS}${file}`]))
   const scripts = modules.map(name => `/vendor/atrium/${name}/0123456789ab/dist/atrium/atrium.js`)
   const boot = {
-    version: '3.0.0',
+    version: '2.1.0',
     api_base: `${base}api`,
     client_path: clientPath,
     locale: 'en',

@@ -43,8 +43,8 @@ it('migrates every table under its configured name', function (): void {
 });
 
 it('backfills placement uuids on renamed tables, and rolls them back', function (): void {
-    // Back to the v2 shape first: the v3 sharing migration came later.
-    (require __DIR__.'/../../../database/migrations/2026_12_03_000000_atrium_v3_dashboard_sharing.php')->down();
+    // Back to the v2 shape first: the v2.1 sharing migration came later.
+    (require __DIR__.'/../../../database/migrations/2026_12_03_000000_add_atrium_dashboard_sharing.php')->down();
 
     $migration = require __DIR__.'/../../../database/migrations/2026_11_22_000000_add_uuid_and_version_to_atrium_dashboards.php';
     $migration->down();
@@ -138,7 +138,7 @@ it('creates, lays out, renames, reads and deletes dashboards on renamed tables',
 });
 
 it('migrates v2 dashboards to sharing on renamed tables, and rolls back', function (): void {
-    $sharing = require __DIR__.'/../../../database/migrations/2026_12_03_000000_atrium_v3_dashboard_sharing.php';
+    $sharing = require __DIR__.'/../../../database/migrations/2026_12_03_000000_add_atrium_dashboard_sharing.php';
     $sharing->down();
 
     $kept = DB::table('crm_dashboards')->insertGetId(['name' => 'Mine', 'slug' => 'mine', 'owner_type' => User::class, 'owner_id' => $this->ann->getKey()]);

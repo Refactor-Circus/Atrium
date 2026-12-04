@@ -35,7 +35,7 @@ use RefactorCircus\Keystone\Mcp\Server;
  * each doing what its route does, as the signed-in user.
  */
 #[Name('Atrium')]
-#[Version('3.0.0')]
+#[Version('2.1.0')]
 #[Instructions(
     'Atrium is this application\'s dashboard and admin shell. Every tool acts as the signed-in user and is named after '.
     'the API route it mirrors (atrium-dashboards-show for atrium.dashboards.show). Dashboards are named by uuid: '.
