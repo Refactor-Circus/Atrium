@@ -307,3 +307,7 @@ Answers in `decisions.md` D-001 to D-013 override anything above that conflicts.
 ## Addendum (2026-12-03, D-016)
 
 The share dialog, clone action and widget settings form are internal SDK components used by `AtriumDashboardPage` and `AtriumDashboardGrid`, not exported and with no new slots. Their Vitest cases live in `ui/sdk/test`.
+
+## Addendum (2026-12-04, D-018)
+
+The release is **v2.1.0**, not v3.0.0. Wherever this spec says v3, v3.0.0, Atrium 3 or the v3 SDK, read v2.1.0, Atrium 2.1 and the v2.1 SDK (pin `#v2.1.0`); "v2" means v2.0. AC 27's upgrade guide is the `## [v2.1.0]` entry with `### Upgrading from v2.0`. The migration is `2026_12_03_000000_add_atrium_dashboard_sharing`. Scope and behaviour are unchanged, breaking changes included.

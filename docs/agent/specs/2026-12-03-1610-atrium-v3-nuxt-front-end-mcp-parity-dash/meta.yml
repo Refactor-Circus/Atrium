@@ -1,8 +1,8 @@
 id: 2026-12-03-1610-atrium-v3-nuxt-front-end-mcp-parity-dash
-title: 'Atrium v3: Nuxt front end, MCP parity, dashboard sharing'
+title: 'Atrium v2.1: Nuxt front end, MCP parity, dashboard sharing'
 status: in-review
 created: '2026-12-03 16:10'
-release: v3.0.0
+release: v2.1.0
 standards:
   refactor-circus/standards:
     version: dev-main

@@ -101,3 +101,9 @@
 - Rationale: User chose the recommendation; the workspace rule asks for a row whenever work breaks a standard.
 - Date: 2026-12-03
 - Raised by: review round 1 (standards)
+
+## D-018: Ship as Atrium v3.0.0 or keep it on the v2 line?
+- Choice: Relabel only, as v2.1.0. The code is unchanged; the CHANGELOG entry, upgrade guide ("Upgrading from v2.0"), SDK pin (`#v2.1.0`), MCP server version, docs, Boost skill and tests say v2.1.0 / Atrium 2.1, and the migration is renamed `2026_12_03_000000_add_atrium_dashboard_sharing` (unreleased, so no host has run it). The breaking changes stay (shared API 2.0, hard Passport and MCP requires, `is_shared` removed and its dashboards deleted, uuid binding) and are documented in the upgrade guide.
+- Rationale: User: "i dont want this to be atrium v3, want it to stay part of v2". Offered a non-breaking rework instead; user chose relabel only, accepting that a `^2.0` constraint picks up the breaking changes.
+- Date: 2026-12-04
+- Raised by: user (in review)
