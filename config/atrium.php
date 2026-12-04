@@ -3,9 +3,12 @@
 declare(strict_types=1);
 use RefactorCircus\Atrium\Domains\Access\Http\Middleware\Authorize;
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardModel;
+use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardShareModel;
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardWidgetModel;
 use RefactorCircus\Atrium\Domains\Dashboard\Policies\DashboardPolicy;
+use RefactorCircus\Atrium\Domains\Dashboard\Policies\DashboardSharePolicy;
 use RefactorCircus\Atrium\Domains\Dashboard\Policies\DashboardWidgetPolicy;
+use RefactorCircus\Atrium\Domains\Dashboard\Support\UserAudienceResolver;
 use RefactorCircus\Atrium\Domains\Themes\Features\ThemeSwitcherFeature;
 
 return [
@@ -22,22 +25,28 @@ return [
     | enabled:     Set to false to register no API route at all.
     | prefix:      The URI prefix of every route. Default: `atrium/api`.
     | middleware:  The middleware of every route. Default:
-    |              ['web', 'auth', Authorize::class]: the session the page
-    |              was served in, so the front end needs no configuration.
+    |              ['api', 'auth:api', Authorize::class]: the `api` group
+    |              (route model binding), Passport's guard, then the gate.
     |
-    | Atrium ships no authentication: `auth` is your app's own guard, and
-    | the session is the one Atrium's page was served in, so its front end
-    | needs no setup (it sends the session cookie and the XSRF token). Keep
-    | Authorize::class last: it checks the `viewAtrium` gate below against
-    | the user the guard signed in, so it must run after the guard. Errors
-    | are always JSON: a guest gets 401, never a redirect to a login page.
+    | The API signs users in through Laravel Passport (`auth:api`): run
+    | `php artisan passport:install`, give your `api` guard the
+    | `passport` driver and your user model Passport's HasApiTokens.
+    | Atrium's page runs Passport's CreateFreshApiToken, so its front end
+    | calls the API with the `laravel_token` cookie the page set and the
+    | page's CSRF token, with no setup of its own.
     |
-    | Another client of the API (a front end on another origin, a script)
-    | swaps the session for its guard: `auth:sanctum` for Sanctum, `auth:api`
-    | for Passport, e.g. ['api', 'auth:sanctum', Authorize::class]. Across
-    | origins it needs the host's own setup: CORS `paths` with the prefix,
-    | and for cookies `supports_credentials` and the Sanctum SPA flow (CSRF
-    | cookie first); for tokens, the `Authorization` header.
+    | Keep Authorize::class last: it checks the `atrium.view` ability below
+    | against the user the guard signed in, so it must run after the guard.
+    | Errors are always JSON: a guest gets 401, never a redirect to a login
+    | page.
+    |
+    | Another client of the API (a script, an app on another origin) sends a
+    | Passport access token in the `Authorization` header. To use another
+    | guard, swap `auth:api` for it, e.g. `auth:sanctum` for Sanctum:
+    | ['api', 'auth:sanctum', Authorize::class]. Across origins it needs the
+    | host's own setup: CORS `paths` with the prefix, and for cookies
+    | `supports_credentials` and the Sanctum SPA flow (CSRF cookie first);
+    | for tokens, the `Authorization` header.
     |
     */
 
@@ -47,8 +56,8 @@ return [
         'prefix' => 'atrium/api',
 
         'middleware' => [
-            'web',
-            'auth',
+            'api',
+            'auth:api',
             Authorize::class,
         ],
     ],
@@ -71,6 +80,9 @@ return [
     |                     assets (a host that serves its own front end).
     | client.middleware:  The page's middleware: your session and guard, then
     |                     Authorize. A guest is sent to your login page.
+    |                     Passport's CreateFreshApiToken always runs after
+    |                     them, setting the cookie the front end calls the
+    |                     API with: keep your session (`web`) in the list.
     | assets.path:        Where the prebuilt files are served from, Atrium's
     |                     and each module's: `/vendor/atrium/{owner}/{version}/…`,
     |                     straight from the packages, cached for a year. No
@@ -114,12 +126,58 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | MCP Server
+    |--------------------------------------------------------------------------
+    |
+    | Atrium serves an MCP server (laravel/mcp) with one tool per `atrium.*`
+    | API route, so an AI client can do what the front end does: list,
+    | create, share, clone and lay out dashboards, search, and so on. Each
+    | tool runs the same action, validation and authorization as its route.
+    |
+    | enabled:     Set to true to serve the server. Default false (opt-in),
+    |              from ATRIUM_MCP_ENABLED and read as a boolean, so "false"
+    |              or "off" from an env file keeps it off. While it is off
+    |              neither the server's route nor the OAuth routes exist.
+    | path:        The URI of the server's route, named `atrium.mcp`.
+    |              Default: `mcp/atrium`.
+    | middleware:  The server's middleware. Default:
+    |              ['auth:api', Authorize::class]: Passport's guard, then
+    |              the `atrium.view` ability below.
+    |
+    | The server authenticates with OAuth through Laravel Passport: while it
+    | is on, Atrium registers laravel/mcp's OAuth discovery and client
+    | registration routes (Mcp::oauthRoutes()), so an MCP client can sign
+    | a user in. Run `php artisan passport:install` and give your `api`
+    | guard the `passport` driver. Never drop the guard from `middleware`:
+    | without it every tool answers to anyone who can reach the path. Keep
+    | Authorize::class last: it checks the gate against the user the guard
+    | signed in, so it must run after the guard.
+    |
+    */
+
+    'mcp' => [
+        'enabled' => filter_var(env('ATRIUM_MCP_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
+
+        'path' => 'mcp/atrium',
+
+        'middleware' => [
+            'auth:api',
+            Authorize::class,
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Authorization Gate
     |--------------------------------------------------------------------------
     |
-    | The gate ability Authorize checks on the page and every API route: the
-    | `viewAtrium` gate. Define it in a service provider with Gate::define().
-    | While it is not defined, a user model implementing
+    | The ability Authorize checks on the page, every API route and the MCP
+    | server: `atrium.view` (D-019). A role store such as Guardian grants it
+    | (to its `admin` and `member` roles once `guardian:sync-permissions`
+    | has run); without one, define it with Gate::define('atrium.view', ...)
+    | in a service provider. The v2.0 `viewAtrium` gate still lets a user in
+    | while the app defines it. While neither is defined and no role store is
+    | installed, a user model implementing
     | RefactorCircus\Atrium\Domains\Access\Contracts\AtriumUser decides with
     | canAccessAtrium(); any other signed-in user gets in only in the
     | `local` environment (D-086). Never run a shared server with
@@ -127,7 +185,7 @@ return [
     |
     */
 
-    'gate' => 'viewAtrium',
+    'gate' => 'atrium.view',
 
     /*
     |--------------------------------------------------------------------------
@@ -136,15 +194,80 @@ return [
     |
     | The policy the Gate uses for each model. Every dashboard request is
     | checked against these, on top of the gate above. By default a
-    | dashboard's owner may do anything, everyone may view a shared
-    | dashboard, and widget placements follow their dashboard. Point a model
-    | at your own class to replace its policy.
+    | dashboard's owner may do anything, the audiences it is shared with may
+    | view it (or edit it, with an `edit` share), everyone may view a global
+    | dashboard, widget placements follow their dashboard, and its shares
+    | are managed by whoever may share it. Point a model at your own class
+    | to replace its policy.
     |
     */
 
     'policies' => [
         DashboardModel::class => DashboardPolicy::class,
         DashboardWidgetModel::class => DashboardWidgetPolicy::class,
+        DashboardShareModel::class => DashboardSharePolicy::class,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Abilities
+    |--------------------------------------------------------------------------
+    |
+    | The abilities the dashboard policy checks on top of ownership and
+    | shares (D-019). Each is asked of the role store (Guardian grants it
+    | to the roles you choose) and of the Gate: without a role store, define
+    | it in a service provider with Gate::define().
+    |
+    | manage_global_dashboards: The ability needed to create, update, delete,
+    |              lay out or toggle a global dashboard (one shown to every
+    |              user, with no owner). Default:
+    |              `atrium.dashboards.manage-global`. Its earlier name, the
+    |              `manageAtriumGlobalDashboards` gate, still grants it while
+    |              the app defines it. Until something grants it, every such
+    |              request is denied: no one manages global dashboards until
+    |              you say who may. Grant it only to people you trust to
+    |              change what every user sees.
+    |
+    */
+
+    'abilities' => [
+        'manage_global_dashboards' => 'atrium.dashboards.manage-global',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Share Audiences
+    |--------------------------------------------------------------------------
+    |
+    | Who a dashboard can be shared with. A share names an audience by its
+    | alias and key (a user, a team, a role) and gives it `view` or `edit`.
+    | Atrium checks a share against the audiences of the signed-in user, once
+    | per request.
+    |
+    | types:       The audience aliases a share may name, each mapped to its
+    |              Eloquent model class. Default: the `user` alias alone. A
+    |              null model is the model of your default guard's
+    |              auth provider (App\Models\User in a new app); a provider
+    |              that is not Eloquent, or has no model, throws a clear error.
+    |              Add aliases for your own groups, e.g. 'team' => Team::class.
+    | resolver:    The class that returns a user's audiences, as
+    |              [alias => list of keys]. It implements
+    |              RefactorCircus\Atrium\Contracts\ResolvesAudiences. The
+    |              default UserAudienceResolver returns the user alone; swap
+    |              in your own to apply team or role shares.
+    |
+    | A share reaches everyone in the audience, so the resolver decides who
+    | sees a shared dashboard: return only the audiences a user truly
+    | belongs to.
+    |
+    */
+
+    'audiences' => [
+        'types' => [
+            'user' => null,
+        ],
+
+        'resolver' => UserAudienceResolver::class,
     ],
 
     /*
@@ -161,6 +284,7 @@ return [
     'tables' => [
         'dashboards' => 'atrium_dashboards',
         'dashboard_widgets' => 'atrium_dashboard_widgets',
+        'dashboard_shares' => 'atrium_dashboard_shares',
     ],
 
     /*

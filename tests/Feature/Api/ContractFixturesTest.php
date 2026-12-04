@@ -272,6 +272,8 @@ class ContractFixturesTest extends TestCase
                     'lazy' => false,
                     'default_size' => ['width' => 4, 'height' => 2],
                     'min_size' => ['width' => 1, 'height' => 1],
+                    'defaults' => [],
+                    'settings' => [],
                     'data' => [],
                 ]],
                 'settings' => [

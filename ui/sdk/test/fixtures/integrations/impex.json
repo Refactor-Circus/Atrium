@@ -91,6 +91,8 @@
                 "width": 1,
                 "height": 1
             },
+            "defaults": {},
+            "settings": [],
             "data": {}
         },
         {
@@ -108,6 +110,8 @@
                 "width": 1,
                 "height": 1
             },
+            "defaults": {},
+            "settings": [],
             "data": {}
         },
         {
@@ -125,6 +129,8 @@
                 "width": 1,
                 "height": 1
             },
+            "defaults": {},
+            "settings": [],
             "data": {}
         }
     ],

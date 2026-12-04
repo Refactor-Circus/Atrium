@@ -5,27 +5,36 @@ declare(strict_types=1);
 namespace RefactorCircus\Atrium\Domains\Dashboard\Models;
 
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
-use Illuminate\Support\Str;
+use RefactorCircus\Atrium\Domains\Dashboard\Services\Audiences;
 use RefactorCircus\Atrium\Support\Tables;
 use RefactorCircus\Keystone\Models\Concerns\DispatchesModelEvents;
 
 /**
+ * A dashboard: owned by one user, or global (`is_global`, no owner) and seen
+ * by everyone. An owner shares it with audiences through its shares.
+ *
+ * Its public identity is `uuid`, generated on create: routes, inputs and
+ * payloads name a dashboard by it (D-006). The integer `id` stays the
+ * primary key and never leaves the package.
+ *
  * @property int $id
+ * @property string $uuid
  * @property string $name
- * @property string $slug
  * @property string|null $owner_type
  * @property int|string|null $owner_id
  * @property bool $is_default
- * @property bool $is_shared
+ * @property bool $is_global
  * @property int $sort
  * @property int $version moved on by every layout or meta update, so a client saving from a stale copy is refused
  */
 class DashboardModel extends Model
 {
     use DispatchesModelEvents;
+    use HasUuids;
 
     protected $guarded = [];
 
@@ -36,14 +45,14 @@ class DashboardModel extends Model
      */
     protected $attributes = [
         'is_default' => false,
-        'is_shared' => false,
+        'is_global' => false,
         'sort' => 0,
         'version' => 1,
     ];
 
     protected $casts = [
         'is_default' => 'boolean',
-        'is_shared' => 'boolean',
+        'is_global' => 'boolean',
         'sort' => 'integer',
         'version' => 'integer',
     ];
@@ -53,13 +62,14 @@ class DashboardModel extends Model
         return Tables::name('dashboards');
     }
 
-    protected static function booted(): void
+    /**
+     * Only `uuid` is generated: the primary key stays the integer `id`.
+     *
+     * @return array<int, string>
+     */
+    public function uniqueIds(): array
     {
-        static::creating(function (self $dashboard): void {
-            if (blank($dashboard->slug)) {
-                $dashboard->slug = Str::slug($dashboard->name) ?: Str::random(8);
-            }
-        });
+        return ['uuid'];
     }
 
     /**
@@ -79,20 +89,38 @@ class DashboardModel extends Model
     }
 
     /**
-     * Dashboards this owner can see: their own, plus shared ones.
+     * @return HasMany<DashboardShareModel, $this>
+     */
+    public function shares(): HasMany
+    {
+        return $this->hasMany(DashboardShareModel::class, 'dashboard_id');
+    }
+
+    /**
+     * Dashboards the user can see: their own, every global one, and those
+     * shared with any of their audiences. A guest sees the global ones.
      *
      * @param  Builder<$this>  $query
      * @return Builder<$this>
      */
-    public function scopeVisibleTo(Builder $query, ?Model $owner): Builder
+    public function scopeVisibleTo(Builder $query, ?Model $user): Builder
     {
-        return $query->where(function (Builder $query) use ($owner): void {
-            $query->where('is_shared', true);
+        $audiences = app(Audiences::class)->of($user);
 
-            if ($owner !== null) {
-                $query->orWhere(function (Builder $query) use ($owner): void {
-                    $query->where('owner_type', $owner->getMorphClass())
-                        ->where('owner_id', $owner->getKey());
+        return $query->where(function (Builder $query) use ($user, $audiences): void {
+            $query->where('is_global', true);
+
+            if ($user !== null) {
+                $query->orWhere(function (Builder $query) use ($user): void {
+                    $query->where('owner_type', $user->getMorphClass())
+                        ->where('owner_id', $user->getKey());
+                });
+            }
+
+            if ($audiences !== []) {
+                $query->orWhereHas('shares', function (Builder $query) use ($audiences): void {
+                    /** @var Builder<DashboardShareModel> $query */
+                    $query->forAudiences($audiences);
                 });
             }
         });

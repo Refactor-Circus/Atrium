@@ -3,17 +3,20 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "vite build",
-    "watch": "vite build --watch",
-    "typecheck": "vue-tsc --noEmit -p tsconfig.json"
+    "build": "node ../scripts/dist.mjs",
+    "typecheck": "nuxt prepare && vue-tsc -b --noEmit",
+    "test": "playwright install chromium && vitest run -c vitest.browser.config.ts",
+    "test:fixtures": "node test/fixtures/modules/build.mjs spike companion boot broken dormant"
   },
   "dependencies": {
     "@fontsource-variable/geist": "5.3.0",
     "@fontsource-variable/geist-mono": "5.3.0",
     "@nuxt/ui": "4.1.0",
+    "@pinia/nuxt": "0.11.3",
     "@refactor-circus/atrium": "workspace:*",
     "@unhead/vue": "2.1.18",
     "@vueuse/core": "13.9.0",
+    "nuxt": "4.4.8",
     "openapi-fetch": "0.17.0",
     "pinia": "3.0.4",
     "tailwindcss": "4.3.5",
@@ -26,6 +29,7 @@
     "@vitejs/plugin-vue": "6.0.11",
     "@vue/test-utils": "2.6.0",
     "happy-dom": "21.0.4",
+    "playwright": "1.65.2",
     "typescript": "5.9.3",
     "vite": "8.3.8",
     "vitest": "5.1.1",

@@ -20,7 +20,7 @@ function answer(input: Request): Response {
     return new Response(JSON.stringify({ message: 'No.' }), { status, headers: { 'content-type': 'application/json' } })
   }
 
-  return new Response(JSON.stringify({ data: { slug: 'main', name: 'Main', is_default: true, version: 3 }, meta: { abilities: { update: true, delete: false } } }), {
+  return new Response(JSON.stringify({ data: { uuid: 'main', name: 'Main', is_default: true, is_global: false, owned: true, permission: 'owner', version: 3 }, meta: { abilities: { update: true, delete: false, share: true, clone: true } } }), {
     status: 200,
     headers: { 'content-type': 'application/json' }
   })
@@ -58,8 +58,8 @@ describe('useAtriumClient()', () => {
     expect(seen[0]!.headers.get('authorization')).toBe('Bearer secret')
     expect(seen[0]!.headers.get('accept')).toBe('application/json')
     expect(seen[0]!.credentials).toBe('include')
-    expect(data?.data.slug).toBe('main')
-    expect(data?.meta.abilities).toEqual({ update: true, delete: false })
+    expect(data?.data.uuid).toBe('main')
+    expect(data?.meta.abilities).toEqual({ update: true, delete: false, share: true, clone: true })
   })
 
   it('reads the adapter at request time, so one set after the client was made still applies', async () => {

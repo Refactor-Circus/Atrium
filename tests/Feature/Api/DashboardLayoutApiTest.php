@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use RefactorCircus\Atrium\Domains\Dashboard\Enums\SharePermission;
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardModel;
+use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardShareModel;
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardWidgetModel;
 use RefactorCircus\Atrium\Domains\Widgets\Data\WidgetDefinition;
 use RefactorCircus\Atrium\Domains\Widgets\Services\WidgetRegistry;
@@ -51,9 +53,12 @@ it('saves the layout and answers with the dashboard, its new version and its abi
 
     $response->assertExactJson([
         'data' => [
-            'slug' => 'mine',
+            'uuid' => $this->dashboard->uuid,
             'name' => 'Mine',
             'is_default' => false,
+            'is_global' => false,
+            'owned' => true,
+            'permission' => 'owner',
             'version' => 2,
             'widgets' => [
                 [
@@ -79,7 +84,7 @@ it('saves the layout and answers with the dashboard, its new version and its abi
                 ],
             ],
         ],
-        'meta' => ['abilities' => ['update' => true, 'delete' => true]],
+        'meta' => ['abilities' => ['update' => true, 'delete' => true, 'share' => true, 'clone' => true]],
     ]);
 
     // The placement sent with its uuid was updated in place, not recreated.
@@ -254,7 +259,15 @@ it('guards a layout save with the dashboard version', function (): void {
 });
 
 it('refuses a layout save to a dashboard the user may view but not modify', function (): void {
-    $shared = DashboardModel::query()->create(['name' => 'Company', 'is_shared' => true]);
+    $bob = User::forceCreate(['name' => 'Bob', 'email' => 'bob@example.com', 'password' => bcrypt('x')]);
+    $shared = DashboardModel::query()->create(['name' => 'Company', 'owner_type' => $bob->getMorphClass(), 'owner_id' => $bob->getKey()]);
+    DashboardShareModel::query()->create([
+        'dashboard_id' => $shared->id,
+        'audience_type' => 'user',
+        'audience_id' => (string) $this->ann->getKey(),
+        'permission' => SharePermission::View,
+        'label' => 'Ann',
+    ]);
     $shared->widgets()->create(['widget_key' => 'app.orders']);
 
     $this->actingAs($this->ann)
@@ -274,4 +287,27 @@ it('answers 404 for a dashboard the user cannot see', function (): void {
         ->assertNotFound();
 
     expect($theirs->widgets()->count())->toBe(1);
+});
+
+it('lets an edit share save the layout, as the viewer: widgets it may not place are dropped', function (): void {
+    $bob = User::forceCreate(['name' => 'Bob', 'email' => 'bob@example.com', 'password' => bcrypt('x')]);
+    $shared = DashboardModel::query()->create(['name' => 'Company', 'owner_type' => $bob->getMorphClass(), 'owner_id' => $bob->getKey()]);
+    DashboardShareModel::query()->create([
+        'dashboard_id' => $shared->id,
+        'audience_type' => 'user',
+        'audience_id' => (string) $this->ann->getKey(),
+        'permission' => SharePermission::Edit,
+        'label' => 'Ann',
+    ]);
+
+    $this->actingAs($this->ann)
+        ->putJson(route('atrium.dashboards.layout', $shared), [
+            'version' => 1,
+            'widgets' => [['widget_key' => 'app.orders'], ['widget_key' => 'app.private']],
+        ])
+        ->assertOk()
+        ->assertJsonPath('data.permission', 'edit')
+        ->assertJsonCount(1, 'data.widgets');
+
+    expect(layoutApiKeys($shared))->toBe(['app.orders']);
 });

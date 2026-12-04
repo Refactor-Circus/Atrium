@@ -10,6 +10,7 @@ use RefactorCircus\Atrium\Domains\Dashboard\Data\SaveDashboardLayoutData;
 use RefactorCircus\Atrium\Domains\Dashboard\Http\Requests\Concerns\ResolvesRouteDashboard;
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardWidgetModel;
 use RefactorCircus\Atrium\Domains\Dashboard\Services\DashboardManager;
+use RefactorCircus\Atrium\Domains\Widgets\Data\WidgetDefinition;
 use RefactorCircus\Atrium\Domains\Widgets\Services\WidgetRegistry;
 use RefactorCircus\Atrium\Http\Requests\Request;
 
@@ -48,11 +49,18 @@ final class SaveDashboardLayoutRequest extends Request
         return SaveDashboardLayoutData::rules($this->dashboard());
     }
 
+    /**
+     * The action is told which widgets this request may use, so it leaves
+     * the dashboard's placements of any other widget as they are.
+     */
     public function persist(): JsonResponse
     {
+        $available = app(WidgetRegistry::class)->available($this);
+
         $dashboard = app(SaveDashboardLayoutAction::class)->execute(
             $this->dashboard(),
-            SaveDashboardLayoutData::fromValidated([...$this->validated(), 'widgets' => $this->placements()]),
+            SaveDashboardLayoutData::fromValidated([...$this->validated(), 'widgets' => $this->placements($available)]),
+            fn (string $key): bool => isset($available[$key]),
         );
 
         return app(DashboardManager::class)->resource($dashboard, $this)->response($this);
@@ -60,20 +68,21 @@ final class SaveDashboardLayoutRequest extends Request
 
     /**
      * Drop placements for widgets this request may not place, so an
-     * uninstalled or unauthorized widget cannot be persisted.
+     * uninstalled or unauthorized widget cannot be persisted. The rest keep
+     * their index in the payload, so a settings error the action raises
+     * (`widgets.{i}.settings.{key}`) names the placement the client sent.
      *
+     * @param  array<string, WidgetDefinition>  $available
      * @return array<int, array<string, mixed>>
      */
-    protected function placements(): array
+    protected function placements(array $available): array
     {
-        $available = app(WidgetRegistry::class)->available($this);
-
         /** @var array<int, array<string, mixed>> $submitted */
         $submitted = $this->validated('widgets', []);
 
-        return array_values(array_filter(
+        return array_filter(
             $submitted,
             fn (array $widget): bool => is_string($widget['widget_key'] ?? null) && isset($available[$widget['widget_key']]),
-        ));
+        );
     }
 }

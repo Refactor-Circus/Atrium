@@ -8,16 +8,17 @@ use RefactorCircus\Keystone\Data\Data;
 
 /**
  * Input for CreateDashboardAction: the dashboard's name, and whether it is
- * shared with everyone rather than owned by its creator.
+ * global (shown to everyone, with no owner) rather than owned by its
+ * creator.
  *
- * Only code shares a dashboard (`new CreateDashboardData('Overview', isShared:
- * true)`): the rules accept no `is_shared`, so a request cannot.
+ * Creating a global dashboard needs the manage-global ability; the request
+ * checks it before the action runs.
  */
 final readonly class CreateDashboardData extends Data
 {
     public function __construct(
         public string $name,
-        public bool $isShared = false,
+        public bool $isGlobal = false,
     ) {}
 
     /**
@@ -27,6 +28,7 @@ final readonly class CreateDashboardData extends Data
     {
         return [
             'name' => ['required', 'string', 'max:255'],
+            'is_global' => ['sometimes', 'boolean'],
         ];
     }
 }

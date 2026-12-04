@@ -1,0 +1,9 @@
+{
+  "key": "spike",
+  "shared_api": "2.0",
+  "root": "../..",
+  "inputs": [
+    "src"
+  ],
+  "hash": "3da9e0ced134180187fc595315a89f397681704ee73587672e792fdf8ae709cb"
+}

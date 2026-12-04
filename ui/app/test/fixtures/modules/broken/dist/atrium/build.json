@@ -1,0 +1,9 @@
+{
+  "key": "broken",
+  "shared_api": "2.0",
+  "root": "../..",
+  "inputs": [
+    "src"
+  ],
+  "hash": "d15da4e70a6ff74cfff7bf4c165893f9ffb325f3b517bed5d26c4c9a92977228"
+}

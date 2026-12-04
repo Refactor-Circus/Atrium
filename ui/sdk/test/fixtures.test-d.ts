@@ -1,8 +1,10 @@
 import { describe, expectTypeOf, it } from 'vitest'
 import type { components, operations } from '../src/client/schema'
 import type {
+  AtriumAbilities,
   AtriumDashboard,
   AtriumDashboardResponse,
+  AtriumDashboardShare,
   AtriumIntegration,
   AtriumNavLive,
   AtriumPlacement,
@@ -12,6 +14,7 @@ import type {
   AtriumSettingsPanelResponse,
   AtriumShellResponse,
   AtriumWidgetDefinition,
+  AtriumWidgetSetting,
   ScreenData,
   Shell
 } from '../src/types/atrium'
@@ -43,6 +46,20 @@ type Sent<T> = T extends readonly (infer Item)[]
     ? { [K in keyof T as [Exclude<T[K], undefined>] extends [never] ? never : K]: Sent<Exclude<T[K], undefined>> }
     : T
 
+/*
+ * A JSON import types `"permission": "owner"` as `string`, never as the
+ * literal, so a fixture can only meet an enum field once the contract's
+ * string literals are widened to `string`. Every other part of the shape is
+ * still checked (the enum's own values are the PHP suite's to pin).
+ */
+type Widened<T> = T extends string
+  ? string
+  : T extends readonly (infer Item)[]
+    ? Widened<Item>[]
+    : T extends object
+      ? { [K in keyof T]: Widened<T[K]> }
+      : T
+
 type Schemas = components['schemas']
 
 describe('the API contract fixtures', () => {
@@ -63,7 +80,20 @@ describe('the API contract fixtures', () => {
   })
 
   it('dashboard.json is a dashboard response', () => {
-    expectTypeOf<Sent<typeof dashboard>>().toExtend<AtriumDashboardResponse>()
+    expectTypeOf<Sent<typeof dashboard>>().toExtend<Widened<AtriumDashboardResponse>>()
+  })
+
+  it('a dashboard carries uuid, is_global, owned and permission, and the share and clone abilities', () => {
+    expectTypeOf<AtriumDashboard>().toHaveProperty('uuid')
+    expectTypeOf<AtriumDashboard>().toHaveProperty('is_global')
+    expectTypeOf<AtriumDashboard>().toHaveProperty('owned')
+    expectTypeOf<AtriumDashboard['permission']>().toEqualTypeOf<'owner' | 'edit' | 'view'>()
+    expectTypeOf<AtriumAbilities>().toEqualTypeOf<{ update: boolean, delete: boolean, share: boolean, clone: boolean }>()
+  })
+
+  it('a widget definition carries its defaults and settings', () => {
+    expectTypeOf<AtriumWidgetDefinition['defaults']>().toEqualTypeOf<Record<string, unknown>>()
+    expectTypeOf<AtriumWidgetSetting>().toEqualTypeOf<{ key: string, required: boolean }>()
   })
 
   it('screen.json and screen-tab.json are settings panel responses with their screen', () => {
@@ -92,7 +122,7 @@ describe('the API contract fixtures against the generated client', () => {
   })
 
   it('dashboard.json is an atrium.dashboards.show answer', () => {
-    expectTypeOf<Sent<typeof dashboard>>().toExtend<Json<'atrium.dashboards.show', 200>>()
+    expectTypeOf<Sent<typeof dashboard>>().toExtend<Widened<Json<'atrium.dashboards.show', 200>>>()
   })
 
   it('screen.json and screen-tab.json are atrium.settings.show answers', () => {
@@ -108,6 +138,7 @@ describe('the API contract fixtures against the generated client', () => {
     expectTypeOf<AtriumDashboard>().toEqualTypeOf<Schemas['DashboardResource']>()
     expectTypeOf<AtriumPlacement>().toEqualTypeOf<Schemas['DashboardWidgetResource']>()
     expectTypeOf<AtriumWidgetDefinition>().toEqualTypeOf<Schemas['WidgetDefinitionResource']>()
+    expectTypeOf<AtriumDashboardShare>().toEqualTypeOf<Schemas['DashboardShareResource']>()
     expectTypeOf<AtriumSearchResult>().toEqualTypeOf<Schemas['SearchResultResource']>()
     // A nav item's `live` is optional on the items a live resolver returns.
     expectTypeOf<Omit<Shell, 'navigation'>>().toExtend<Omit<Schemas['ShellResource'], 'navigation'>>()

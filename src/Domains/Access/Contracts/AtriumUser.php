@@ -6,9 +6,9 @@ namespace RefactorCircus\Atrium\Domains\Access\Contracts;
 
 /**
  * A user model that says itself who may open Atrium (D-086): the default
- * of the `viewAtrium` gate while the app defines none. A package that owns
- * users or permissions (Guardian's roles, say) can implement it on its
- * user trait, so no host has to define the gate for the common case.
+ * of the `atrium.view` ability while no gate defines it (nor the v2.0
+ * `viewAtrium` gate) and no role store is installed (D-019), so a host
+ * without either need not define the gate for the common case.
  *
  *   class User extends Authenticatable implements AtriumUser
  *   {

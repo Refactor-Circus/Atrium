@@ -7,10 +7,13 @@
  * built for its own major: removing a specifier, or moving one to a new
  * major of its library, is a new major; adding one, or a minor or patch
  * update of a library, is not.
+ *
+ * 2.0 is Atrium v2.1's (D-009): the specifiers now map to entries of the Nuxt
+ * build, so every module rebuilds against the v2.1 SDK.
  */
 
 /** The shared module API's version, `major.minor`. */
-export const ATRIUM_SHARED_API = '1.0'
+export const ATRIUM_SHARED_API = '2.0'
 
 /** Each shared specifier, with the version Atrium's build carries. */
 export const ATRIUM_SHARED = Object.freeze({

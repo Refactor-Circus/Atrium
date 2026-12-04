@@ -1,6 +1,118 @@
 # Release Notes
 
-## [Unreleased](https://github.com/Refactor-Circus/Atrium/compare/v2.0.0...main)
+## [Unreleased](https://github.com/Refactor-Circus/Atrium/compare/v2.1.0...main)
+
+## [v2.1.0](https://github.com/Refactor-Circus/Atrium/compare/v2.0.0...v2.1.0) - Unreleased
+
+Atrium 2.1 rebuilds the prebuilt front end on Nuxt 4, still served by the one Blade page; gives every JSON API route an MCP tool; replaces the all-or-nothing shared flag with shares to audiences and global dashboards; adds dashboard cloning and validated widget settings; and signs the API in through Laravel Passport. Dashboards are now named by `uuid`. The upgrade deletes data: read "is_shared removed" below before you migrate.
+
+### Upgrading from v2.0
+
+Work through these in order.
+
+1. **Back up the dashboards table**, or have users clone what they want to keep: the migration deletes every shared and every ownerless dashboard (see "is_shared removed").
+2. **Require the new release**: `composer require refactor-circus/atrium:^2.1`, then `php artisan optimize:clear`. It brings `laravel/passport` and `laravel/mcp`.
+3. **Install Passport** and point the API's guard at it (see "Passport and OAuth").
+4. **Run the migration**: `php artisan migrate`.
+5. **Update a published `config/atrium.php`** (see "New config and the Gate ability").
+6. **Rebuild your front-end modules** against the v2.1 SDK (see "The Nuxt build").
+7. **Turn the MCP server on** if you want it (see "The MCP server").
+8. **Grant the new permissions** if you use a role store, or move to the new ability names (see "Permissions").
+
+#### The Nuxt build
+
+Atrium's front end is now a Nuxt 4 app (`ssr: false`, Nuxt UI 4 and Pinia as Nuxt modules), built into the committed `dist/`. Hosts change nothing: the one Blade page, `atrium::app`, still serves it at `atrium.client_path`, with no Node and no build step, and its files still come from the `atrium.assets` route with no publish step. The page now writes Nuxt's runtime config (`window.__NUXT__`, with `app.baseURL` set to `client_path` and the asset paths pointing at `atrium.assets`) before the import map, and mounts on `<div id="__nuxt">` instead of `#atrium`; Nuxt's entry is the page's last script. A host that overrode the page's view (there is no publish tag for it) must drop the override. The look, the data-testids and the route names (`impex-runs-run` and the like) are unchanged.
+
+The module API is unchanged: `defineAtriumModule()` takes the same `routes`, `widgets`, `extensions`, `settingsPanels` and the rest, the same eight shared specifiers, and the same Vite preset. But the specifiers now map to entries of the Nuxt build, so `ATRIUM_SHARED_API` moves from `1.0` to `2.0` (D-009), and a module built for `1.x` is refused (the others still load). Rebuild every module against the v2.1 SDK, with no change to its code:
+
+```json
+"devDependencies": { "@refactor-circus/atrium": "github:refactor-circus/atrium#v2.1.0&path:ui/sdk" }
+```
+
+Then `vite build` and commit the new `dist/atrium/`, whose `build.json` records `shared_api` `2.0`. The suite packages' modules each need this release of their own.
+
+#### is_shared removed
+
+The `is_shared` column and flag are gone from the model, the Data, the actions, the policy, `DashboardManager`, the resources, `openapi.json`, the SDK's types and the README. Sharing is now per audience (a user, or a team or role your resolver defines), with `view` or `edit`, and a dashboard everyone sees is a global one (`is_global`). See the README's "Sharing and global dashboards".
+
+The migration `2026_12_03_000000_add_atrium_dashboard_sharing`, run by `php artisan migrate`:
+
+1. creates the `atrium.tables.dashboard_shares` table and adds `is_global` (false for every existing row);
+2. **deletes every shared dashboard (`is_shared = true`) and every ownerless one (`owner IS NULL`)**, with their placements, in one transaction (D-005), and writes how many it deleted to the migration's output;
+3. drops `is_shared`, and drops the `slug` column: dashboards are named by `uuid` (D-006).
+
+Nothing converts those dashboards or tells their owners. **Back up the dashboards and placements tables first**, or clone what you want to keep beforehand (on v2.0, recreate a shared dashboard as a user's own; on v2.1, an owner can share it again). `down()` re-adds `is_shared` (false) and a nullable `slug` and drops the shares table and `is_global`, but restores no deleted row. It reads the table names from `atrium.tables`, so renamed tables are migrated too. MySQL does not run DDL in a transaction, so the steps run in the order above to limit what a failure leaves behind.
+
+Every route now binds dashboards as `{dashboard:uuid}` instead of `{dashboard:slug}`, and the payloads, the Data inputs, the SDK and the front end's `/d/{uuid}` paths use `uuid`: update any stored link, script or `route()` call that used a slug. `DashboardManager::findVisible($request, $uuid)` takes the uuid.
+
+#### New config and the Gate ability
+
+Laravel merges only the top-level keys of a published config, so the new sections reach a published `config/atrium.php` that lacks them, but a key you published keeps its v2.0 value. Republish (`php artisan vendor:publish --tag=atrium-config --force`) or edit it by hand:
+
+| Key | Default | What it does |
+| --- | --- | --- |
+| `atrium.routes.middleware` | `['api', 'auth:api', Authorize::class]` | Changed: see "Passport and OAuth". A published v2.0 value keeps the session stack, under which the front end's calls fail. |
+| `atrium.mcp` | `enabled` `false`, `path` `mcp/atrium`, `middleware` `['auth:api', Authorize::class]` | New: the MCP server (below). |
+| `atrium.audiences` | `types` `['user' => null]`, `resolver` `UserAudienceResolver::class` | New: who a dashboard can be shared with, and which audiences a user belongs to (`RefactorCircus\Atrium\Contracts\ResolvesAudiences`). |
+| `atrium.gate` | `atrium.view` | Changed from `viewAtrium` (D-019): see "Permissions". A published `viewAtrium` keeps working. |
+| `atrium.abilities.manage_global_dashboards` | `atrium.dashboards.manage-global` | New: the ability that creates, updates, lays out, deletes and toggles global dashboards (D-019). Its earlier name, `manageAtriumGlobalDashboards`, still grants it while an app defines that gate. |
+| `atrium.tables.dashboard_shares` | `atrium_dashboard_shares` | New: the shares table. Set it before migrating if you rename tables. |
+| `atrium.policies` | adds `DashboardShareModel::class => DashboardSharePolicy::class` | New entry. |
+
+Global dashboards are managed by nobody until you say who: with the ability granted nowhere, Atrium answers deny. Grant `atrium.dashboards.manage-global` to a Guardian role, or define it in a service provider:
+
+```php
+Gate::define('atrium.dashboards.manage-global', fn ($user) => $user->is_admin);
+```
+
+`Gate::define('manageAtriumGlobalDashboards', ...)` works too, as the old name.
+
+#### Permissions
+
+Atrium now declares a full permission set in Keystone's `Abilities` registry (`AtriumAbilities`, D-019), so a role store such as Guardian lists, seeds and grants it, and its defaults resolve through it:
+
+| Ability | Allows | Granted to by default | Replaces |
+| --- | --- | --- | --- |
+| `atrium.view` | Opening Atrium: the page, the API and the MCP server. | `admin`, `member` | the `viewAtrium` gate (`atrium.gate`) |
+| `atrium.dashboards.manage-global` | Managing global dashboards. | nobody (a super-admin always has it) | `manageAtriumGlobalDashboards` (`atrium.abilities.manage_global_dashboards`) |
+
+Each is asked of the Gate when the app defines it there, otherwise of Keystone's bound `Permissions` (the role store; without one, the Gate and its `Gate::before` hooks). Personal dashboards keep needing nothing beyond `atrium.view`: ownership and shares decide them.
+
+**Nothing breaks for an app that defines the old gates:** `Gate::define('viewAtrium', ...)` and `Gate::define('manageAtriumGlobalDashboards', ...)` still grant access while they are defined, and a published config that names them keeps them. To move to the new names, rename the gates (`Gate::define('atrium.view', ...)`, `Gate::define('atrium.dashboards.manage-global', ...)`) and set the two config keys to their new defaults.
+
+**With a role store, it has the final word.** Once one is installed (Guardian), `Authorize` no longer falls back to `AtriumUser` or to letting everyone in under `local`: a user without `atrium.view` and without an old gate granting it is refused. After upgrading, run `php artisan guardian:sync-permissions`: new built-in roles get the defaults above automatically, but grant `atrium.view` (and `atrium.dashboards.manage-global`, to whoever should curate global dashboards) to your existing roles. Without a role store and without either gate, the `AtriumUser` and `local` fallback (D-086) is unchanged.
+
+#### The MCP server
+
+Atrium now requires `laravel/mcp` (D-002) and serves an MCP server with one tool per `atrium.*` API route, each running the same gate, policies, validation and action as its route. It is opt-in: off until `atrium.mcp.enabled` is `true` (set `ATRIUM_MCP_ENABLED` to `true` in your env; it is read as a boolean, so `"false"` keeps it off). While it is off, neither its route nor the OAuth routes exist. Once on, it is served at `atrium.mcp.path` (default `mcp/atrium`, the route `atrium.mcp`) behind `atrium.mcp.middleware`, and Atrium registers laravel/mcp's OAuth routes (`Mcp::oauthRoutes()`) so MCP clients sign users in through Passport. See the README's "MCP server" for the tool names, the error codes and the annotations.
+
+#### Passport and OAuth
+
+Atrium now requires `laravel/passport` (D-008), and the API's default guard moves from the session to Passport's `auth:api`: `atrium.routes.middleware` changes from `['web', 'auth', Authorize::class]` to `['api', 'auth:api', Authorize::class]` (D-015: the `api` group keeps route model binding, and `Authorize` stays last). The page keeps `['web', 'auth', Authorize::class]` and now runs Passport's `CreateFreshApiToken` after it, so the front end calls the API with Passport's `laravel_token` cookie and the page's CSRF token: there is still nothing to configure in the front end. Install Passport as its docs say:
+
+1. `php artisan passport:install` (the keys and the OAuth tables);
+2. give the `api` guard the `passport` driver in `config/auth.php` (`'api' => ['driver' => 'passport', 'provider' => 'users']`);
+3. add `HasApiTokens` (and the `OAuthenticatable` contract) to your user model.
+
+A script or another origin calls the API with a Passport access token in the `Authorization` header. To keep another guard, set it in `atrium.routes.middleware` (`['api', 'auth:sanctum', Authorize::class]`). Tests that sign in with `actingAs($user, 'web')` no longer reach the API: sign in to the `api` guard as well.
+
+### Added
+
+- **Sharing.** `DashboardShareModel` (morph alias `atrium.dashboard_share`, a model event for every Eloquent hook), `SharePermission` (`view`, `edit`), `ResolvesAudiences` with the default `UserAudienceResolver`, and the routes `atrium.dashboards.shares.index` (`GET`), `atrium.dashboards.shares.store` (`POST {audience_type, audience_id, permission, label}`: 201 for a new audience, 200 for an existing one, D-014), `atrium.dashboards.shares.update` (`PATCH` by share uuid) and `atrium.dashboards.shares.destroy` (`DELETE`), all on `{dashboard:uuid}`. `DashboardShareResource` sends `{uuid, audience_type, audience_id, label, permission}`; the `label` is typed by the owner (D-003). The actions `ShareDashboardAction`, `UpdateDashboardShareAction` and `UnshareDashboardAction` fire their starting and finished events. Deleting an audience model deletes its shares.
+- **Global dashboards.** `is_global` on the create and update Data, behind `atrium.abilities.manage_global_dashboards`. Turning a dashboard global drops its owner and shares and clears `is_default`.
+- **Clone.** `atrium.dashboards.clone` (`POST dashboards/{dashboard:uuid}/clone`, optional `{name}`, default `"{name} (copy)"`) copies any dashboard the user may view, with every placement and its settings but no shares, as the user's own; `CloneDashboardAction` with `DashboardCloningActionEvent` and `DashboardClonedActionEvent`.
+- **Widget settings.** `WidgetDefinition::settings(array $rules)` and `defaults(array $defaults)`. Every layout save validates each installed placement's settings merged over the defaults, with 422s keyed `widgets.{i}.settings.{key}`; defaults are merged on read (`settingsFor()`), never stored. `atrium.widgets.index` sends each widget's `defaults` (an object) and `settings` (`[{key, required}]`).
+- **The payload.** `DashboardResource` sends `uuid`, `is_global`, `owned` and `permission` (`owner`, `edit` or `view`); `meta.abilities` adds `share` and `clone`.
+- **The front end.** The dashboard switcher's share dialog (owners) and clone action, and a settings form per placement in edit mode, in Atrium's own SDK components; no new module-facing API (D-016).
+- **MCP.** `RefactorCircus\Atrium\Domains\Mcp` (`AtriumServer`, one tool per route) and `RefactorCircus\Atrium\Testing\Parity::check()`.
+- **Permissions.** `RefactorCircus\Atrium\Support\Authorization\AtriumAbilities` declares `atrium.view` and `atrium.dashboards.manage-global` in Keystone's `Abilities` from `AtriumServiceProvider::boot()`, for a role store to seed and grant (D-019).
+
+### Changed
+
+- **The default dashboard.** `atrium.dashboards.default` and `DashboardManager::current()` open the user's own default, else the first global dashboard, else the first they may view; with none, the route answers 404 (it answered `{"data": null}`) and the manager returns null.
+- **Who sees what.** A dashboard the user may not view answers 404 on every route. Widgets resolve as the viewing user, not the owner.
+- **Access.** `atrium.gate` defaults to `atrium.view` and `atrium.abilities.manage_global_dashboards` to `atrium.dashboards.manage-global`; the `viewAtrium` and `manageAtriumGlobalDashboards` gates still grant them while defined, and an installed role store decides instead of the `AtriumUser`/`local` fallback (see "Permissions", D-019).
+- **`DashboardPolicy`** gains `share`, `clone` and `manageGlobal`, and `update` passes for an `edit` share. A subclass that overrode `view` or `update` should check the new rules.
 
 ## [v2.0.0](https://github.com/Refactor-Circus/Atrium/compare/v0.1.0...v2.0.0) - 2026-11-28
 

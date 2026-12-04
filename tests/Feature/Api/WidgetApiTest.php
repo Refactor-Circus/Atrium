@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use RefactorCircus\Atrium\Domains\Dashboard\Enums\SharePermission;
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardModel;
+use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardShareModel;
 use RefactorCircus\Atrium\Domains\Plugins\Services\PluginRegistry;
 use RefactorCircus\Atrium\Domains\Widgets\Data\WidgetDefinition;
 use RefactorCircus\Atrium\Domains\Widgets\Services\WidgetRegistry;
@@ -57,6 +59,8 @@ it('lists the widgets the user may place', function (): void {
                     'lazy' => true,
                     'default_size' => ['width' => 6, 'height' => 3],
                     'min_size' => ['width' => 2, 'height' => 2],
+                    'defaults' => [],
+                    'settings' => [],
                 ],
                 [
                     'key' => 'app.quick',
@@ -67,6 +71,8 @@ it('lists the widgets the user may place', function (): void {
                     'lazy' => false,
                     'default_size' => ['width' => 4, 'height' => 2],
                     'min_size' => ['width' => 1, 'height' => 1],
+                    'defaults' => [],
+                    'settings' => [],
                 ],
             ],
         ]);
@@ -96,7 +102,7 @@ it('serves a lazy placement with its data, by uuid', function (): void {
         ]);
 
     expect($this->lazyCalls)->toBe(1)
-        ->and(route('atrium.dashboards.widgets.show', [$this->dashboard, $slow]))->toEndWith('/dashboards/mine/widgets/'.$slow->uuid);
+        ->and(route('atrium.dashboards.widgets.show', [$this->dashboard, $slow]))->toEndWith('/dashboards/'.$this->dashboard->uuid.'/widgets/'.$slow->uuid);
 });
 
 it('only serves a placement through the dashboard it is on', function (): void {
@@ -155,12 +161,28 @@ it('answers 404 for a uuid that names no placement', function (string $uuid): vo
     'an unknown uuid' => ['0199a3c1-0000-7000-8000-000000000000'],
 ]);
 
-it('serves widgets on a shared dashboard to whoever can see it', function (): void {
-    $shared = DashboardModel::query()->create(['name' => 'Company', 'is_shared' => true]);
+it('serves widgets on a shared or global dashboard to whoever can see it', function (): void {
+    $bob = User::forceCreate(['name' => 'Bob', 'email' => 'bob@example.com', 'password' => bcrypt('x')]);
+    $shared = widgetApiDashboard($bob, 'Company');
+    DashboardShareModel::query()->create([
+        'dashboard_id' => $shared->id,
+        'audience_type' => 'user',
+        'audience_id' => (string) $this->ann->getKey(),
+        'permission' => SharePermission::View,
+        'label' => 'Ann',
+    ]);
     $slow = $shared->widgets()->create(['widget_key' => 'app.slow']);
 
     $this->actingAs($this->ann)
         ->getJson(route('atrium.dashboards.widgets.show', [$shared, $slow]))
+        ->assertOk()
+        ->assertJsonPath('data.data.late', true);
+
+    $global = DashboardModel::query()->create(['name' => 'Everyone', 'is_global' => true]);
+    $onGlobal = $global->widgets()->create(['widget_key' => 'app.slow']);
+
+    $this->actingAs($this->ann)
+        ->getJson(route('atrium.dashboards.widgets.show', [$global, $onGlobal]))
         ->assertOk()
         ->assertJsonPath('data.data.late', true);
 });
@@ -182,8 +204,8 @@ it('keeps a failing lazy widget out of the dashboard payload', function (): void
 });
 
 it('answers a guest with 401', function (): void {
-    // Shared, so the dashboard binds for a guest too and the policy decides.
-    $shared = DashboardModel::query()->create(['name' => 'Company', 'is_shared' => true]);
+    // Global, so the dashboard binds for a guest too and the policy decides.
+    $shared = DashboardModel::query()->create(['name' => 'Company', 'is_global' => true]);
     $slow = $shared->widgets()->create(['widget_key' => 'app.slow']);
 
     $this->getJson(route('atrium.widgets.index'))->assertUnauthorized();

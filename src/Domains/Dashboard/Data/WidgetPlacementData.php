@@ -15,6 +15,10 @@ use RefactorCircus\Keystone\Data\Data;
  *
  * `uuid` names a placement the dashboard already has, which is then updated
  * in place. A placement without one is new.
+ *
+ * The rules check the shape only: `settings` must be an array. Its contents
+ * are checked against the widget's own rules by SaveDashboardLayoutAction,
+ * which knows whether the widget is installed (D-007).
  */
 final readonly class WidgetPlacementData extends Data
 {

@@ -19,7 +19,7 @@ use RefactorCircus\Atrium\Http\Requests\Request;
 
 /**
  * The shell the front end boots with. It reads registries only, so it has no
- * model to authorize: the route group's `viewAtrium` gate decides, and the
+ * model to authorize: the route group's `atrium.view` ability decides, and the
  * navigation and panels are filtered for this user.
  */
 final class ShowShellRequest extends Request

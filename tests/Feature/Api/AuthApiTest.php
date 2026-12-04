@@ -11,7 +11,9 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
 use Orchestra\Testbench\Attributes\DefineEnvironment;
 use RefactorCircus\Atrium\Domains\Access\Http\Middleware\Authorize;
+use RefactorCircus\Atrium\Domains\Dashboard\Enums\SharePermission;
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardModel;
+use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardShareModel;
 use RefactorCircus\Atrium\Tests\Fixtures\RoutedPlugin;
 use RefactorCircus\Atrium\Tests\TestCase;
 use Symfony\Component\HttpFoundation\Response;
@@ -64,8 +66,9 @@ final class AuthApiTest extends TestCase
     private function everyRoute(): array
     {
         $parameters = [
-            'dashboard' => 'missing',
+            'dashboard' => '01900000-0000-7000-8000-00000000d000',
             'widget' => '01900000-0000-7000-8000-000000000000',
+            'share' => '01900000-0000-7000-8000-00000000a000',
             'panel' => 'missing',
             'screen' => 'missing.screen',
         ];
@@ -88,7 +91,9 @@ final class AuthApiTest extends TestCase
 
         $this->assertArrayHasKey('atrium.plugins.routed.index', $routes);
         $this->assertArrayHasKey('atrium.screens.show', $routes);
-        $this->assertCount(15, $routes);
+        $this->assertArrayHasKey('atrium.dashboards.clone', $routes);
+        $this->assertArrayHasKey('atrium.dashboards.shares.destroy', $routes);
+        $this->assertCount(20, $routes);
 
         return $routes;
     }
@@ -118,9 +123,12 @@ final class AuthApiTest extends TestCase
         $this->assertStringContainsString('application/json', (string) $response->headers->get('Content-Type'), $context);
     }
 
-    public function test_a_guest_gets_401_json_on_every_route_with_the_default_session_guard(): void
+    public function test_a_guest_gets_401_json_on_every_route_with_the_default_guard(): void
     {
-        $this->assertSame(['web', 'auth', Authorize::class], config('atrium.routes.middleware'));
+        // Whichever guard the default names (D-015), Authorize runs last.
+        $middleware = (array) config('atrium.routes.middleware');
+
+        $this->assertSame(Authorize::class, end($middleware));
 
         // Even where the gate would let anyone through.
         $this->withEnvironment('local');
@@ -214,12 +222,21 @@ final class AuthApiTest extends TestCase
         $this->withEnvironment('local');
         $user = $this->user();
 
-        $shared = DashboardModel::query()->create(['name' => 'Company', 'is_shared' => true]);
+        $owner = User::forceCreate(['name' => 'Bob', 'email' => 'bob@example.com', 'password' => bcrypt('x')]);
+        $shared = DashboardModel::query()->create(['name' => 'Company', 'owner_type' => $owner->getMorphClass(), 'owner_id' => $owner->getKey()]);
+        DashboardShareModel::query()->create([
+            'dashboard_id' => $shared->id,
+            'audience_type' => 'user',
+            'audience_id' => (string) $user->getKey(),
+            'permission' => SharePermission::View,
+            'label' => 'Ann',
+        ]);
         $shared->widgets()->create(['widget_key' => 'gone.widget']);
 
         $this->actingAs($user)->getJson(route('atrium.dashboards.show', $shared))
             ->assertOk()
-            ->assertJsonPath('meta.abilities', ['update' => false, 'delete' => false]);
+            ->assertJsonPath('data.permission', 'view')
+            ->assertJsonPath('meta.abilities', ['update' => false, 'delete' => false, 'share' => false, 'clone' => true]);
 
         $this->actingAs($user)
             ->putJson(route('atrium.dashboards.update', $shared), ['name' => 'Mine now', 'version' => 1])
@@ -239,5 +256,23 @@ final class AuthApiTest extends TestCase
         $this->assertSame('Company', $fresh->name);
         $this->assertSame(1, $fresh->version);
         $this->assertSame(1, $fresh->widgets()->count());
+    }
+
+    public function test_a_global_dashboard_is_read_only_without_the_manage_ability(): void
+    {
+        $this->withEnvironment('local');
+        $user = $this->user();
+
+        $global = DashboardModel::query()->create(['name' => 'Everyone', 'is_global' => true]);
+
+        $this->actingAs($user)->getJson(route('atrium.dashboards.show', $global))
+            ->assertOk()
+            ->assertJsonPath('meta.abilities', ['update' => false, 'delete' => false, 'share' => false, 'clone' => true]);
+
+        $this->actingAs($user)->putJson(route('atrium.dashboards.update', $global), ['name' => 'Mine now', 'version' => 1])->assertForbidden();
+        $this->actingAs($user)->putJson(route('atrium.dashboards.layout', $global), ['version' => 1, 'widgets' => []])->assertForbidden();
+        $this->actingAs($user)->deleteJson(route('atrium.dashboards.destroy', $global))->assertForbidden();
+
+        $this->assertSame('Everyone', $global->fresh()?->name);
     }
 }

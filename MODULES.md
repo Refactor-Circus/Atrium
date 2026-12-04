@@ -86,10 +86,20 @@ An app loads a module folder of its own with `Atrium::module(base_path('atrium')
 or plain scripts with `Atrium::script('resources/js/atrium.ts')` (a Vite entry of
 the app) or `Atrium::script('https://…')`, and `Atrium::style()`.
 
-### 3. The shared modules (versioned API, `ATRIUM_SHARED_API` = `1.0`)
+### 3. The shared modules (versioned API, `ATRIUM_SHARED_API` = `2.0`)
 
 The page's import map gives every module Atrium's own copy of these, and the
-preset leaves them out of the module's bundle:
+preset leaves them out of the module's bundle. Since Atrium 2.1 each one is an
+entry of Atrium's Nuxt build with its exports kept, so a module's `vue`,
+`useRouter()` and `useStore()` are the app's own instances.
+
+**Shared API 2.0 (Atrium 2.1, D-009).** Atrium 2.1 builds its front end with
+Nuxt, so the list moved from `1.0` to `2.0`, although the specifiers, their
+versions and `defineAtriumModule()` are unchanged. A module built for `1.x`
+(against the v2.0 SDK) is refused, and the other modules still load. Rebuild
+each module against the v2.1 SDK (§5, `#v2.1.0`) with no change to its code,
+and commit the new `dist/atrium/`, whose `build.json` then says
+`"shared_api": "2.0"`.
 
 | Specifier | Version |
 | --- | --- |
@@ -204,7 +214,7 @@ provides it at run time):
 
 ```json
 "devDependencies": {
-  "@refactor-circus/atrium": "github:refactor-circus/atrium#v2.0.0&path:ui/sdk"
+  "@refactor-circus/atrium": "github:refactor-circus/atrium#v2.1.0&path:ui/sdk"
 }
 ```
 

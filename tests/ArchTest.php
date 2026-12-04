@@ -5,6 +5,9 @@ use Illuminate\Database\Eloquent\Model;
 use RefactorCircus\Atrium\Domains\Dashboard\Http\Controllers\DashboardController;
 use RefactorCircus\Atrium\Domains\DomainServiceProvider;
 use RefactorCircus\Atrium\Domains\Integrations\IntegrationsServiceProvider;
+use RefactorCircus\Atrium\Domains\Mcp\AtriumServer;
+use RefactorCircus\Atrium\Domains\Mcp\McpServiceProvider;
+use RefactorCircus\Atrium\Domains\Mcp\Tools\AtriumTool;
 use RefactorCircus\Atrium\Domains\Screens\Data\ResolvedScreen;
 use RefactorCircus\Atrium\Domains\Screens\Data\Screen;
 use RefactorCircus\Atrium\Domains\Screens\Data\SectionDefinition;
@@ -260,6 +263,68 @@ arch('no domain uses another domain\'s requests')
         ))),
     )))
     ->toBeEmpty();
+
+// `ignoring()` holds for the one expectation it follows, so each check names
+// the abstract base it leaves out.
+arch('every MCP tool is an AtriumTool')
+    ->expect('RefactorCircus\Atrium\Domains\Mcp\Tools')
+    ->classes()
+    ->toExtend(AtriumTool::class)
+    ->ignoring(AtriumTool::class);
+
+arch('every MCP tool is final')
+    ->expect('RefactorCircus\Atrium\Domains\Mcp\Tools')
+    ->classes()
+    ->toBeFinal()
+    ->ignoring(AtriumTool::class);
+
+arch('the MCP tools base is abstract')
+    ->expect(AtriumTool::class)
+    ->toBeAbstract();
+
+arch('every MCP tool has the Tool suffix')
+    ->expect('RefactorCircus\Atrium\Domains\Mcp\Tools')
+    ->classes()
+    ->toHaveSuffix('Tool');
+
+arch('every MCP tool is on the server, once, and the server lists only tools')
+    ->expect(function (): array {
+        $tools = array_map(
+            fn (string $path): string => 'RefactorCircus\\Atrium\\Domains\\Mcp\\Tools\\'.basename($path, '.php'),
+            array_values(array_filter(
+                glob(ATRIUM_DOMAINS.'/Mcp/Tools/*Tool.php') ?: [],
+                fn (string $path): bool => basename($path) !== 'AtriumTool.php',
+            )),
+        );
+
+        return [
+            ...array_map(fn (string $tool): string => $tool.' is not on the server', array_diff($tools, AtriumServer::TOOLS)),
+            ...array_map(fn (string $tool): string => $tool.' is on the server but is no tool', array_diff(AtriumServer::TOOLS, $tools)),
+            ...array_map(fn (string $tool): string => $tool.' is on the server twice', array_keys(array_filter(array_count_values(AtriumServer::TOOLS), fn (int $count): bool => $count > 1))),
+        ];
+    })
+    ->toBeEmpty();
+
+arch('no other domain imports the Mcp domain: it imports theirs, as Http does')
+    ->expect(array_map(
+        fn (string $domain): string => 'RefactorCircus\\Atrium\\Domains\\'.$domain,
+        ['Access', 'Dashboard', 'Frontend', 'Integrations', 'Navigation', 'Plugins', 'Screens', 'Search', 'Settings', 'Themes', 'Widgets'],
+    ))
+    ->each->not->toUse('RefactorCircus\Atrium\Domains\Mcp');
+
+arch('MCP tools reach the domains through their actions, data, resources and services, never their requests or controllers')
+    ->expect('RefactorCircus\Atrium\Domains\Mcp')
+    ->not->toUse(array_merge(...array_map(
+        fn (string $domain): array => [
+            'RefactorCircus\\Atrium\\Domains\\'.$domain.'\\Http\\Requests',
+            'RefactorCircus\\Atrium\\Domains\\'.$domain.'\\Http\\Controllers',
+        ],
+        ['Access', 'Dashboard', 'Frontend', 'Integrations', 'Navigation', 'Plugins', 'Screens', 'Search', 'Settings', 'Themes', 'Widgets'],
+    )));
+
+arch('the mcp domain provider is registered by the domain provider')
+    ->expect(fn (): array => new ReflectionProperty(DomainServiceProvider::class, 'providers')->getDefaultValue())
+    ->toContain(McpServiceProvider::class);
 
 arch('the dashboard controller names each method for its request\'s verb')
     ->expect(fn (): array => array_values(array_filter(

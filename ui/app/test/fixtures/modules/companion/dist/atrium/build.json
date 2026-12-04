@@ -1,0 +1,9 @@
+{
+  "key": "companion",
+  "shared_api": "2.0",
+  "root": "../..",
+  "inputs": [
+    "src"
+  ],
+  "hash": "3db6f9588a11817469407b084fed13830279b22a6568a77f5464712cac4026ba"
+}

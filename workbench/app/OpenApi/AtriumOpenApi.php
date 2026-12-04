@@ -15,6 +15,7 @@ use Dedoc\Scramble\Support\RouteInfo;
 use Illuminate\JsonSchema\JsonSchemaTypeFactory;
 use Illuminate\Routing\Route;
 use RefactorCircus\Atrium\Domains\Dashboard\Resources\DashboardResource;
+use RefactorCircus\Atrium\Domains\Dashboard\Resources\DashboardShareResource;
 use RefactorCircus\Atrium\Domains\Dashboard\Resources\DashboardWidgetResource;
 use RefactorCircus\Atrium\Domains\Navigation\Http\Resources\ShellResource;
 use RefactorCircus\Atrium\Domains\Screens\Http\Resources\ResolvedScreenResource;
@@ -51,6 +52,7 @@ final class AtriumOpenApi
      */
     public const array RESOURCES = [
         DashboardResource::class,
+        DashboardShareResource::class,
         DashboardWidgetResource::class,
         ShellResource::class,
         WidgetDefinitionResource::class,
@@ -77,6 +79,12 @@ final class AtriumOpenApi
         'atrium.dashboards.update' => [200, 'item', DashboardResource::class, 'abilities'],
         'atrium.dashboards.destroy' => [204, 'none', null],
         'atrium.dashboards.layout' => [200, 'item', DashboardResource::class, 'abilities'],
+        'atrium.dashboards.clone' => [201, 'item', DashboardResource::class, 'abilities'],
+        'atrium.dashboards.shares.index' => [200, 'list', DashboardShareResource::class],
+        // 201 for a new (dashboard, audience) pair; an upsert of an existing one answers 200.
+        'atrium.dashboards.shares.store' => [201, 'item', DashboardShareResource::class],
+        'atrium.dashboards.shares.update' => [200, 'item', DashboardShareResource::class],
+        'atrium.dashboards.shares.destroy' => [204, 'none', null],
         'atrium.dashboards.widgets.show' => [200, 'item', DashboardWidgetResource::class],
         'atrium.widgets.index' => [200, 'list', WidgetDefinitionResource::class],
         'atrium.search' => [200, 'list', SearchResultResource::class],
@@ -95,7 +103,7 @@ final class AtriumOpenApi
         return [
             'scramble.api_path' => 'atrium/api',
             'scramble.info.version' => '2.0.0',
-            'scramble.info.description' => "Atrium's JSON API: the shell, dashboards and their widgets, widget definitions, search, settings panels and integration screens. The host's guard authenticates every route, and the `viewAtrium` gate authorizes it.",
+            'scramble.info.description' => "Atrium's JSON API: the shell, dashboards and their widgets, widget definitions, search, settings panels and integration screens. The host's guard authenticates every route, and the `atrium.view` ability authorizes it.",
             'scramble.ui.title' => 'Atrium API',
             'scramble.servers' => null,
             // Always generate: a cached document could be stale.
@@ -187,6 +195,8 @@ final class AtriumOpenApi
                 'abilities' => self::object([
                     'update' => ['type' => 'boolean'],
                     'delete' => ['type' => 'boolean'],
+                    'share' => ['type' => 'boolean'],
+                    'clone' => ['type' => 'boolean'],
                 ]),
             ], 'What the user may do to the dashboard; absent when `data` is null.');
 

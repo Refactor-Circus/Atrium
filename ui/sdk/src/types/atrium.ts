@@ -87,9 +87,18 @@ export type AtriumGrid = Schemas['DashboardWidgetResource']['grid']
  */
 export type AtriumPlacement = Schemas['DashboardWidgetResource']
 
-/** A dashboard; `widgets` is absent in the dashboard list, and `version` goes back with a layout or update (409 when stale). */
+/**
+ * A dashboard, addressed by its `uuid`. `widgets` is absent in the dashboard
+ * list, and `version` goes back with a layout or update (409 when stale).
+ * `is_global` dashboards have no owner and every user sees them; `owned` and
+ * `permission` say what the current user is to it.
+ */
 export type AtriumDashboard = Schemas['DashboardResource']
 
+/** What the current user is to a dashboard: `owner`, `edit` or `view`. */
+export type AtriumDashboardPermission = AtriumDashboard['permission']
+
+/** What the current user may do to a dashboard (`meta.abilities`). */
 export type AtriumAbilities = NonNullable<operations['atrium.dashboards.show']['responses'][200]['content']['application/json']['meta']>['abilities']
 
 export interface AtriumDashboardResponse {
@@ -101,7 +110,25 @@ export interface AtriumDashboardListResponse {
   data: AtriumDashboard[]
 }
 
-/** One placement of a layout payload (`PUT dashboards/{slug}/layout`). */
+/**
+ * A dashboard's share with one audience (`atrium.dashboards.shares.*`, by
+ * `uuid`): the audience's alias and key, the `label` typed when sharing, and
+ * whether it may `view` or `edit` the dashboard.
+ */
+export type AtriumDashboardShare = Schemas['DashboardShareResource']
+
+/** What a share lets its audience do: `view`, or `edit` too. */
+export type AtriumSharePermission = AtriumDashboardShare['permission']
+
+export interface AtriumDashboardShareListResponse {
+  data: AtriumDashboardShare[]
+}
+
+export interface AtriumDashboardShareResponse {
+  data: AtriumDashboardShare
+}
+
+/** One placement of a layout payload (`PUT dashboards/{uuid}/layout`). */
 export interface AtriumLayoutWidget {
   /** A placement the dashboard has; left out for a new one */
   uuid?: string
@@ -113,7 +140,16 @@ export interface AtriumLayoutWidget {
   settings: Record<string, unknown>
 }
 
+/**
+ * A widget the user may place. `defaults` holds the default setting values
+ * (an object, `{}` when there are none), merged under a placement's settings
+ * on read; `settings` lists the settings the widget validates, empty when it
+ * accepts any.
+ */
 export type AtriumWidgetDefinition = Schemas['WidgetDefinitionResource']
+
+/** One setting a widget validates, and whether its rule is `required`. */
+export type AtriumWidgetSetting = AtriumWidgetDefinition['settings'][number]
 
 /** A registered tab: a built-in one (no component) the page renders itself. `data` is absent on a tab that is not open. */
 export type AtriumTab = ScreenSchema['tabs'][number]

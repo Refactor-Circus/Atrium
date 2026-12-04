@@ -16,7 +16,7 @@ const here = import.meta.url
 const read = (path: string): string => readFileSync(fileURLToPath(new URL(path, here)), 'utf8')
 const theme = read('../css/theme.css')
 const moduleCss = read('../css/module.css')
-const app = read('../../app/src/assets/atrium.css')
+const app = read('../../app/app/assets/atrium.css')
 
 function token(name: string): string {
   const match = theme.match(new RegExp(`^\\s*${name}:\\s*([^;]+);`, 'm'))

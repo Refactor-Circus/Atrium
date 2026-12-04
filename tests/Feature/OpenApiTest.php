@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use Illuminate\JsonSchema\JsonSchemaTypeFactory;
+use PHPUnit\Framework\ExpectationFailedException;
 use RefactorCircus\Atrium\Domains\Dashboard\Resources\DashboardResource;
+use RefactorCircus\Atrium\Domains\Dashboard\Resources\DashboardShareResource;
 use RefactorCircus\Atrium\Domains\Dashboard\Resources\DashboardWidgetResource;
 use RefactorCircus\Atrium\Domains\Navigation\Http\Resources\ShellResource;
 use RefactorCircus\Atrium\Domains\Screens\Http\Resources\ResolvedScreenResource;
@@ -37,6 +39,11 @@ const ATRIUM_OPENAPI_RESPONSES = [
     'atrium.dashboards.update' => ['item', DashboardResource::class],
     'atrium.dashboards.destroy' => ['none', null],
     'atrium.dashboards.layout' => ['item', DashboardResource::class],
+    'atrium.dashboards.clone' => ['item', DashboardResource::class],
+    'atrium.dashboards.shares.index' => ['list', DashboardShareResource::class],
+    'atrium.dashboards.shares.store' => ['item', DashboardShareResource::class],
+    'atrium.dashboards.shares.update' => ['item', DashboardShareResource::class],
+    'atrium.dashboards.shares.destroy' => ['none', null],
     'atrium.dashboards.widgets.show' => ['item', DashboardWidgetResource::class],
     'atrium.widgets.index' => ['list', WidgetDefinitionResource::class],
     'atrium.search' => ['list', SearchResultResource::class],
@@ -294,8 +301,36 @@ it('sends the abilities beside a dashboard, and null when there is no default', 
     $document = openApiDocument();
     $body = fn (string $route): array => openApiResolve($document, openApiSuccesses(openApiOperations()[$route])['200']['content']['application/json']['schema'] ?? null);
 
-    expect(array_keys((array) ($body('atrium.dashboards.show')['properties']['meta']['properties']['abilities']['properties'] ?? [])))->toBe(['update', 'delete'])
+    expect(array_keys((array) ($body('atrium.dashboards.show')['properties']['meta']['properties']['abilities']['properties'] ?? [])))->toBe(['update', 'delete', 'share', 'clone'])
         ->and((array) ($body('atrium.dashboards.default')['properties']['data'] ?? []))->toHaveKey('anyOf');
+});
+
+it('documents the v2.1 dashboard, share and widget-settings fields', function (): void {
+    $schemas = (array) (openApiDocument()['components']['schemas'] ?? []);
+    $properties = fn (string $schema): array => array_keys((array) ($schemas[$schema]['properties'] ?? []));
+
+    expect($properties('DashboardResource'))->toContain('uuid', 'is_global', 'owned', 'permission')
+        ->and($properties('DashboardResource'))->not->toContain('slug', 'is_shared')
+        ->and($properties('DashboardShareResource'))->toBe(['uuid', 'audience_type', 'audience_id', 'label', 'permission'])
+        ->and($properties('WidgetDefinitionResource'))->toContain('defaults', 'settings');
+});
+
+it('addresses dashboards and shares by uuid in the v2.1 paths', function (): void {
+    $paths = array_keys((array) openApiDocument()['paths']);
+
+    expect($paths)->toContain(
+        '/dashboards/{dashboard}/clone',
+        '/dashboards/{dashboard}/shares',
+        '/dashboards/{dashboard}/shares/{share}',
+    );
+});
+
+it('fails the freshness check on a stale document', function (): void {
+    $stale = openApiFreshExport();
+    unset($stale['components']['schemas']['DashboardResource']['properties']['is_global']);
+
+    expect(fn () => expect($stale)->toBe(openApiFreshExport(), ATRIUM_OPENAPI_STALE))
+        ->toThrow(ExpectationFailedException::class, ATRIUM_OPENAPI_STALE);
 });
 
 it('holds no machine-specific value', function (): void {
