@@ -8,7 +8,7 @@ use RefactorCircus\Atrium\Tests\Fixtures\AlphaPlugin;
 it('publishes config and assets and explains the gate', function (): void {
     $this->artisan('atrium:install')
         ->expectsOutputToContain('denies access outside the local environment')
-        ->expectsOutputToContain("Gate::define('viewAtrium'")
+        ->expectsOutputToContain("Gate::define('atrium.view'")
         ->assertSuccessful();
 });
 

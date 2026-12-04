@@ -17,10 +17,14 @@ use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardModel;
  * `edit`; the strongest of their shares wins. Only the owner deletes,
  * shares or unshares it.
  *
- * A global dashboard has no owner: everyone views it, and the Gate ability
- * `atrium.abilities.manage_global_dashboards` stands in for ownership, to
- * edit, delete or share it alike. While that ability is undefined nobody
- * has it.
+ * A global dashboard has no owner: everyone views it, and the ability
+ * `atrium.abilities.manage_global_dashboards` names (default
+ * `atrium.dashboards.manage-global`, D-019) stands in for ownership, to
+ * edit, delete or share it alike. Until a role store or the Gate grants it
+ * nobody has it.
+ *
+ * Personal dashboards need no ability beyond `atrium.view`, which the route
+ * group checks: ownership and shares decide them.
  *
  * Point `atrium.policies` at your own class to replace this one.
  */
@@ -77,7 +81,7 @@ class DashboardPolicy extends Policy
 
     /**
      * Whether the user may create, change or delete global dashboards, and
-     * turn a dashboard global or back: the Gate ability the config names.
+     * turn a dashboard global or back: the ability the config names.
      */
     public function manageGlobal(Model $user): bool
     {

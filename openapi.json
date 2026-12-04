@@ -3,7 +3,7 @@
     "info": {
         "title": "Atrium API",
         "version": "2.0.0",
-        "description": "Atrium's JSON API: the shell, dashboards and their widgets, widget definitions, search, settings panels and integration screens. The host's guard authenticates every route, and the `viewAtrium` gate authorizes it."
+        "description": "Atrium's JSON API: the shell, dashboards and their widgets, widget definitions, search, settings panels and integration screens. The host's guard authenticates every route, and the `atrium.view` ability authorizes it."
     },
     "servers": [
         {

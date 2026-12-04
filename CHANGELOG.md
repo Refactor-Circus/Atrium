@@ -17,6 +17,7 @@ Work through these in order.
 5. **Update a published `config/atrium.php`** (see "New config and the Gate ability").
 6. **Rebuild your front-end modules** against the v2.1 SDK (see "The Nuxt build").
 7. **Turn the MCP server on** if you want it (see "The MCP server").
+8. **Grant the new permissions** if you use a role store, or move to the new ability names (see "Permissions").
 
 #### The Nuxt build
 
@@ -53,15 +54,33 @@ Laravel merges only the top-level keys of a published config, so the new section
 | `atrium.routes.middleware` | `['api', 'auth:api', Authorize::class]` | Changed: see "Passport and OAuth". A published v2.0 value keeps the session stack, under which the front end's calls fail. |
 | `atrium.mcp` | `enabled` `false`, `path` `mcp/atrium`, `middleware` `['auth:api', Authorize::class]` | New: the MCP server (below). |
 | `atrium.audiences` | `types` `['user' => null]`, `resolver` `UserAudienceResolver::class` | New: who a dashboard can be shared with, and which audiences a user belongs to (`RefactorCircus\Atrium\Contracts\ResolvesAudiences`). |
-| `atrium.abilities.manage_global_dashboards` | `manageAtriumGlobalDashboards` | New: the Gate ability that creates, updates, lays out, deletes and toggles global dashboards. |
+| `atrium.gate` | `atrium.view` | Changed from `viewAtrium` (D-019): see "Permissions". A published `viewAtrium` keeps working. |
+| `atrium.abilities.manage_global_dashboards` | `atrium.dashboards.manage-global` | New: the ability that creates, updates, lays out, deletes and toggles global dashboards (D-019). Its earlier name, `manageAtriumGlobalDashboards`, still grants it while an app defines that gate. |
 | `atrium.tables.dashboard_shares` | `atrium_dashboard_shares` | New: the shares table. Set it before migrating if you rename tables. |
 | `atrium.policies` | adds `DashboardShareModel::class => DashboardSharePolicy::class` | New entry. |
 
-Global dashboards are managed by nobody until you say who: with the ability undefined, Atrium answers deny. Define it in a service provider:
+Global dashboards are managed by nobody until you say who: with the ability granted nowhere, Atrium answers deny. Grant `atrium.dashboards.manage-global` to a Guardian role, or define it in a service provider:
 
 ```php
-Gate::define('manageAtriumGlobalDashboards', fn ($user) => $user->is_admin);
+Gate::define('atrium.dashboards.manage-global', fn ($user) => $user->is_admin);
 ```
+
+`Gate::define('manageAtriumGlobalDashboards', ...)` works too, as the old name.
+
+#### Permissions
+
+Atrium now declares a full permission set in Keystone's `Abilities` registry (`AtriumAbilities`, D-019), so a role store such as Guardian lists, seeds and grants it, and its defaults resolve through it:
+
+| Ability | Allows | Granted to by default | Replaces |
+| --- | --- | --- | --- |
+| `atrium.view` | Opening Atrium: the page, the API and the MCP server. | `admin`, `member` | the `viewAtrium` gate (`atrium.gate`) |
+| `atrium.dashboards.manage-global` | Managing global dashboards. | nobody (a super-admin always has it) | `manageAtriumGlobalDashboards` (`atrium.abilities.manage_global_dashboards`) |
+
+Each is asked of the Gate when the app defines it there, otherwise of Keystone's bound `Permissions` (the role store; without one, the Gate and its `Gate::before` hooks). Personal dashboards keep needing nothing beyond `atrium.view`: ownership and shares decide them.
+
+**Nothing breaks for an app that defines the old gates:** `Gate::define('viewAtrium', ...)` and `Gate::define('manageAtriumGlobalDashboards', ...)` still grant access while they are defined, and a published config that names them keeps them. To move to the new names, rename the gates (`Gate::define('atrium.view', ...)`, `Gate::define('atrium.dashboards.manage-global', ...)`) and set the two config keys to their new defaults.
+
+**With a role store, it has the final word.** Once one is installed (Guardian), `Authorize` no longer falls back to `AtriumUser` or to letting everyone in under `local`: a user without `atrium.view` and without an old gate granting it is refused. After upgrading, run `php artisan guardian:sync-permissions`: new built-in roles get the defaults above automatically, but grant `atrium.view` (and `atrium.dashboards.manage-global`, to whoever should curate global dashboards) to your existing roles. Without a role store and without either gate, the `AtriumUser` and `local` fallback (D-086) is unchanged.
 
 #### The MCP server
 
@@ -86,11 +105,13 @@ A script or another origin calls the API with a Passport access token in the `Au
 - **The payload.** `DashboardResource` sends `uuid`, `is_global`, `owned` and `permission` (`owner`, `edit` or `view`); `meta.abilities` adds `share` and `clone`.
 - **The front end.** The dashboard switcher's share dialog (owners) and clone action, and a settings form per placement in edit mode, in Atrium's own SDK components; no new module-facing API (D-016).
 - **MCP.** `RefactorCircus\Atrium\Domains\Mcp` (`AtriumServer`, one tool per route) and `RefactorCircus\Atrium\Testing\Parity::check()`.
+- **Permissions.** `RefactorCircus\Atrium\Support\Authorization\AtriumAbilities` declares `atrium.view` and `atrium.dashboards.manage-global` in Keystone's `Abilities` from `AtriumServiceProvider::boot()`, for a role store to seed and grant (D-019).
 
 ### Changed
 
 - **The default dashboard.** `atrium.dashboards.default` and `DashboardManager::current()` open the user's own default, else the first global dashboard, else the first they may view; with none, the route answers 404 (it answered `{"data": null}`) and the manager returns null.
 - **Who sees what.** A dashboard the user may not view answers 404 on every route. Widgets resolve as the viewing user, not the owner.
+- **Access.** `atrium.gate` defaults to `atrium.view` and `atrium.abilities.manage_global_dashboards` to `atrium.dashboards.manage-global`; the `viewAtrium` and `manageAtriumGlobalDashboards` gates still grant them while defined, and an installed role store decides instead of the `AtriumUser`/`local` fallback (see "Permissions", D-019).
 - **`DashboardPolicy`** gains `share`, `clone` and `manageGlobal`, and `update` passes for an `edit` share. A subclass that overrode `view` or `update` should check the new rules.
 
 ## [v2.0.0](https://github.com/Refactor-Circus/Atrium/compare/v0.1.0...v2.0.0) - 2026-11-28

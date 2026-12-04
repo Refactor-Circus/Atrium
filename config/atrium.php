@@ -35,7 +35,7 @@ return [
     | calls the API with the `laravel_token` cookie the page set and the
     | page's CSRF token, with no setup of its own.
     |
-    | Keep Authorize::class last: it checks the `viewAtrium` gate below
+    | Keep Authorize::class last: it checks the `atrium.view` ability below
     | against the user the guard signed in, so it must run after the guard.
     | Errors are always JSON: a guest gets 401, never a redirect to a login
     | page.
@@ -142,7 +142,7 @@ return [
     |              Default: `mcp/atrium`.
     | middleware:  The server's middleware. Default:
     |              ['auth:api', Authorize::class]: Passport's guard, then
-    |              the `viewAtrium` gate below.
+    |              the `atrium.view` ability below.
     |
     | The server authenticates with OAuth through Laravel Passport: while it
     | is on, Atrium registers laravel/mcp's OAuth discovery and client
@@ -171,9 +171,13 @@ return [
     | Authorization Gate
     |--------------------------------------------------------------------------
     |
-    | The gate ability Authorize checks on the page and every API route: the
-    | `viewAtrium` gate. Define it in a service provider with Gate::define().
-    | While it is not defined, a user model implementing
+    | The ability Authorize checks on the page, every API route and the MCP
+    | server: `atrium.view` (D-019). A role store such as Guardian grants it
+    | (to its `admin` and `member` roles once `guardian:sync-permissions`
+    | has run); without one, define it with Gate::define('atrium.view', ...)
+    | in a service provider. The v2.0 `viewAtrium` gate still lets a user in
+    | while the app defines it. While neither is defined and no role store is
+    | installed, a user model implementing
     | RefactorCircus\Atrium\Domains\Access\Contracts\AtriumUser decides with
     | canAccessAtrium(); any other signed-in user gets in only in the
     | `local` environment (D-086). Never run a shared server with
@@ -181,7 +185,7 @@ return [
     |
     */
 
-    'gate' => 'viewAtrium',
+    'gate' => 'atrium.view',
 
     /*
     |--------------------------------------------------------------------------
@@ -209,21 +213,25 @@ return [
     | Abilities
     |--------------------------------------------------------------------------
     |
-    | The Gate abilities the dashboard policy checks on top of ownership and
-    | shares. Define each in a service provider with Gate::define().
+    | The abilities the dashboard policy checks on top of ownership and
+    | shares (D-019). Each is asked of the role store (Guardian grants it
+    | to the roles you choose) and of the Gate: without a role store, define
+    | it in a service provider with Gate::define().
     |
     | manage_global_dashboards: The ability needed to create, update, delete,
     |              lay out or toggle a global dashboard (one shown to every
     |              user, with no owner). Default:
-    |              `manageAtriumGlobalDashboards`. While it is not defined,
-    |              every such request is denied: no one manages global
-    |              dashboards until you say who may. Grant it only to people
-    |              you trust to change what every user sees.
+    |              `atrium.dashboards.manage-global`. Its earlier name, the
+    |              `manageAtriumGlobalDashboards` gate, still grants it while
+    |              the app defines it. Until something grants it, every such
+    |              request is denied: no one manages global dashboards until
+    |              you say who may. Grant it only to people you trust to
+    |              change what every user sees.
     |
     */
 
     'abilities' => [
-        'manage_global_dashboards' => 'manageAtriumGlobalDashboards',
+        'manage_global_dashboards' => 'atrium.dashboards.manage-global',
     ],
 
     /*

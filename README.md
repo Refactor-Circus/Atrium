@@ -27,19 +27,19 @@ php artisan migrate
 
 Open `/atrium` (`atrium.client_path`). `atrium:install` publishes `config/atrium.php`. The page sits behind your `web` session and `auth` guard; its API is served under `atrium/api` (`atrium.routes.prefix`) behind Passport's `auth:api` guard, with every route named `atrium.*`. Nothing to publish, build or serve besides: the page loads its files from the package (see [The front end](#the-front-end)).
 
-Atrium refuses everyone outside the `local` environment until you say who may open it. Define its gate in a service provider:
+Atrium refuses everyone outside the `local` environment until you say who may open it: grant the `atrium.view` ability (see [Permissions](#permissions)). With a role store such as Guardian, `php artisan guardian:sync-permissions` seeds it into the `admin` and `member` roles. Without one, define it in a service provider:
 
 ```php
 use Illuminate\Support\Facades\Gate;
 
-Gate::define('viewAtrium', fn ($user) => $user->is_admin);
+Gate::define('atrium.view', fn ($user) => $user->is_admin);
 ```
 
-or let your user model decide by implementing `RefactorCircus\Atrium\Domains\Access\Contracts\AtriumUser` (`canAccessAtrium(): bool`), which Atrium asks while no gate is defined (D-086).
+The v2.0 `viewAtrium` gate still lets a user in while you define it. Or let your user model decide by implementing `RefactorCircus\Atrium\Domains\Access\Contracts\AtriumUser` (`canAccessAtrium(): bool`), which Atrium asks while no gate defines access and no role store is installed (D-086).
 
 ## Authentication
 
-Atrium ships no login UI: your application signs the user in, and Atrium's `Authorize` middleware then checks the `viewAtrium` gate against that user. The page runs on your session; the API and the [MCP server](#mcp-server) run on [Laravel Passport](https://laravel.com/docs/passport)'s `auth:api` guard (D-008):
+Atrium ships no login UI: your application signs the user in, and Atrium's `Authorize` middleware then checks the `atrium.view` ability (or the v2.0 `viewAtrium` gate) against that user. The page runs on your session; the API and the [MCP server](#mcp-server) run on [Laravel Passport](https://laravel.com/docs/passport)'s `auth:api` guard (D-008):
 
 ```php
 // config/atrium.php (the defaults)
@@ -103,7 +103,7 @@ How a token is obtained, stored and refreshed is up to you: Atrium never reads o
 
 ### The `local` gate fallback
 
-While the `viewAtrium` gate is undefined and the user model does not implement `AtriumUser`, `Authorize` lets **any authenticated user** through when the application runs in the `local` environment, and nobody anywhere else (with one log notice saying how to let them in). Never run a shared dev or staging server with `APP_ENV=local` unless everyone who can sign in there may see the dashboard: define the gate instead.
+While neither the `atrium.view` gate nor the v2.0 `viewAtrium` gate is defined, no role store is installed and the user model does not implement `AtriumUser`, `Authorize` lets **any authenticated user** through when the application runs in the `local` environment, and nobody anywhere else (with one log notice saying how to let them in). Never run a shared dev or staging server with `APP_ENV=local` unless everyone who can sign in there may see the dashboard: grant `atrium.view` instead. Once a role store is installed it has the final word, in `local` too.
 
 ## The front end
 
@@ -690,7 +690,7 @@ export default defineAtriumModule({
 
 The integrations port v1's screens, with three departures, each listed in the CHANGELOG:
 
-- **No permission-filtered navigation (D-031).** Integration nav items show to everyone the `viewAtrium` gate admits while the integration is active. A screen shows a no-access state on the package's 403, a widget a no-access card, and a search source is dropped. Use the feature flags above to hide a whole integration from someone.
+- **No permission-filtered navigation (D-031).** Integration nav items show to everyone `atrium.view` admits while the integration is active. A screen shows a no-access state on the package's 403, a widget a no-access card, and a search source is dropped. Use the feature flags above to hide a whole integration from someone.
 - **Operator mode is gone (D-032).** `impex.atrium.show_all` and `polycart.atrium.show_all` have no v2 API, so every list shows what the package API returns for the signed-in user.
 - **Actions without a v2 route are left out (D-032).** Each is named in a `// Not ported (D-032)` comment in the package's module (`atrium/src/atrium.ts`, or the area's index page for Roster and Showroom) and in the CHANGELOG.
 
@@ -771,11 +771,13 @@ A share reaches everyone the resolver puts in its audience, so return only the a
 
 ### Global dashboards
 
-A global dashboard (`is_global: true`) has no owner and every user sees it; it cannot be shared, since it already reaches everyone. Creating one, changing or laying it out, deleting it, and turning any dashboard global or back needs the Gate ability named by `atrium.abilities.manage_global_dashboards` (default `manageAtriumGlobalDashboards`). While that ability is not defined, every such request is denied, so define it for the people you trust to change what everyone sees:
+A global dashboard (`is_global: true`) has no owner and every user sees it; it cannot be shared, since it already reaches everyone. Creating one, changing or laying it out, deleting it, and turning any dashboard global or back needs the ability named by `atrium.abilities.manage_global_dashboards` (default `atrium.dashboards.manage-global`, see [Permissions](#permissions)). Until a role store or the Gate grants it, every such request is denied, so grant it to the people you trust to change what everyone sees. With Guardian, give it to a role; without a role store, define it:
 
 ```php
-Gate::define('manageAtriumGlobalDashboards', fn ($user) => $user->is_admin);
+Gate::define('atrium.dashboards.manage-global', fn ($user) => $user->is_admin);
 ```
+
+The `manageAtriumGlobalDashboards` gate (its name before D-019, `Gate::define('manageAtriumGlobalDashboards', ...)`) still grants it while you define it.
 
 For a global dashboard, `owned` is false and `permission` is `edit` for a user with the ability and `view` for anyone else. Sending `is_global` with `atrium.dashboards.store` or `atrium.dashboards.update` sets it. Turning a dashboard global, in one transaction, drops its owner, deletes its shares (their events fire) and clears `is_default`; turning it back makes the user who did it the owner. `is_default` stays per owner and cannot be set on a global dashboard.
 
@@ -1046,9 +1048,9 @@ Atrium serves an MCP server ([laravel/mcp](https://github.com/laravel/mcp)) with
 
 - **Turning it on.** Set `ATRIUM_MCP_ENABLED=true` (or `atrium.mcp.enabled` to `true`). Only a real `true` counts: while it is anything else, neither the server's route nor the OAuth routes exist.
 - **Where it is.** `atrium.mcp.path` (default `mcp/atrium`) is the server's URL path on your application, served as the route `atrium.mcp`, so a client connects to `https://your-app.test/mcp/atrium`.
-- **Who may use it.** `atrium.mcp.middleware` defaults to Passport's guard, then the `viewAtrium` gate. While the server is on, Atrium also registers laravel/mcp's OAuth discovery and client registration routes (`Mcp::oauthRoutes()`), so an MCP client signs the user in through Passport: run `php artisan passport:install` once, as for the API. Never drop the guard from the middleware, and keep `Authorize::class` last.
+- **Who may use it.** `atrium.mcp.middleware` defaults to Passport's guard, then the `atrium.view` ability. While the server is on, Atrium also registers laravel/mcp's OAuth discovery and client registration routes (`Mcp::oauthRoutes()`), so an MCP client signs the user in through Passport: run `php artisan passport:install` once, as for the API. Never drop the guard from the middleware, and keep `Authorize::class` last.
 
-Each tool is named after its route, with dots as dashes: `atrium-dashboards-show` for `atrium.dashboards.show`, `atrium-dashboards-shares-store` for `atrium.dashboards.shares.store`. The server offers them through tool search. A tool works as its route does, as the signed-in user: it runs the same `viewAtrium` gate, finds dashboards by uuid among those the user may view, asks the same policies, validates with the same Data `rules()` and calls the same action or service, so no behaviour lives in a tool.
+Each tool is named after its route, with dots as dashes: `atrium-dashboards-show` for `atrium.dashboards.show`, `atrium-dashboards-shares-store` for `atrium.dashboards.shares.store`. The server offers them through tool search. A tool works as its route does, as the signed-in user: it runs the same `atrium.view` check, finds dashboards by uuid among those the user may view, asks the same policies, validates with the same Data `rules()` and calls the same action or service, so no behaviour lives in a tool.
 
 - **Results.** A tool answers with the route's resource payload as structured content, with an `outputSchema` built from the resource's `schema()`. The shell, search, settings and screen tools send their payload arrays with no `outputSchema`, as their routes have no resource. The destroy and unshare tools answer with a line of text.
 - **Errors.** A refusal is an `isError` result with a `code` and a `message`: `forbidden` (403), `not_found` (404), `validation` (422, with `errors` keyed by field, such as `widgets.0.settings.limit`) or `conflict` (409, a stale `version`).
@@ -1121,7 +1123,7 @@ Reach for action events for business side effects such as notifications and inte
 
 Access is checked in two layers:
 
-1. **The dashboard gate.** The `Authorize` middleware checks `config('atrium.gate')` (`viewAtrium` by default) on every Atrium and plugin route, after your guard (see [Authentication](#authentication)).
+1. **The dashboard gate.** The `Authorize` middleware checks `config('atrium.gate')` (`atrium.view` by default, see [Permissions](#permissions)) on every Atrium and plugin route and the MCP server, after your guard (see [Authentication](#authentication)).
 2. **Model policies.** Every dashboard request is then checked against the policy registered for the model it touches, from `config('atrium.policies')`:
 
 | Endpoint | Request | Ability |
@@ -1135,7 +1137,7 @@ Access is checked in two layers:
 
 A dashboard the user may not `view` is never found: its uuid answers 404 before any ability is asked. A dashboard response's `meta.abilities` says whether the user may `update`, `delete`, `share` and `clone` it, asked through the same policies, so the front end shows only the controls that would succeed.
 
-The bundled `DashboardPolicy` follows [Sharing and global dashboards](#sharing-and-global-dashboards): the owner may do anything; an `edit` share may update; anyone who may view may clone; a global dashboard is managed through the `manageAtriumGlobalDashboards` ability; everything else is refused, guests included. `DashboardWidgetPolicy` defers to the dashboard through the Gate: reading a placement needs `view` on its dashboard, changing one needs `update`. `DashboardSharePolicy` defers to `share` on the dashboard. So a replacement dashboard policy governs its widgets and shares too.
+The bundled `DashboardPolicy` follows [Sharing and global dashboards](#sharing-and-global-dashboards): the owner may do anything; an `edit` share may update; anyone who may view may clone; a global dashboard is managed through the `atrium.dashboards.manage-global` ability (or the `manageAtriumGlobalDashboards` gate (its name before D-019)); everything else is refused, guests included. `DashboardWidgetPolicy` defers to the dashboard through the Gate: reading a placement needs `view` on its dashboard, changing one needs `update`. `DashboardSharePolicy` defers to `share` on the dashboard. So a replacement dashboard policy governs its widgets and shares too.
 
 Swap a policy by pointing the model at your own class, typically one extending the bundled policy:
 
@@ -1162,6 +1164,19 @@ class AtriumDashboardPolicy extends DashboardPolicy
     }
 }
 ```
+
+## Permissions
+
+Atrium declares its abilities in Keystone's `Abilities` registry (`RefactorCircus\Atrium\Support\Authorization\AtriumAbilities`, D-019), so a role store such as Guardian lists them, seeds its default roles with them (`php artisan guardian:sync-permissions`) and grants them:
+
+| Ability | Allows | Granted to |
+| --- | --- | --- |
+| `atrium.view` | Opening Atrium: its page, its API and its MCP server, with the user's own dashboards and those shared with them. | `admin`, `member` |
+| `atrium.dashboards.manage-global` | Creating, editing, laying out, sharing and deleting global dashboards, and turning a dashboard global or back. | nobody by default: it changes what every user sees, so grant it on purpose (a super-admin always has it) |
+
+They are the defaults of `atrium.gate` and `atrium.abilities.manage_global_dashboards`, so an app can still point either key at an ability of its own. Each is asked of the Gate when the app defines it there, otherwise of Keystone's bound `Permissions` (the role store, or, without one, the Gate and its `Gate::before` hooks). Without a role store, define them on the Gate (`Gate::define('atrium.view', ...)`). The v2.0 gates, `viewAtrium` and `manageAtriumGlobalDashboards`, still grant them while an app defines them.
+
+Personal dashboards need no ability beyond `atrium.view`: ownership and shares decide them, as [Authorization](#authorization) describes. Settings panels, widgets, nav items, search sources and screen extensions are authorized by whoever declares them (their `authorize()` callbacks, `can()` and `permission()`), so Atrium adds no ability for them.
 
 ## Extending Atrium's own behavior
 
@@ -1218,14 +1233,14 @@ The front end lives in `ui/`, a pnpm workspace (Node and pnpm pinned in `.nvmrc`
 | `mcp.enabled` | Whether Atrium serves its MCP server and laravel/mcp's OAuth routes. Defaults to `false` (`ATRIUM_MCP_ENABLED`, read as a boolean). See [MCP server](#mcp-server). |
 | `mcp.path` | The MCP server's path, the route `atrium.mcp`. Defaults to `mcp/atrium`. |
 | `mcp.middleware` | The MCP server's middleware. Defaults to `['auth:api', Authorize::class]`. |
-| `abilities.manage_global_dashboards` | The Gate ability that manages global dashboards. Defaults to `manageAtriumGlobalDashboards`; undefined, it denies. |
+| `abilities.manage_global_dashboards` | The ability that manages global dashboards. Defaults to `atrium.dashboards.manage-global` (its name before D-019, the `manageAtriumGlobalDashboards` gate, still grants it); granted nowhere, it denies. |
 | `audiences.types` | The audience aliases a share may name, each mapped to its model. Defaults to `['user' => null]` (your auth provider's model). |
 | `audiences.resolver` | The `ResolvesAudiences` class giving a user's audiences. Defaults to `UserAudienceResolver` (the user alone). |
 | `assets.path` | The prefix of the route the page's files are served from (`/vendor/atrium/{owner}/{version}/{path}`). Defaults to `vendor/atrium`. |
 | `scripts` | The application's own scripts, loaded after every module's: URLs, or entries of the app's Vite build. `Atrium::script()` adds more. |
 | `styles` | The application's own stylesheets, loaded after every module's. `Atrium::style()` adds more. |
 | `icons.remote` | Whether icons outside the bundled collections (Lucide) load from the Iconify API. Defaults to `false`: no request leaves the page. |
-| `gate` | The gate ability `Authorize` checks. |
+| `gate` | The ability `Authorize` checks. Defaults to `atrium.view` (D-019); the v2.0 `viewAtrium` gate still lets a user in while defined. |
 | `policies` | The policy class the Gate uses for `DashboardModel`, `DashboardWidgetModel` and `DashboardShareModel`. |
 | `tables` | The table each model is stored in (`dashboards`, `dashboard_widgets`, `dashboard_shares`). Rename them **before** migrating: the migrations and models read the same keys, and a published config that lists only some keeps the defaults for the rest. |
 | `audit.enabled` | Whether Keen, when installed, records Atrium's own dashboard changes. |

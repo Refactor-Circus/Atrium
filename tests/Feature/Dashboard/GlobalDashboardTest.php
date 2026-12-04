@@ -43,7 +43,7 @@ function globalOwned(User $owner, array $attributes = []): DashboardModel
 it('denies managing global dashboards while the ability is undefined', function (): void {
     $global = globalDashboard();
 
-    expect(config('atrium.abilities.manage_global_dashboards'))->toBe('manageAtriumGlobalDashboards')
+    expect(config('atrium.abilities.manage_global_dashboards'))->toBe('atrium.dashboards.manage-global')
         ->and($this->admin->can('manageGlobal', DashboardModel::class))->toBeFalse()
         ->and($this->admin->can('view', $global))->toBeTrue()
         ->and($this->admin->can('update', $global))->toBeFalse()

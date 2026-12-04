@@ -16,7 +16,7 @@
     "sdk/package.json",
     "pnpm-lock.yaml"
   ],
-  "hash": "83a4abbcc8bba3608694bc66b084eec7298034a161e7e928943fe92aeffd7309",
+  "hash": "f1cc94263676c4ba7ed5fe02ad79d4131be48e7e0e98d13adcf2ac4ec7aa2647",
   "entry": {
     "script": "_nuxt/D2i7Jplr.js",
     "styles": [

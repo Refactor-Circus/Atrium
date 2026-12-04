@@ -311,3 +311,7 @@ The share dialog, clone action and widget settings form are internal SDK compone
 ## Addendum (2026-12-04, D-018)
 
 The release is **v2.1.0**, not v3.0.0. Wherever this spec says v3, v3.0.0, Atrium 3 or the v3 SDK, read v2.1.0, Atrium 2.1 and the v2.1 SDK (pin `#v2.1.0`); "v2" means v2.0. AC 27's upgrade guide is the `## [v2.1.0]` entry with `### Upgrading from v2.0`. The migration is `2026_12_03_000000_add_atrium_dashboard_sharing`. Scope and behaviour are unchanged, breaking changes included.
+
+## Addendum (2026-12-04, D-019)
+
+Atrium declares a full permission set in Keystone's `Abilities`: `atrium.view` (opening Atrium, its API and MCP server; seeded to `admin` and `member`) and `atrium.dashboards.manage-global` (seeded to nobody). They are the new defaults of `atrium.gate` and `atrium.abilities.manage_global_dashboards`; the `viewAtrium` and `manageAtriumGlobalDashboards` gates keep working while defined, and an installed role store decides instead of the `AtriumUser`/`local` fallback. Ownership and shares still decide personal dashboards. The v2.1.0 upgrade guide gains a "Permissions" topic.

@@ -103,7 +103,7 @@ final class AtriumOpenApi
         return [
             'scramble.api_path' => 'atrium/api',
             'scramble.info.version' => '2.0.0',
-            'scramble.info.description' => "Atrium's JSON API: the shell, dashboards and their widgets, widget definitions, search, settings panels and integration screens. The host's guard authenticates every route, and the `viewAtrium` gate authorizes it.",
+            'scramble.info.description' => "Atrium's JSON API: the shell, dashboards and their widgets, widget definitions, search, settings panels and integration screens. The host's guard authenticates every route, and the `atrium.view` ability authorizes it.",
             'scramble.ui.title' => 'Atrium API',
             'scramble.servers' => null,
             // Always generate: a cached document could be stale.

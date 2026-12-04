@@ -81,7 +81,7 @@ class WorkbenchServiceProvider extends ServiceProvider
 
         // The workbench dashboard is open to anyone signed in.
         // A real application defines a real gate.
-        Gate::define('viewAtrium', fn ($user = null): bool => true);
+        Gate::define('atrium.view', fn ($user = null): bool => true);
 
         // The permissions the demo's navigation is gated by. The seeded admin
         // holds all of them; everyone signed in may read reports.

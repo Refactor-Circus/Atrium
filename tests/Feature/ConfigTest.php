@@ -164,6 +164,7 @@ it('documents the CORS, CSRF and token setup a cross-origin SPA needs', function
 it('warns that the viewAtrium gate lets users through in local, and names AtriumUser', function (): void {
     expect(gateBanner())
         ->toContain('AtriumUser')
+        ->toContain('`atrium.view`')
         ->toContain('`viewAtrium` gate')
         ->toContain('`local` environment')
         ->toContain('APP_ENV=local');
@@ -252,15 +253,16 @@ it('documents the audience types, the null user model and the resolver contract'
         ->toContain('UserAudienceResolver');
 });
 
-it('names the manage-global-dashboards Gate ability', function (): void {
+it('names the manage-global-dashboards ability', function (): void {
     expect(configWithEnv([])['abilities'])->toBe([
-        'manage_global_dashboards' => 'manageAtriumGlobalDashboards',
-    ])->and(config('atrium.abilities.manage_global_dashboards'))->toBe('manageAtriumGlobalDashboards');
+        'manage_global_dashboards' => 'atrium.dashboards.manage-global',
+    ])->and(config('atrium.abilities.manage_global_dashboards'))->toBe('atrium.dashboards.manage-global');
 });
 
 it('documents that global dashboards are denied until the ability is defined', function (): void {
     expect(configBanner('Abilities', 'abilities'))
         ->toContain('manage_global_dashboards')
+        ->toContain('`atrium.dashboards.manage-global`')
         ->toContain('`manageAtriumGlobalDashboards`')
         ->toContain('Gate::define()')
         ->toContain('denied');

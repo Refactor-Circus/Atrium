@@ -107,3 +107,9 @@
 - Rationale: User: "i dont want this to be atrium v3, want it to stay part of v2". Offered a non-breaking rework instead; user chose relabel only, accepting that a `^2.0` constraint picks up the breaking changes.
 - Date: 2026-12-04
 - Raised by: user (in review)
+
+## D-019: Should Atrium declare its own permissions for a role store to seed and grant, and make its access defaults resolve through them?
+- Choice: Full permission set per package. `AtriumAbilities` declares `atrium.view` (granted to `admin` and `member`) and `atrium.dashboards.manage-global` (granted to no default role) in Keystone's `Abilities` from `AtriumServiceProvider::boot()`. `atrium.gate` defaults to `atrium.view` and `atrium.abilities.manage_global_dashboards` to `atrium.dashboards.manage-global`, each asked of the Gate when the app defines it there, otherwise of the bound `Permissions`; the `viewAtrium` and `manageAtriumGlobalDashboards` gates still grant them while an app defines them. An installed role store has the final word over the `AtriumUser`/`local` fallback (D-086). Personal dashboards stay decided by ownership and shares, behind `atrium.view`; settings panels, widgets, nav items and screen extensions keep the authorization their declaring package gives them. Documented in the v2.1.0 upgrade guide ("Permissions") and the README's "Permissions".
+- Rationale: User: each package should have full set of permissions.
+- Date: 2026-12-04
+- Raised by: user

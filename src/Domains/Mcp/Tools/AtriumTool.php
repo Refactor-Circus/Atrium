@@ -40,7 +40,7 @@ use Throwable;
  * named after the route with dots as dashes (`atrium-dashboards-layout`).
  *
  * A tool does what its route's request does, in the same order and through
- * the same code: the `viewAtrium` gate (Authorize), the dashboard looked up
+ * the same code: the `atrium.view` ability (Authorize), the dashboard looked up
  * by uuid among those the user may view (DashboardManager::findVisible), the
  * policy check, validation with the same Data `rules()`, then the same
  * action or service. It answers with the payload the route sends.
@@ -239,8 +239,8 @@ abstract class AtriumTool extends Tool
     }
 
     /**
-     * The `viewAtrium` gate every API route runs last (Authorize): a guest
-     * is refused, and so is a user the gate refuses.
+     * The `atrium.view` ability every API route runs last (Authorize): a guest
+     * is refused, and so is a user without it.
      *
      * @throws AuthenticationException
      */

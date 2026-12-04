@@ -29,7 +29,7 @@ Atrium 2.1 serves a JSON API (routes named `atrium.*`, signed in through Laravel
 
 - confirm the app is a Laravel project with `refactor-circus/atrium` installed, and which release (`^3` is the Nuxt front end on Passport auth; `^2` was headless on the session; `^1` and `^0.1` were Blade)
 - read `config/atrium.php` if it has been published; a v1 config with `path`, `domain`, `middleware`, `alpine` or `logout_route` needs upgrading (see the package CHANGELOG's v2.0.0 upgrade guide), and a v2 one still holding `'middleware' => ['web', 'auth', Authorize::class]` under `routes` needs the v2.1 stack (the v2.1.0 upgrade guide)
-- check whether a `viewAtrium` gate is already defined, whether Passport is installed (`passport:install` run, an `api` guard with the `passport` driver, `HasApiTokens` on the user model), and whether the app defines `manageAtriumGlobalDashboards`
+- check whether a role store (refactor-circus/guardian) is installed or an `atrium.view` gate (or the v2.0 `viewAtrium` gate) is already defined, whether Passport is installed (`passport:install` run, an `api` guard with the `passport` driver, `HasApiTokens` on the user model), and whether the app grants `atrium.dashboards.manage-global` (or defines the `manageAtriumGlobalDashboards` gate (its name before D-019))
 - check whether the app sets `atrium.client.enabled` to `false` (it serves a front end of its own against the API), or already loads modules or scripts of its own (`Atrium::module()`, `Atrium::script()`, `atrium.scripts`)
 
 ### 2. Install and secure the API
@@ -57,13 +57,13 @@ The page is served at `atrium.client_path` (default `/atrium`) and the API under
 ],
 ```
 
-The page's route runs Passport's `CreateFreshApiToken` after `client.middleware`, so the front end calls the API with the `laravel_token` cookie and the page's CSRF token, and holds no token. A guest gets 401 JSON from the API and is sent to the app's login route by the page. Then define the gate in a service provider, or implement `RefactorCircus\Atrium\Domains\Access\Contracts\AtriumUser` (`canAccessAtrium(): bool`) on the user model:
+The page's route runs Passport's `CreateFreshApiToken` after `client.middleware`, so the front end calls the API with the `laravel_token` cookie and the page's CSRF token, and holds no token. A guest gets 401 JSON from the API and is sent to the app's login route by the page. Then grant the `atrium.view` ability. With Guardian, run `php artisan guardian:sync-permissions` (it seeds `atrium.view` into the `admin` and `member` roles; `atrium.dashboards.manage-global` goes to nobody by default). Without a role store, define it in a service provider, or implement `RefactorCircus\Atrium\Domains\Access\Contracts\AtriumUser` (`canAccessAtrium(): bool`) on the user model:
 
 ```php
-Gate::define('viewAtrium', fn ($user) => $user->is_admin);
+Gate::define('atrium.view', fn ($user) => $user->is_admin);
 ```
 
-While neither exists, any authenticated user gets in under `APP_ENV=local` and nobody elsewhere: warn the user never to run a shared dev or staging server with `APP_ENV=local` and no gate.
+An app that already defines the v2.0 `viewAtrium` gate keeps working. While none of these exists, any authenticated user gets in under `APP_ENV=local` and nobody elsewhere: warn the user never to run a shared dev or staging server with `APP_ENV=local` and no gate.
 
 Another client of the API (a front end on another origin, a script) sends a Passport access token in the `Authorization` header, or the app swaps the guard: `['api', 'auth:sanctum', Authorize::class]` for Sanctum. Cookie auth across origins needs the host's CORS (`paths` including the prefix, `supports_credentials`) and CSRF setup (`/sanctum/csrf-cookie`, stateful domains, `statefulApi()`); token auth sends the `Authorization` header, set with `useAtrium().auth({ headers, credentials, onUnauthorized })`. The host owns token storage. The suite packages' APIs keep their own middleware: put the guard in each package's `routes.middleware` to serve it to the page.
 
@@ -148,7 +148,7 @@ Dashboards are named by `uuid` in every route, input and payload. A dashboard re
 
 - **Shares.** The owner shares with an audience through `atrium.dashboards.shares.store` (`{audience_type, audience_id, permission, label}`; `label` is required and typed by the owner; storing an existing audience again replaces its share), and edits or removes one by its uuid (`.update`, `.destroy`). Only the owner may list, add, change or remove shares. `edit` lets the audience rename and lay the dashboard out, never delete or share it.
 - **Audiences.** `atrium.audiences.types` maps aliases to models (default `['user' => null]`, the auth provider's model); `atrium.audiences.resolver` names a `RefactorCircus\Atrium\Contracts\ResolvesAudiences` returning `[alias => list<key>]` for a user (default `UserAudienceResolver`, the user alone). Team or role shares need the app's own resolver, which must return only audiences the user truly belongs to. Deleting an audience model deletes its shares.
-- **Global dashboards.** `is_global: true` has no owner, is seen by everyone and cannot be shared. Creating, changing, laying out, deleting or toggling one needs the Gate ability named by `atrium.abilities.manage_global_dashboards` (default `manageAtriumGlobalDashboards`); undefined, it denies, so define it: `Gate::define('manageAtriumGlobalDashboards', fn ($user) => $user->is_admin)`.
+- **Global dashboards.** `is_global: true` has no owner, is seen by everyone and cannot be shared. Creating, changing, laying out, deleting or toggling one needs the ability named by `atrium.abilities.manage_global_dashboards` (default `atrium.dashboards.manage-global`); granted nowhere, it denies, so grant it to a Guardian role or define it: `Gate::define('atrium.dashboards.manage-global', fn ($user) => $user->is_admin)`. the `manageAtriumGlobalDashboards` gate (its name before D-019) still grants it while defined.
 - **Clone.** `atrium.dashboards.clone` (`POST dashboards/{dashboard:uuid}/clone`, optional `name`) copies any dashboard the user may view into one of their own, placements and settings included, shares not.
 - **Default.** `atrium.dashboards.default` opens the user's own default, else the first global dashboard, else the first they may view; 404 with none.
 
@@ -304,7 +304,7 @@ Read before executing:
 - do not register plugin routes outside the plugin's `routes()` method, which would skip Atrium's middleware and prefix
 - do not put the guard after `Authorize::class`, and do not rely on the `local` fallback instead of defining the gate
 - do not keep v2's `['web', 'auth', Authorize::class]` in `atrium.routes.middleware` on v2.1: the front end calls the API with Passport's cookie, so the API needs `['api', 'auth:api', Authorize::class]` (or another token guard)
-- do not turn the MCP server on without a guard in `atrium.mcp.middleware`, or define `manageAtriumGlobalDashboards` for everyone: a global dashboard is what every user sees
+- do not turn the MCP server on without a guard in `atrium.mcp.middleware`, or grant `atrium.dashboards.manage-global` to everyone: a global dashboard is what every user sees
 - do not address dashboards by slug or id; routes, inputs and payloads use `uuid`
 - do not copy the workbench's sign-in route (`/_workbench`) or its suite stand-in into an application, or store tokens on Atrium's behalf
 - do not publish Atrium's assets or build its front end in the app; it ships prebuilt and serves its own files
