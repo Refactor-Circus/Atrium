@@ -7,6 +7,7 @@ use RefactorCircus\Atrium\Domains\Access\Http\Middleware\Authorize;
 use RefactorCircus\Atrium\Domains\Dashboard\Support\UserAudienceResolver;
 use RefactorCircus\Atrium\Support\ClientPath;
 use RefactorCircus\Atrium\Support\Tables;
+use RefactorCircus\Keystone\Testing\ConfigShape;
 
 function configFilePath(): string
 {
@@ -198,42 +199,58 @@ it('reports API version 2.0', function (): void {
     expect(Atrium::API_VERSION)->toBe('2.0');
 });
 
-it('ships the MCP server off, at mcp/atrium, behind the Passport guard and Authorize', function (): void {
-    expect(configWithEnv([])['mcp'])->toBe([
-        'enabled' => false,
-        'path' => 'mcp/atrium',
-        'middleware' => ['auth:api', Authorize::class],
-    ])->and(config('atrium.mcp.enabled'))->toBeFalse()
-        ->and(config('atrium.mcp.path'))->toBe('mcp/atrium')
-        ->and(config('atrium.mcp.middleware'))->toBe(['auth:api', Authorize::class]);
+it('follows the suite\'s shared config pattern (D-020)', function (): void {
+    // Loads the file under APP_ENV local and production: the local MCP
+    // server is on only in the first.
+    ConfigShape::assertFollowsSuitePattern('atrium', configFilePath());
 });
 
-it('reads atrium.mcp.enabled from ATRIUM_MCP_ENABLED as a boolean', function (string $value, bool $enabled): void {
-    /** @var array{enabled: mixed} $mcp */
-    $mcp = configWithEnv(['ATRIUM_MCP_ENABLED' => $value])['mcp'];
+it('ships the web MCP server on, at mcp/atrium, behind the api group, the Passport guard and Authorize', function (): void {
+    /** @var array{web: array<string, mixed>, local: array<string, mixed>} $mcp */
+    $mcp = configWithEnv([])['mcp'];
 
-    expect($mcp['enabled'])->toBe($enabled);
+    expect($mcp['web'])->toBe([
+        'enabled' => true,
+        'route' => 'mcp/atrium',
+        'middleware' => ['api', 'auth:api', Authorize::class],
+    ])->and($mcp['local']['handle'])->toBe('atrium')
+        ->and(config('atrium.mcp.web.enabled'))->toBeTrue()
+        ->and(config('atrium.mcp.web.route'))->toBe('mcp/atrium');
+});
+
+it('reads each shared switch from its env variable as a boolean', function (string $variable, string $key, string $value, bool $enabled): void {
+    expect(data_get(configWithEnv([$variable => $value]), $key))->toBe($enabled);
 })->with([
-    'true' => ['true', true],
-    'on' => ['on', true],
-    'yes' => ['yes', true],
-    '1' => ['1', true],
-    'false' => ['false', false],
-    'off' => ['off', false],
-    'no' => ['no', false],
-    '0' => ['0', false],
-    'anything else' => ['maybe', false],
+    'routes off' => ['ATRIUM_ROUTES_ENABLED', 'routes.enabled', 'false', false],
+    'web MCP off' => ['ATRIUM_MCP_WEB_ENABLED', 'mcp.web.enabled', 'off', false],
+    'web MCP anything else' => ['ATRIUM_MCP_WEB_ENABLED', 'mcp.web.enabled', 'maybe', false],
+    'local MCP on' => ['ATRIUM_MCP_LOCAL_ENABLED', 'mcp.local.enabled', 'true', true],
+    'authorization off' => ['ATRIUM_AUTHORIZATION_ENABLED', 'authorization.enabled', '0', false],
+    'authorization on' => ['ATRIUM_AUTHORIZATION_ENABLED', 'authorization.enabled', 'yes', true],
+    'audit off' => ['ATRIUM_AUDIT_ENABLED', 'audit.enabled', 'no', false],
 ]);
 
-it('documents the MCP server, its opt-in flag, its route and its OAuth guard', function (): void {
+it('documents the MCP server, its switches, its route and its OAuth guard', function (): void {
     expect(configBanner('MCP Server', 'mcp'))
-        ->toContain('ATRIUM_MCP_ENABLED')
+        ->toContain('ATRIUM_MCP_WEB_ENABLED')
+        ->toContain('ATRIUM_MCP_LOCAL_ENABLED')
+        ->toContain('php artisan mcp:start atrium')
         ->toContain('`mcp/atrium`')
-        ->toContain("['auth:api', Authorize::class]")
+        ->toContain("['api', 'auth:api', Authorize::class]")
         ->toContain('atrium.mcp')
         ->toContain('Mcp::oauthRoutes()')
         ->toContain('passport:install')
+        ->toContain('authentication middleware')
         ->toContain('Authorize::class last');
+});
+
+it('documents the authorization switch as a security setting', function (): void {
+    expect(configBanner('Authorization', 'authorization'))
+        ->toContain('ATRIUM_AUTHORIZATION_ENABLED')
+        ->toContain('every')
+        ->toContain('signed-in caller passes')
+        ->toContain('ownership and shares')
+        ->toContain('security setting');
 });
 
 it('defaults the audiences to the user alone, through the user audience resolver', function (): void {

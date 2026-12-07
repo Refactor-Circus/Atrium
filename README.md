@@ -524,13 +524,13 @@ The front end calls each package where its API is served:
 
 When neither applies, the integration does not register, and Atrium logs one `warning` per process naming `{pkg}.routes.enabled` and `atrium.integrations.{pkg}.api_base`.
 
-Guardian, Polycart and Roster ship with their API off (`guardian.routes.enabled`, `polycart.routes.enabled` and `roster.routes.enabled` are `false`), so their integrations stay away until you turn the API on, behind your authentication middleware:
+Every suite package serves its API by default (`{pkg}.routes.enabled`: `guardian.routes.enabled`, `polycart.routes.enabled`, `roster.routes.enabled` and the rest are on since the suite's 2.1 releases), behind Passport's `auth:api`. Keep an authentication middleware in each package's `routes.middleware` (swap in `auth:sanctum` to use Sanctum); a package whose API you turn off keeps its integration away:
 
 ```php
-// config/polycart.php (and config/guardian.php and config/roster.php alike)
+// config/polycart.php (and every suite package alike)
 'routes' => [
-    'enabled' => true,
-    'middleware' => ['api', 'auth:sanctum'],
+    'enabled' => filter_var(env('POLYCART_ROUTES_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+    'middleware' => ['api', 'auth:api'],
 ],
 ```
 
@@ -643,7 +643,7 @@ pnpm -C ui generate:client   # regenerate ui/sdk/src/client/schema.d.ts
 
 [refactor-circus/guardian](https://github.com/Refactor-Circus/Guardian) is the suite's security package, and Atrium hosts its screens: the current user's security settings (`/guardian/security`), roles, permissions and role assignments (which moved from Roster), one user's security (`/guardian/users/:user`), the security log, lockouts, IP rules, two-factor policies, the password policy, SSO connections and SCIM tokens. All of them sit in one "Security" nav group.
 
-**Turn its API on behind your auth.** Guardian ships with `guardian.routes.enabled` off, so the integration stays away (with one warning) until you turn it on in `config/guardian.php`, behind your authentication middleware, as above. Its API base is then `/` plus `guardian.routes.prefix` (`/guardian`). The integration registers whether or not Roster is installed; only its hooks on Roster's screens need Roster.
+**Its API, behind your auth.** Guardian serves its API by default (`guardian.routes.enabled`), behind its authentication middleware, as above; with it off, the integration stays away (with one warning). Its API base is then `/` plus `guardian.routes.prefix` (`/guardian`). The integration registers whether or not Roster is installed; only its hooks on Roster's screens need Roster.
 
 **Scope types.** Scoped roles, assignments and two-factor policies name a scope by the morph type Guardian stores. `atrium.integrations.guardian.scope_types` maps each scope key to it:
 
@@ -1035,20 +1035,27 @@ A dashboard is `{uuid, name, is_default, is_global, owned, permission, version, 
 
 ## MCP server
 
-Atrium serves an MCP server ([laravel/mcp](https://github.com/laravel/mcp)) with one tool for every `atrium.*` API route, so an AI client can do what the front end does: open and lay out dashboards, share and clone them, search, read settings and screens. It is opt-in and configured under `atrium.mcp`:
+Atrium serves an MCP server ([laravel/mcp](https://github.com/laravel/mcp)) with one tool for every `atrium.*` API route, so an AI client can do what the front end does: open and lay out dashboards, share and clone them, search, read settings and screens. It is configured under `atrium.mcp`, in the shape every suite package shares (D-020):
 
 ```php
 // config/atrium.php
 'mcp' => [
-    'enabled' => filter_var(env('ATRIUM_MCP_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
-    'path' => 'mcp/atrium',
-    'middleware' => ['auth:api', Authorize::class],
+    'web' => [
+        'enabled' => filter_var(env('ATRIUM_MCP_WEB_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+        'route' => 'mcp/atrium',
+        'middleware' => ['api', 'auth:api', Authorize::class],
+    ],
+    'local' => [
+        'enabled' => filter_var(env('ATRIUM_MCP_LOCAL_ENABLED', env('APP_ENV') === 'local'), FILTER_VALIDATE_BOOLEAN),
+        'handle' => 'atrium',
+    ],
 ],
 ```
 
-- **Turning it on.** Set `ATRIUM_MCP_ENABLED=true` (or `atrium.mcp.enabled` to `true`). Only a real `true` counts: while it is anything else, neither the server's route nor the OAuth routes exist.
-- **Where it is.** `atrium.mcp.path` (default `mcp/atrium`) is the server's URL path on your application, served as the route `atrium.mcp`, so a client connects to `https://your-app.test/mcp/atrium`.
-- **Who may use it.** `atrium.mcp.middleware` defaults to Passport's guard, then the `atrium.view` ability. While the server is on, Atrium also registers laravel/mcp's OAuth discovery and client registration routes (`Mcp::oauthRoutes()`), so an MCP client signs the user in through Passport: run `php artisan passport:install` once, as for the API. Never drop the guard from the middleware, and keep `Authorize::class` last.
+- **Over HTTP.** `atrium.mcp.web.enabled` is on by default; set `ATRIUM_MCP_WEB_ENABLED=false` to turn it off (read as a boolean, so `"false"` or `"off"` from an env file counts). While it is off, neither the server's route nor the OAuth routes exist.
+- **Where it is.** `atrium.mcp.web.route` (default `mcp/atrium`) is the server's URL path on your application, served as the route `atrium.mcp`, so a client connects to `https://your-app.test/mcp/atrium`.
+- **Who may use it.** `atrium.mcp.web.middleware` defaults to the `api` group, Passport's guard, then the `atrium.view` ability (`['api', 'auth:api', Authorize::class]`). While the server is on, Atrium also registers laravel/mcp's OAuth discovery and client registration routes (`Mcp::oauthRoutes()`), so an MCP client signs the user in through Passport: run `php artisan passport:install` once, as for the API. Never drop the guard (an authentication middleware) from the middleware, and keep `Authorize::class` last.
+- **Locally.** `atrium.mcp.local.enabled` serves the same server over stdio as `php artisan mcp:start atrium` (`atrium.mcp.local.handle`). It is on only while `APP_ENV` is `local` (`ATRIUM_MCP_LOCAL_ENABLED` overrides it), for local development.
 
 Each tool is named after its route, with dots as dashes: `atrium-dashboards-show` for `atrium.dashboards.show`, `atrium-dashboards-shares-store` for `atrium.dashboards.shares.store`. The server offers them through tool search. A tool works as its route does, as the signed-in user: it runs the same `atrium.view` check, finds dashboards by uuid among those the user may view, asks the same policies, validates with the same Data `rules()` and calls the same action or service, so no behaviour lives in a tool.
 
@@ -1139,6 +1146,17 @@ A dashboard the user may not `view` is never found: its uuid answers 404 before 
 
 The bundled `DashboardPolicy` follows [Sharing and global dashboards](#sharing-and-global-dashboards): the owner may do anything; an `edit` share may update; anyone who may view may clone; a global dashboard is managed through the `atrium.dashboards.manage-global` ability (or the `manageAtriumGlobalDashboards` gate (its name before D-019)); everything else is refused, guests included. `DashboardWidgetPolicy` defers to the dashboard through the Gate: reading a placement needs `view` on its dashboard, changing one needs `update`. `DashboardSharePolicy` defers to `share` on the dashboard. So a replacement dashboard policy governs its widgets and shares too.
 
+### Turning authorization off
+
+`atrium.authorization.enabled` (`ATRIUM_AUTHORIZATION_ENABLED`) is on by default, with the same meaning in every suite package (D-020). Off, every signed-in user passes Atrium's ability checks: the `atrium.view` gate and the `atrium.dashboards.manage-global` ability, so anyone who can sign in opens Atrium and manages global dashboards. Your guard still authenticates every request (a guest still gets 401), and dashboard ownership and shares still decide personal dashboards: the policies above run either way, so a user never sees or changes another's dashboard that is not shared with them. It is a security setting: leave it on in production. A published config from v2.0 with a plain `'authorization' => false` is still read.
+
+```php
+// config/atrium.php
+'authorization' => [
+    'enabled' => filter_var(env('ATRIUM_AUTHORIZATION_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+],
+```
+
 Swap a policy by pointing the model at your own class, typically one extending the bundled policy:
 
 ```php
@@ -1198,7 +1216,7 @@ The code is organised into domain modules under `src/Domains/{Domain}`, namespac
 | `Frontend` | The page and its files: `Services\AppPage` (the `atrium::app` view's data: Nuxt's runtime config, the import map, stylesheets, boot data and scripts), `Services\ModuleDiscovery` (modules from `extra.atrium`, cached by `atrium:discover`), `Services\ModuleRegistry` (`Atrium::module()`, `Atrium::script()`, `Atrium::style()`), `Services\FrontendBuild`, `Services\FrontendAssets` (the `atrium.assets` route's allow-list), `Data\ModuleManifest` and `Http\Controllers\FrontendController`. The one place in `src/` that renders HTML |
 | `Dashboard` | `Models\DashboardModel`, `Models\DashboardWidgetModel` and `Models\DashboardShareModel`, their resources (`Resources\DashboardResource`, `Resources\DashboardWidgetResource`, `Resources\DashboardShareResource`), policies, actions, events, requests and controllers, `Enums\SharePermission`, `Support\UserAudienceResolver`, `Services\Audiences` (the current user's audiences, scoped) and `Services\DashboardManager` |
 | `Integrations` | The integration framework: `Services\IntegrationManifests` (reads and checks manifests: `Support\ManifestSchema`, `Support\ManifestValues`), `Services\IntegrationRegistry`, `Services\IntegrationHooks`, the `Contracts\InstalledPackages` seam (the installed packages' manifests), `Services\IntegrationFeatures` (Pennant or all-on), `Data\ScreenDeclaration` and the `atrium.screens.show` endpoint. No package's declarations: each ships its manifest |
-| `Mcp` | The MCP server: `AtriumServer` (its `TOOLS`), `McpServiceProvider` (the `atrium.mcp` route and the OAuth routes, while `atrium.mcp.enabled` is `true`) and one `Tools\{Route}Tool` per API route on the `Tools\AtriumTool` base (the gate, the uuid lookup, validation and the error codes). It imports the other domains' actions, Data and resources, as their HTTP layer does; no domain imports it |
+| `Mcp` | The MCP server: `AtriumServer` (its `TOOLS`), `McpServiceProvider` (the `atrium.mcp` route and the OAuth routes, unless `atrium.mcp.web.enabled` is off, and the local `atrium` server while `atrium.mcp.local.enabled` is on) and one `Tools\{Route}Tool` per API route on the `Tools\AtriumTool` base (the gate, the uuid lookup, validation and the error codes). It imports the other domains' actions, Data and resources, as their HTTP layer does; no domain imports it |
 | `Navigation` | `Data\NavItem`, `Data\NavGroup`, `Services\NavigationRegistry` and the shell endpoint (`Http\Resources\ShellResource`) |
 | `Plugins` | The `Contracts\Plugin` contract, the `Support\Plugin` base class, `Services\PluginRegistry`, Composer discovery, plugin routes and the plugin commands |
 | `Screens` | `Data\Screen`, `Data\TabDefinition`, `Data\SectionDefinition` and `Data\ResolvedScreen`, `Services\ScreenExtensions` (the registry behind `Atrium::screens()`), `Services\ScreenVisibility` and `Http\Resources\ResolvedScreenResource` |
@@ -1224,15 +1242,18 @@ The front end lives in `ui/`, a pnpm workspace (Node and pnpm pinned in `.nvmrc`
 
 | Key | Purpose |
 | --- | --- |
-| `routes.enabled` | Whether Atrium registers its API routes at all. |
+| `routes.enabled` | Whether Atrium registers its API routes at all. On by default (`ATRIUM_ROUTES_ENABLED`). |
 | `routes.prefix` | The URI prefix of every route. Defaults to `atrium/api`. |
 | `routes.middleware` | The middleware of every API route, plugin routes included. Defaults to `['api', 'auth:api', Authorize::class]`: the `api` group, Passport's guard, then the gate. Swap the guard (`auth:sanctum`) for another client. `Authorize` stays last. |
 | `client_path` | Where the page is served and the base of every front-end path. Defaults to `/atrium`. |
 | `client.enabled` | Whether Atrium serves the page and its files. Turn it off for a front end of your own that talks to the API. |
 | `client.middleware` | The page's middleware. Defaults to `['web', 'auth', Authorize::class]`; Passport's `CreateFreshApiToken` always runs after it. |
-| `mcp.enabled` | Whether Atrium serves its MCP server and laravel/mcp's OAuth routes. Defaults to `false` (`ATRIUM_MCP_ENABLED`, read as a boolean). See [MCP server](#mcp-server). |
-| `mcp.path` | The MCP server's path, the route `atrium.mcp`. Defaults to `mcp/atrium`. |
-| `mcp.middleware` | The MCP server's middleware. Defaults to `['auth:api', Authorize::class]`. |
+| `mcp.web.enabled` | Whether Atrium serves its MCP server over HTTP, with laravel/mcp's OAuth routes. On by default (`ATRIUM_MCP_WEB_ENABLED`, read as a boolean). See [MCP server](#mcp-server). |
+| `mcp.web.route` | The MCP server's path, the route `atrium.mcp`. Defaults to `mcp/atrium`. |
+| `mcp.web.middleware` | The MCP server's middleware. Defaults to `['api', 'auth:api', Authorize::class]`. |
+| `mcp.local.enabled` | Whether `php artisan mcp:start atrium` serves the server over stdio. On only while `APP_ENV` is `local` (`ATRIUM_MCP_LOCAL_ENABLED`). |
+| `mcp.local.handle` | The local server's handle. Defaults to `atrium`. |
+| `authorization.enabled` | Whether Atrium checks its abilities (`gate`, `abilities`). On by default (`ATRIUM_AUTHORIZATION_ENABLED`); off, every signed-in user passes them, while ownership and shares still decide dashboards. See [Turning authorization off](#turning-authorization-off). |
 | `abilities.manage_global_dashboards` | The ability that manages global dashboards. Defaults to `atrium.dashboards.manage-global` (its name before D-019, the `manageAtriumGlobalDashboards` gate, still grants it); granted nowhere, it denies. |
 | `audiences.types` | The audience aliases a share may name, each mapped to its model. Defaults to `['user' => null]` (your auth provider's model). |
 | `audiences.resolver` | The `ResolvesAudiences` class giving a user's audiences. Defaults to `UserAudienceResolver` (the user alone). |
@@ -1243,7 +1264,7 @@ The front end lives in `ui/`, a pnpm workspace (Node and pnpm pinned in `.nvmrc`
 | `gate` | The ability `Authorize` checks. Defaults to `atrium.view` (D-019); the v2.0 `viewAtrium` gate still lets a user in while defined. |
 | `policies` | The policy class the Gate uses for `DashboardModel`, `DashboardWidgetModel` and `DashboardShareModel`. |
 | `tables` | The table each model is stored in (`dashboards`, `dashboard_widgets`, `dashboard_shares`). Rename them **before** migrating: the migrations and models read the same keys, and a published config that lists only some keeps the defaults for the rest. |
-| `audit.enabled` | Whether Keen, when installed, records Atrium's own dashboard changes. |
+| `audit.enabled` | Whether Keen, when installed, records Atrium's own dashboard changes. On by default (`ATRIUM_AUDIT_ENABLED`). |
 | `discover` | Whether to discover plugins and front-end modules from installed packages. |
 | `plugins` | Plugin classes registered manually. |
 | `disabled` | Plugin and module keys to hide. |

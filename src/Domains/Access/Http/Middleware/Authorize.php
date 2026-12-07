@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use RefactorCircus\Atrium\Domains\Access\Contracts\AtriumUser;
 use RefactorCircus\Atrium\Support\Authorization\AtriumAbilities;
+use RefactorCircus\Atrium\Support\Authorization\Authorization;
 use RefactorCircus\Keystone\Authorization\Contracts\Permissions;
 use RefactorCircus\Keystone\Authorization\Contracts\Roles;
 use Symfony\Component\HttpFoundation\Response;
@@ -22,7 +23,8 @@ use Symfony\Component\HttpFoundation\Response;
  * The ability is asked of the Gate when the app defines it there, otherwise
  * of Keystone's `Permissions` (a role store such as Guardian, or the Gate's
  * `before` hooks). The v2.0 `viewAtrium` gate, when the app defines it,
- * still lets a user in (D-019).
+ * still lets a user in (D-019). With `atrium.authorization.enabled` off,
+ * every signed-in user passes (D-020).
  *
  * Atrium ships no authentication, so the host's guard runs before this. With
  * no guard there is no user, and the 401 is answered here as JSON, never
@@ -51,6 +53,10 @@ class Authorize
 
     protected function passes(Request $request): bool
     {
+        if (! Authorization::enabled()) {
+            return true;
+        }
+
         $user = $request->user();
         $ability = config('atrium.gate');
         $answered = false;

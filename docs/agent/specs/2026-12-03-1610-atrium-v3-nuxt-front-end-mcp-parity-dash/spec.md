@@ -315,3 +315,7 @@ The release is **v2.1.0**, not v3.0.0. Wherever this spec says v3, v3.0.0, Atriu
 ## Addendum (2026-12-04, D-019)
 
 Atrium declares a full permission set in Keystone's `Abilities`: `atrium.view` (opening Atrium, its API and MCP server; seeded to `admin` and `member`) and `atrium.dashboards.manage-global` (seeded to nobody). They are the new defaults of `atrium.gate` and `atrium.abilities.manage_global_dashboards`; the `viewAtrium` and `manageAtriumGlobalDashboards` gates keep working while defined, and an installed role store decides instead of the `AtriumUser`/`local` fallback. Ownership and shares still decide personal dashboards. The v2.1.0 upgrade guide gains a "Permissions" topic.
+
+## Addendum (2026-12-07, D-020)
+
+The shared config sections follow the suite pattern: `routes`, `mcp` (`web`, `local`), `authorization`, `abilities`, `policies`, `audit`, on by default, with the local MCP server (`php artisan mcp:start atrium`) on only while `APP_ENV` is `local`. The MCP server is no longer opt-in: `atrium.mcp.enabled`/`path`/`middleware` become `atrium.mcp.web.enabled`/`route`/`middleware`. `atrium.authorization.enabled` is new: off, any signed-in user passes the `atrium.view` gate and the manage-global ability; ownership and shares still decide personal dashboards.

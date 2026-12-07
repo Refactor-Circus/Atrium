@@ -133,12 +133,14 @@ it('documents the front end and its modules', function (): void {
 it('documents the MCP server: its config key and route path (AC 13)', function (): void {
     expect(docsSection(docsPath('README.md'), 'MCP server'))->not->toBe('')
         ->toContain('`atrium.mcp`')
-        ->toContain('`atrium.mcp.enabled`')
-        ->toContain('ATRIUM_MCP_ENABLED')
-        ->toContain('`atrium.mcp.path`')
-        ->toContain('`'.config('atrium.mcp.path').'`')
-        ->toContain('`atrium.mcp.middleware`')
-        ->toContain("['auth:api', Authorize::class]")
+        ->toContain('`atrium.mcp.web.enabled`')
+        ->toContain('ATRIUM_MCP_WEB_ENABLED')
+        ->toContain('`atrium.mcp.web.route`')
+        ->toContain('`'.config('atrium.mcp.web.route').'`')
+        ->toContain('`atrium.mcp.web.middleware`')
+        ->toContain("['api', 'auth:api', Authorize::class]")
+        ->toContain('`atrium.mcp.local.enabled`')
+        ->toContain('php artisan mcp:start atrium')
         ->toContain('Mcp::oauthRoutes()')
         ->toContain('php artisan passport:install')
         // One tool per route, named after it, acting as the route does.
@@ -239,7 +241,8 @@ it('teaches Atrium 2.1 in the Boost skill', function (): void {
     expect((string) file_get_contents(docsPath('resources/boost/skills/atrium-development/SKILL.md')))
         ->toContain('php artisan passport:install')
         ->toContain("['api', 'auth:api', Authorize::class]")
-        ->toContain('atrium.mcp.enabled')
+        ->toContain('atrium.mcp.web.enabled')
+        ->toContain('atrium.authorization.enabled')
         ->toContain('atrium.audiences')
         ->toContain('manageAtriumGlobalDashboards')
         ->toContain('atrium.dashboards.clone')
@@ -425,7 +428,7 @@ it('documents detecting and enabling an integration', function (): void {
         ->toContain('never loads');
 });
 
-it('documents the API base and turning on the Polycart and Roster APIs behind auth', function (): void {
+it('documents the API base and the package APIs on by default behind auth', function (): void {
     expect(docsSection(docsPath('README.md'), 'Suite integrations'))
         ->toContain('`atrium.integrations.{pkg}.api_base`')
         ->toContain('`{pkg}.routes.prefix`')

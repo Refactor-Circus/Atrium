@@ -47,13 +47,6 @@ class ParityTest extends TestCase
         'atrium.dashboards.shares.destroy',
     ];
 
-    protected function defineEnvironment($app): void
-    {
-        parent::defineEnvironment($app);
-
-        $app['config']->set('atrium.mcp.enabled', true);
-    }
-
     public function test_every_api_route_has_exactly_one_tool_and_no_tool_is_stray(): void
     {
         $this->assertTrue(Route::has('atrium.mcp'));

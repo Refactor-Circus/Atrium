@@ -14,7 +14,7 @@ use RefactorCircus\Atrium\Domains\Dashboard\Enums\DashboardPermission;
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardModel;
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardShareModel;
 use RefactorCircus\Atrium\Domains\Dashboard\Resources\DashboardResource;
-use RefactorCircus\Keystone\Auth\Authorizer;
+use RefactorCircus\Atrium\Support\Authorization\Authorization;
 use RefactorCircus\Keystone\Http\Resources\ResourceCollection;
 use RefactorCircus\Keystone\Packages\PackageRegistry;
 
@@ -138,7 +138,7 @@ class DashboardManager
             return DashboardPermission::Owner;
         }
 
-        return $this->authorizer()->can($request->user(), 'update', $dashboard)
+        return Authorization::allows($request->user(), 'update', $dashboard)
             ? DashboardPermission::Edit
             : DashboardPermission::View;
     }
@@ -151,14 +151,13 @@ class DashboardManager
      */
     public function abilities(DashboardModel $dashboard, Request $request): array
     {
-        $authorizer = $this->authorizer();
         $user = $request->user();
 
         return [
-            'update' => $authorizer->can($user, 'update', $dashboard),
-            'delete' => $authorizer->can($user, 'delete', $dashboard),
-            'share' => $authorizer->can($user, 'share', $dashboard),
-            'clone' => $authorizer->can($user, 'clone', $dashboard),
+            'update' => Authorization::allows($user, 'update', $dashboard),
+            'delete' => Authorization::allows($user, 'delete', $dashboard),
+            'share' => Authorization::allows($user, 'share', $dashboard),
+            'clone' => Authorization::allows($user, 'clone', $dashboard),
         ];
     }
 
@@ -171,11 +170,6 @@ class DashboardManager
         $user = $request->user();
 
         return $user instanceof Model ? $user : null;
-    }
-
-    private function authorizer(): Authorizer
-    {
-        return Authorizer::for($this->packages->forOrFail(self::class));
     }
 
     /**

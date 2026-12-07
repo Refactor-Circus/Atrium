@@ -10,6 +10,10 @@ it('publishes config and assets and explains the gate', function (): void {
         ->expectsOutputToContain('denies access outside the local environment')
         ->expectsOutputToContain("Gate::define('atrium.view'")
         ->assertSuccessful();
+
+    // The published copy would otherwise outlive the run in Testbench's
+    // skeleton and be loaded, stale, in place of config/atrium.php.
+    @unlink(config_path('atrium.php'));
 });
 
 it('lists registered plugins', function (): void {

@@ -434,14 +434,26 @@ it('covers the new config sections and the Gate ability', function (): void {
         ->toContain('deny');
 });
 
-it('covers the MCP server as opt-in', function (): void {
+it('covers the MCP server as on by default, with the renamed keys', function (): void {
     expect(changelogV3Topic('The MCP server'))
+        ->toContain('`atrium.mcp.web.enabled`')
+        ->toContain('`ATRIUM_MCP_WEB_ENABLED=false`')
+        ->toContain('on by default')
         ->toContain('`atrium.mcp.enabled`')
-        ->toContain('`ATRIUM_MCP_ENABLED`')
-        ->toContain('opt-in')
+        ->toContain('php artisan mcp:start atrium')
         ->toContain('mcp/atrium')
         ->toContain('Mcp::oauthRoutes()')
         ->toContain('laravel/mcp');
+});
+
+it('covers the shared config pattern and the authorization switch (D-020)', function (): void {
+    expect(changelogV3Topic('The shared config pattern'))
+        ->toContain('`atrium.authorization.enabled`')
+        ->toContain('`ATRIUM_AUTHORIZATION_ENABLED`')
+        ->toContain('ownership and shares')
+        ->toContain("'authorization' => false")
+        ->toContain('`ATRIUM_ROUTES_ENABLED`')
+        ->toContain('--tag=atrium-config --force');
 });
 
 it('covers Passport: passport:install and the API guard moving to auth:api', function (): void {

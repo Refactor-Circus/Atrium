@@ -26,7 +26,7 @@ use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardModel;
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardShareModel;
 use RefactorCircus\Atrium\Domains\Dashboard\Resources\DashboardResource;
 use RefactorCircus\Atrium\Domains\Dashboard\Services\DashboardManager;
-use RefactorCircus\Keystone\Auth\Authorizer;
+use RefactorCircus\Atrium\Support\Authorization\Authorization;
 use RefactorCircus\Keystone\Exceptions\PackageException;
 use RefactorCircus\Keystone\Mcp\Tool;
 use stdClass;
@@ -137,7 +137,7 @@ abstract class AtriumTool extends Tool
      */
     protected function allows(string $ability, Model|string $subject, array $arguments = []): bool
     {
-        return Authorizer::for($this->package())->can($this->http()->user(), $ability, $subject, $arguments);
+        return Authorization::allows($this->http()->user(), $ability, $subject, $arguments);
     }
 
     /**

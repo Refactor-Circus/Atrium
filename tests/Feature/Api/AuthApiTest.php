@@ -78,8 +78,9 @@ final class AuthApiTest extends TestCase
         foreach (Route::getRoutes()->getRoutes() as $route) {
             $name = $route->getName();
 
-            // The page and its assets are no API (PageTest covers them).
-            if (! is_string($name) || ! str_starts_with($name, 'atrium.') || in_array($name, ['atrium.app', 'atrium.assets'], true)) {
+            // The page and its assets are no API (PageTest covers them), nor
+            // is the MCP server (McpServerRouteTest covers it).
+            if (! is_string($name) || ! str_starts_with($name, 'atrium.') || in_array($name, ['atrium.app', 'atrium.assets', 'atrium.mcp'], true)) {
                 continue;
             }
 

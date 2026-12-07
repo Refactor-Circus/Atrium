@@ -113,3 +113,9 @@
 - Rationale: User: each package should have full set of permissions.
 - Date: 2026-12-04
 - Raised by: user
+
+## D-020: How should the suite's shared config sections (routes, MCP, authorization) be shaped and defaulted?
+- Choice: Shared config pattern, everything on by default, local MCP only in local. `config/atrium.php` lists `routes`, `mcp`, `authorization`, `abilities`, `policies` and `audit` together, in that order, as every suite package does (Keystone's `ConfigShape` checks it). `routes.enabled` (`ATRIUM_ROUTES_ENABLED`), `mcp.web.enabled` (`ATRIUM_MCP_WEB_ENABLED`), `authorization.enabled` (`ATRIUM_AUTHORIZATION_ENABLED`) and `audit.enabled` (`ATRIUM_AUDIT_ENABLED`) default on; `mcp.local.enabled` (`ATRIUM_MCP_LOCAL_ENABLED`, handle `atrium`) defaults to `APP_ENV === 'local'`. Atrium's `mcp.enabled`/`path`/`middleware` (never released) become `mcp.web.enabled`/`route`/`middleware` (default `['api', 'auth:api', Authorize::class]`). `authorization.enabled` has the suite's shared meaning: off, the `atrium.gate` check and the manage-global ability pass for any signed-in user, while the guard still authenticates and dashboard ownership and shares still decide personal dashboards; `gate`, `abilities` and `policies` keep working. Atrium still registers its MCP server itself (it adds the OAuth routes and the `atrium.mcp` name, which Keystone's `registerMcpServer()` does not) but reads the same keys with the same defaults through `Package::flag()`.
+- Rationale: User: "make all apis enabled by default across all, same for auth and mcp (local only for local dev). make sure settings follow the same pattern across all packages."
+- Date: 2026-12-07
+- Raised by: user

@@ -16,7 +16,7 @@ Work through these in order.
 4. **Run the migration**: `php artisan migrate`.
 5. **Update a published `config/atrium.php`** (see "New config and the Gate ability").
 6. **Rebuild your front-end modules** against the v2.1 SDK (see "The Nuxt build").
-7. **Turn the MCP server on** if you want it (see "The MCP server").
+7. **Check the shared switches**: the MCP server is now on by default, and `atrium.authorization.enabled` joins the config (see "The MCP server" and "The shared config pattern").
 8. **Grant the new permissions** if you use a role store, or move to the new ability names (see "Permissions").
 
 #### The Nuxt build
@@ -52,7 +52,10 @@ Laravel merges only the top-level keys of a published config, so the new section
 | Key | Default | What it does |
 | --- | --- | --- |
 | `atrium.routes.middleware` | `['api', 'auth:api', Authorize::class]` | Changed: see "Passport and OAuth". A published v2.0 value keeps the session stack, under which the front end's calls fail. |
-| `atrium.mcp` | `enabled` `false`, `path` `mcp/atrium`, `middleware` `['auth:api', Authorize::class]` | New: the MCP server (below). |
+| `atrium.routes.enabled` | `true`, from `ATRIUM_ROUTES_ENABLED` | Now read from the env, as a boolean. |
+| `atrium.mcp` | `web` (`enabled` `true`, `route` `mcp/atrium`, `middleware` `['api', 'auth:api', Authorize::class]`) and `local` (`enabled` only while `APP_ENV` is `local`, `handle` `atrium`) | New: the MCP server (below). |
+| `atrium.authorization.enabled` | `true`, from `ATRIUM_AUTHORIZATION_ENABLED` | New: turns Atrium's ability checks off (D-020, below). |
+| `atrium.audit.enabled` | `true`, from `ATRIUM_AUDIT_ENABLED` | Now read from the env, as a boolean. |
 | `atrium.audiences` | `types` `['user' => null]`, `resolver` `UserAudienceResolver::class` | New: who a dashboard can be shared with, and which audiences a user belongs to (`RefactorCircus\Atrium\Contracts\ResolvesAudiences`). |
 | `atrium.gate` | `atrium.view` | Changed from `viewAtrium` (D-019): see "Permissions". A published `viewAtrium` keeps working. |
 | `atrium.abilities.manage_global_dashboards` | `atrium.dashboards.manage-global` | New: the ability that creates, updates, lays out, deletes and toggles global dashboards (D-019). Its earlier name, `manageAtriumGlobalDashboards`, still grants it while an app defines that gate. |
@@ -84,7 +87,15 @@ Each is asked of the Gate when the app defines it there, otherwise of Keystone's
 
 #### The MCP server
 
-Atrium now requires `laravel/mcp` (D-002) and serves an MCP server with one tool per `atrium.*` API route, each running the same gate, policies, validation and action as its route. It is opt-in: off until `atrium.mcp.enabled` is `true` (set `ATRIUM_MCP_ENABLED` to `true` in your env; it is read as a boolean, so `"false"` keeps it off). While it is off, neither its route nor the OAuth routes exist. Once on, it is served at `atrium.mcp.path` (default `mcp/atrium`, the route `atrium.mcp`) behind `atrium.mcp.middleware`, and Atrium registers laravel/mcp's OAuth routes (`Mcp::oauthRoutes()`) so MCP clients sign users in through Passport. See the README's "MCP server" for the tool names, the error codes and the annotations.
+Atrium now requires `laravel/mcp` (D-002) and serves an MCP server with one tool per `atrium.*` API route, each running the same gate, policies, validation and action as its route. **Breaking: it is on by default** (D-020), with no opt-in: `atrium.mcp.web.enabled` is `true` unless you set `ATRIUM_MCP_WEB_ENABLED=false` (read as a boolean, so `"false"` or `"off"` turns it off). While it is off, neither its route nor the OAuth routes exist. It is served at `atrium.mcp.web.route` (default `mcp/atrium`, the route `atrium.mcp`) behind `atrium.mcp.web.middleware` (default `['api', 'auth:api', Authorize::class]`), and Atrium registers laravel/mcp's OAuth routes (`Mcp::oauthRoutes()`) so MCP clients sign users in through Passport. `atrium.mcp.local` serves it over stdio as `php artisan mcp:start atrium`, on only while `APP_ENV` is `local` (`ATRIUM_MCP_LOCAL_ENABLED`). Earlier v2.1 builds named these keys `atrium.mcp.enabled`, `atrium.mcp.path` and `atrium.mcp.middleware` (from `ATRIUM_MCP_ENABLED`); they are not read: move them under `atrium.mcp.web` (`enabled`, `route`, `middleware`).
+
+#### The shared config pattern
+
+Every suite package now shapes its shared config sections the same way, in the same order, on by default (D-020): `routes` (`enabled`, `prefix`, `middleware`), `mcp` (`web`, `local`), `authorization` (`enabled`), `abilities`, `policies` and `audit`. In Atrium:
+
+- `atrium.authorization.enabled` (`ATRIUM_AUTHORIZATION_ENABLED`, on by default) is new. Off, every signed-in user passes Atrium's ability checks, the `atrium.view` gate and the manage-global ability, so anyone who can sign in opens Atrium and manages global dashboards; the guard still authenticates them, and dashboard ownership and shares still decide personal dashboards. A plain `'authorization' => false` from an older config is still read. Leave it on in production.
+- `atrium.routes.enabled` and `atrium.audit.enabled` are read from `ATRIUM_ROUTES_ENABLED` and `ATRIUM_AUDIT_ENABLED`, on by default as before.
+- The shared sections now sit together at the top of `config/atrium.php`. Republish (`php artisan vendor:publish --tag=atrium-config --force`) or edit a published config by hand. See the README's "MCP server" for the tool names, the error codes and the annotations.
 
 #### Passport and OAuth
 

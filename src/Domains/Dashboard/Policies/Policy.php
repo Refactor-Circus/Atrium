@@ -13,6 +13,7 @@ use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardModel;
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardShareModel;
 use RefactorCircus\Atrium\Domains\Dashboard\Services\Audiences;
 use RefactorCircus\Atrium\Support\Authorization\AtriumAbilities;
+use RefactorCircus\Atrium\Support\Authorization\Authorization;
 use RefactorCircus\Keystone\Policies\Policy as BasePolicy;
 
 /**
@@ -59,10 +60,15 @@ abstract class Policy extends BasePolicy
      * `atrium.dashboards.manage-global`), asked of the bound `Permissions`
      * and of the Gate when the app defines it there, or its earlier
      * name, the `manageAtriumGlobalDashboards` gate, when the app still defines that
-     * (D-019). Granted nowhere, it denies.
+     * (D-019). Granted nowhere, it denies. With
+     * `atrium.authorization.enabled` off, every user has it (D-020).
      */
     protected function managesGlobal(Model $user): bool
     {
+        if (! Authorization::enabled()) {
+            return true;
+        }
+
         $ability = app(Repository::class)->get('atrium.abilities.manage_global_dashboards');
 
         if (is_string($ability) && $ability !== '') {

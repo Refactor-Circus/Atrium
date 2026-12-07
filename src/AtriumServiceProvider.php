@@ -27,8 +27,9 @@ class AtriumServiceProvider extends PackageServiceProvider
     private static bool $warnedAboutRemovedConfigKeys = false;
 
     /**
-     * The dashboard always authorizes through the Gate: every screen acts
-     * as the signed-in user, unless `atrium.authorization` turns it off.
+     * The dashboard checks its abilities (`atrium.gate`,
+     * `atrium.abilities.*`) while `atrium.authorization.enabled` is on, the
+     * default; dashboard ownership and shares are checked either way (D-020).
      */
     protected function definition(): Package
     {

@@ -71,7 +71,11 @@ final class RoutesApiTest extends TestCase
      * The front end's page and its assets (D-079, D-081): Atrium's routes,
      * but no API routes, so outside the group.
      */
-    private const array PAGE_ROUTES = ['atrium.app', 'atrium.assets'];
+    /**
+     * The `atrium.*` routes that are no JSON API: the page, its assets, and
+     * the MCP server, on by default (McpServerRouteTest covers it).
+     */
+    private const array PAGE_ROUTES = ['atrium.app', 'atrium.assets', 'atrium.mcp'];
 
     protected function defineEnvironment($app): void
     {
