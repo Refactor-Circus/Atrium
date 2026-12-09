@@ -30,7 +30,7 @@ function isSharedMatches(string $root, array $paths, string $needle = 'is_shared
     $scan = function (string $file) use ($root, $needle, &$matches): void {
         foreach (file($file, FILE_IGNORE_NEW_LINES) ?: [] as $index => $line) {
             if (str_contains($line, $needle)) {
-                $matches[] = substr($file, strlen($root) + 1).':'.($index + 1);
+                $matches[] = str_replace('\\', '/', substr($file, strlen($root) + 1)).':'.($index + 1);
             }
         }
     };
