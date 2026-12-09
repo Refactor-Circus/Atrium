@@ -2,7 +2,7 @@
 
 ## [Unreleased](https://github.com/Refactor-Circus/Atrium/compare/v2.1.0...main)
 
-## [v2.1.0](https://github.com/Refactor-Circus/Atrium/compare/v2.0.0...v2.1.0) - Unreleased
+## [v2.1.0](https://github.com/Refactor-Circus/Atrium/compare/v2.0.0...v2.1.0) - 2026-12-09
 
 Atrium 2.1 rebuilds the prebuilt front end on Nuxt 4, still served by the one Blade page; gives every JSON API route an MCP tool; replaces the all-or-nothing shared flag with shares to audiences and global dashboards; adds dashboard cloning and validated widget settings; and signs the API in through Laravel Passport. Dashboards are now named by `uuid`. The upgrade deletes data: read "is_shared removed" below before you migrate.
 
