@@ -10,3 +10,4 @@
 | atrium/integrations | docs/agent/standards/atrium/integrations.md | local | Keen's history UI stays Keen's manifest-driven module |
 | testing/test-layers | vendor/refactor-circus/standards/standards/testing/test-layers.md | refactor-circus/standards@dev-main | History test keeps its behaviour assertions without removed classes |
 | testing/arch-tests | vendor/refactor-circus/standards/standards/testing/arch-tests.md | refactor-circus/standards@dev-main | Keystone-only dependency rule stays enforced |
+| http/authorization | vendor/refactor-circus/standards/standards/http/authorization.md | refactor-circus/standards@dev-main | Atrium's history rule asks the record's policy and the `atrium.audit.view` ability (D-002) |
