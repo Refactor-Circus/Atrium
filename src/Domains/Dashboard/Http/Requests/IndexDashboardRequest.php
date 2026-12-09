@@ -6,13 +6,12 @@ namespace RefactorCircus\Atrium\Domains\Dashboard\Http\Requests;
 
 use Illuminate\Http\JsonResponse;
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardModel;
-use RefactorCircus\Atrium\Domains\Dashboard\Resources\DashboardResource;
 use RefactorCircus\Atrium\Domains\Dashboard\Services\DashboardManager;
 use RefactorCircus\Atrium\Http\Requests\Request;
 
 /**
  * The dashboards the user may view, for the switcher: without their
- * placements.
+ * placements, each with the user's `permission` on it.
  */
 final class IndexDashboardRequest extends Request
 {
@@ -23,6 +22,8 @@ final class IndexDashboardRequest extends Request
 
     public function persist(): JsonResponse
     {
-        return DashboardResource::collection(app(DashboardManager::class)->visible($this))->response($this);
+        $manager = app(DashboardManager::class);
+
+        return $manager->collection($manager->visible($this), $this)->response($this);
     }
 }

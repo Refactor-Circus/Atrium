@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { type VueWrapper } from '@vue/test-utils'
 import { h } from 'vue'
-import DefaultLayout from '../../app/src/layouts/AtriumDefaultLayout.vue'
+import DefaultLayout from '../../app/app/layouts/default.vue'
 import { mockAtriumApi, mountSuspended, settle, shell, useRouter, useShell } from '../src/testing/index'
 import type { AtriumNavItem, AtriumNavSection } from '../src/types/atrium'
 

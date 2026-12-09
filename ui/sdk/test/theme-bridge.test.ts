@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest'
 
 // Read through a variable: Vite rewrites `new URL('…', import.meta.url)`.
 const here = import.meta.url
-const css = readFileSync(fileURLToPath(new URL('../../app/src/assets/atrium.css', here)), 'utf8')
+const css = readFileSync(fileURLToPath(new URL('../../app/app/assets/atrium.css', here)), 'utf8')
 const theme = readFileSync(fileURLToPath(new URL('../css/theme.css', here)), 'utf8')
 
 function block(selector: string): string {

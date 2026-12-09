@@ -1,0 +1,9 @@
+{
+  "key": "legacy",
+  "shared_api": "1.0",
+  "root": "../..",
+  "inputs": [
+    "src"
+  ],
+  "hash": "d80147e219d4a5fe8e05e87d78d7afab4e8b304ca41734e9a472545aafed7488"
+}

@@ -15,6 +15,11 @@ use RefactorCircus\Atrium\Support\Tables;
  */
 function placementUuidMigration(): Migration
 {
+    // The v2.1 sharing migration (later) is rolled back first, so the tables
+    // are back in the v2 shape this one built on: slugs, no dashboard uuid.
+    $sharing = require __DIR__.'/../../database/migrations/2026_12_03_000000_add_atrium_dashboard_sharing.php';
+    $sharing->down();
+
     return require __DIR__.'/../../database/migrations/2026_11_22_000000_add_uuid_and_version_to_atrium_dashboards.php';
 }
 

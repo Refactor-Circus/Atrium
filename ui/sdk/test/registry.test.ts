@@ -51,7 +51,7 @@ describe('rendering by key', () => {
     const atrium = await withSetup(() => useAtrium())
     atrium.widget('demo.revenue', Revenue)
 
-    const wrapper = await mountSuspended(AtriumWidget, { props: { dashboardSlug: 'overview', placement: placement() } })
+    const wrapper = await mountSuspended(AtriumWidget, { props: { dashboardUuid: '019ab000-0000-7000-8000-000000000001', placement: placement() } })
 
     expect(wrapper.find('[data-testid="revenue"]').text()).toBe('$48,250')
     expect(wrapper.find('[data-testid="atrium-unregistered"]').exists()).toBe(false)
@@ -59,7 +59,7 @@ describe('rendering by key', () => {
 
   it('falls back to the unregistered notice, naming the key, when no component is registered', async () => {
     const wrapper = await mountSuspended(AtriumWidget, {
-      props: { dashboardSlug: 'overview', placement: placement({ key: 'demo.unknown', component: 'demo.unknown' }) }
+      props: { dashboardUuid: '019ab000-0000-7000-8000-000000000001', placement: placement({ key: 'demo.unknown', component: 'demo.unknown' }) }
     })
 
     const fallback = wrapper.find('[data-testid="atrium-unregistered"]')
@@ -70,7 +70,7 @@ describe('rendering by key', () => {
 
   it('says an orphaned placement (no component) is no longer installed', async () => {
     const wrapper = await mountSuspended(AtriumWidget, {
-      props: { dashboardSlug: 'overview', placement: placement({ key: 'gone.widget', component: null, title: null, icon: null }) }
+      props: { dashboardUuid: '019ab000-0000-7000-8000-000000000001', placement: placement({ key: 'gone.widget', component: null, title: null, icon: null }) }
     })
 
     expect(wrapper.find('[data-testid="atrium-widget-orphaned"]').text()).toContain('gone.widget')

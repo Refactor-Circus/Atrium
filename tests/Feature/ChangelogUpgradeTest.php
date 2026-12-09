@@ -6,7 +6,7 @@ declare(strict_types=1);
  * The v2.0.0 upgrade guide (AC 23): every removed symbol, config key and
  * route from AC 16, the removed path helpers (D-016), the published-file
  * cleanup and the new migration step are named in the CHANGELOG's v2.0.0
- * section, each with what replaces it.
+ * section, each with what replaces it. The v2.1.0 guide follows at the end.
  */
 
 /**
@@ -338,3 +338,148 @@ it("names Atrium's own OpenAPI document and client", function (): void {
         ->toContain('pnpm -C ui generate:client')
         ->toContain('useAtriumClient()');
 });
+
+/*
+ * The v2.1.0 upgrade guide (AC 27): the CHANGELOG has a 2.1.0 entry whose
+ * guide covers the five topics: the Nuxt build (the module API unchanged,
+ * modules rebuilt for shared API 2.0, D-009); `is_shared` removed and the
+ * migration deleting every shared and ownerless dashboard (back up or clone
+ * first, D-005); the new config sections and the Gate ability; the opt-in
+ * MCP server; Passport (`passport:install`, `auth:api`, D-008, D-015).
+ */
+
+/**
+ * The CHANGELOG's v2.1.0 section: from its level-two heading up to the next.
+ */
+function changelogV3Section(): string
+{
+    $markdown = (string) file_get_contents(dirname(__DIR__, 2).'/CHANGELOG.md');
+
+    if (preg_match('/^## \[v2\.1\.0\][^\n]*\R(.*?)(?=^## |\z)/ms', $markdown, $matches) !== 1) {
+        return '';
+    }
+
+    return $matches[1];
+}
+
+/**
+ * One `####` topic of the v2.1.0 upgrade guide: from its heading up to the
+ * next heading of that level or higher.
+ */
+function changelogV3Topic(string $heading): string
+{
+    if (preg_match('/^#### '.preg_quote($heading, '/').'\R(.*?)(?=^#{2,4} |\z)/ms', changelogV3Section(), $matches) !== 1) {
+        return '';
+    }
+
+    return $matches[1];
+}
+
+it('has a v2.1.0 section with an upgrade guide, above v2.0.0', function (): void {
+    $markdown = (string) file_get_contents(dirname(__DIR__, 2).'/CHANGELOG.md');
+
+    expect(changelogV3Section())->not->toBe('')
+        ->toContain('### Upgrading from v2.0')
+        ->and(strpos($markdown, '## [v2.1.0]'))->toBeLessThan(strpos($markdown, '## [v2.0.0]'));
+});
+
+it('has each of the five upgrade topics', function (string $heading): void {
+    expect(changelogV3Topic($heading))->not->toBe('');
+})->with([
+    'The Nuxt build',
+    'is_shared removed',
+    'New config and the Gate ability',
+    'The MCP server',
+    'Passport and OAuth',
+]);
+
+it('covers the Nuxt build, with the module API unchanged and modules rebuilt for shared API 2.0', function (): void {
+    expect(changelogV3Topic('The Nuxt build'))
+        ->toContain('Nuxt 4')
+        ->toContain('atrium::app')
+        ->toContain('no Node')
+        ->toContain('defineAtriumModule(')
+        ->toContain('`ATRIUM_SHARED_API`')
+        ->toContain('`2.0`')
+        ->toContain('1.x')
+        ->toContain('github:refactor-circus/atrium#v2.1.0&path:ui/sdk')
+        ->toContain('D-009');
+});
+
+it('covers is_shared removed and the migration deleting shared and ownerless dashboards', function (): void {
+    expect(changelogV3Topic('is_shared removed'))
+        ->toContain('`is_shared`')
+        ->toContain('2026_12_03_000000_add_atrium_dashboard_sharing')
+        ->toContain('php artisan migrate')
+        ->toContain('every shared dashboard')
+        ->toContain('every ownerless')
+        ->toContain('placements')
+        ->toContain('Back up')
+        ->toContain('clone')
+        ->toContain('`is_global`')
+        ->toContain('slug')
+        ->toContain('{dashboard:uuid}')
+        ->toContain('D-005')
+        ->toContain('D-006');
+});
+
+it('covers the new config sections and the Gate ability', function (): void {
+    expect(changelogV3Topic('New config and the Gate ability'))
+        ->toContain('`atrium.mcp`')
+        ->toContain('`atrium.audiences`')
+        ->toContain('`atrium.abilities.manage_global_dashboards`')
+        ->toContain('`manageAtriumGlobalDashboards`')
+        ->toContain('`atrium.tables.dashboard_shares`')
+        ->toContain('Gate::define(')
+        ->toContain('deny');
+});
+
+it('covers the MCP server as on by default, with the renamed keys', function (): void {
+    expect(changelogV3Topic('The MCP server'))
+        ->toContain('`atrium.mcp.web.enabled`')
+        ->toContain('`ATRIUM_MCP_WEB_ENABLED=false`')
+        ->toContain('on by default')
+        ->toContain('`atrium.mcp.enabled`')
+        ->toContain('php artisan mcp:start atrium')
+        ->toContain('mcp/atrium')
+        ->toContain('Mcp::oauthRoutes()')
+        ->toContain('laravel/mcp');
+});
+
+it('covers the shared config pattern and the authorization switch (D-020)', function (): void {
+    expect(changelogV3Topic('The shared config pattern'))
+        ->toContain('`atrium.authorization.enabled`')
+        ->toContain('`ATRIUM_AUTHORIZATION_ENABLED`')
+        ->toContain('ownership and shares')
+        ->toContain("'authorization' => false")
+        ->toContain('`ATRIUM_ROUTES_ENABLED`')
+        ->toContain('--tag=atrium-config --force');
+});
+
+it('covers Passport: passport:install and the API guard moving to auth:api', function (): void {
+    expect(changelogV3Topic('Passport and OAuth'))
+        ->toContain('laravel/passport')
+        ->toContain('php artisan passport:install')
+        ->toContain('`auth:api`')
+        ->toContain("['api', 'auth:api', Authorize::class]")
+        ->toContain("['web', 'auth', Authorize::class]")
+        ->toContain('HasApiTokens')
+        ->toContain('CreateFreshApiToken')
+        ->toContain('D-008')
+        ->toContain('D-015');
+});
+
+it('names the new routes and payload fields', function (string $item): void {
+    expect(changelogV3Section())->toContain($item);
+})->with([
+    '`atrium.dashboards.clone`',
+    '`atrium.dashboards.shares.index`',
+    '`atrium.dashboards.shares.store`',
+    '`atrium.dashboards.shares.update`',
+    '`atrium.dashboards.shares.destroy`',
+    '`owned`',
+    '`permission`',
+    '`defaults`',
+    '`settings`',
+    'widgets.{i}.settings.{key}',
+]);

@@ -24,5 +24,6 @@ final class Tables extends KeystoneTables
     public const array DEFAULTS = [
         'dashboards' => 'atrium_dashboards',
         'dashboard_widgets' => 'atrium_dashboard_widgets',
+        'dashboard_shares' => 'atrium_dashboard_shares',
     ];
 }

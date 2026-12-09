@@ -21,7 +21,7 @@ const ui = fileURLToPath(new URL('../../', here))
 
 describe('Atrium components compose Nuxt UI', () => {
   it('finds the SDK components, layouts and core pages', () => {
-    expect(vueFilesIn(join(ui, 'sdk/src')).length + vueFilesIn(join(ui, 'app/src')).length).toBeGreaterThan(30)
+    expect(vueFilesIn(join(ui, 'sdk/src')).length + vueFilesIn(join(ui, 'app/app')).length).toBeGreaterThan(30)
   })
 
   it('renders no raw interactive element in the SDK (but <AtriumLink>\'s <a href>)', () => {
@@ -29,7 +29,7 @@ describe('Atrium components compose Nuxt UI', () => {
   })
 
   it('renders no raw interactive element in the app', () => {
-    expect(rawHtmlIn(join(ui, 'app/src'))).toEqual([])
+    expect(rawHtmlIn(join(ui, 'app/app'))).toEqual([])
   })
 
   it('catches each raw element it guards against', () => {

@@ -19,7 +19,7 @@ use RefactorCircus\Atrium\Http\Requests\Request;
  * sent per panel key.
  *
  * Panels are registered, not stored, so there is no model to authorize: the
- * route group's `viewAtrium` gate decides, and the panels are filtered for
+ * route group's `atrium.view` ability decides, and the panels are filtered for
  * this user.
  */
 final class IndexSettingsPanelRequest extends Request

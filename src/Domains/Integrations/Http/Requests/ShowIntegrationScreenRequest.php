@@ -28,7 +28,7 @@ use RefactorCircus\Atrium\Http\Requests\Request;
  *
  * A screen no registered integration declares, or one whose integration is
  * flagged off for this user, answers 404. The request reads registries only,
- * so it has no model to authorize: the route group's `viewAtrium` gate
+ * so it has no model to authorize: the route group's `atrium.view` ability
  * decides.
  */
 final class ShowIntegrationScreenRequest extends Request

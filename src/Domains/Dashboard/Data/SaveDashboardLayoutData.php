@@ -15,7 +15,8 @@ use RefactorCircus\Keystone\Data\Missing;
  * layout was made from.
  *
  * The layout replaces the dashboard's: placements it leaves out are deleted,
- * except orphaned ones. A request must send `version`; code that vouches for
+ * except orphaned ones and those of widgets the actor may not use (see
+ * SaveDashboardLayoutAction). A request must send `version`; code that vouches for
  * the dashboard's state may leave it out, and the save is then not checked
  * against it.
  */

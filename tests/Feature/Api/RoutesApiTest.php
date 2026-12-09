@@ -36,12 +36,17 @@ final class RoutesApiTest extends TestCase
         'atrium.shell' => ['GET', 'atrium/api/shell', []],
         'atrium.dashboards.default' => ['GET', 'atrium/api/dashboard', []],
         'atrium.dashboards.index' => ['GET', 'atrium/api/dashboards', []],
-        'atrium.dashboards.show' => ['GET', 'atrium/api/dashboards/{dashboard}', ['dashboard' => 'slug']],
+        'atrium.dashboards.show' => ['GET', 'atrium/api/dashboards/{dashboard}', ['dashboard' => 'uuid']],
         'atrium.dashboards.store' => ['POST', 'atrium/api/dashboards', []],
-        'atrium.dashboards.update' => ['PUT', 'atrium/api/dashboards/{dashboard}', ['dashboard' => 'slug']],
-        'atrium.dashboards.destroy' => ['DELETE', 'atrium/api/dashboards/{dashboard}', ['dashboard' => 'slug']],
-        'atrium.dashboards.layout' => ['PUT', 'atrium/api/dashboards/{dashboard}/layout', ['dashboard' => 'slug']],
-        'atrium.dashboards.widgets.show' => ['GET', 'atrium/api/dashboards/{dashboard}/widgets/{widget}', ['dashboard' => 'slug', 'widget' => 'uuid']],
+        'atrium.dashboards.update' => ['PUT', 'atrium/api/dashboards/{dashboard}', ['dashboard' => 'uuid']],
+        'atrium.dashboards.destroy' => ['DELETE', 'atrium/api/dashboards/{dashboard}', ['dashboard' => 'uuid']],
+        'atrium.dashboards.layout' => ['PUT', 'atrium/api/dashboards/{dashboard}/layout', ['dashboard' => 'uuid']],
+        'atrium.dashboards.widgets.show' => ['GET', 'atrium/api/dashboards/{dashboard}/widgets/{widget}', ['dashboard' => 'uuid', 'widget' => 'uuid']],
+        'atrium.dashboards.clone' => ['POST', 'atrium/api/dashboards/{dashboard}/clone', ['dashboard' => 'uuid']],
+        'atrium.dashboards.shares.index' => ['GET', 'atrium/api/dashboards/{dashboard}/shares', ['dashboard' => 'uuid']],
+        'atrium.dashboards.shares.store' => ['POST', 'atrium/api/dashboards/{dashboard}/shares', ['dashboard' => 'uuid']],
+        'atrium.dashboards.shares.update' => ['PATCH', 'atrium/api/dashboards/{dashboard}/shares/{share}', ['dashboard' => 'uuid', 'share' => 'uuid']],
+        'atrium.dashboards.shares.destroy' => ['DELETE', 'atrium/api/dashboards/{dashboard}/shares/{share}', ['dashboard' => 'uuid', 'share' => 'uuid']],
         'atrium.widgets.index' => ['GET', 'atrium/api/widgets', []],
         'atrium.search' => ['GET', 'atrium/api/search', []],
         'atrium.settings.index' => ['GET', 'atrium/api/settings', []],
@@ -55,17 +60,22 @@ final class RoutesApiTest extends TestCase
 
     /**
      * The group's middleware: JSON rendering forced first, then the
-     * configured `atrium.routes.middleware` (default `['web', 'auth', Authorize]`).
+     * configured `atrium.routes.middleware` (default `['api', 'auth:api',
+     * Authorize]`, D-015).
      *
      * @var list<string>
      */
-    private const array GROUP = [ForceJsonResponse::class, 'web', 'auth', Authorize::class];
+    private const array GROUP = [ForceJsonResponse::class, 'api', 'auth:api', Authorize::class];
 
     /**
      * The front end's page and its assets (D-079, D-081): Atrium's routes,
      * but no API routes, so outside the group.
      */
-    private const array PAGE_ROUTES = ['atrium.app', 'atrium.assets'];
+    /**
+     * The `atrium.*` routes that are no JSON API: the page, its assets, and
+     * the MCP server, on by default (McpServerRouteTest covers it).
+     */
+    private const array PAGE_ROUTES = ['atrium.app', 'atrium.assets', 'atrium.mcp'];
 
     protected function defineEnvironment($app): void
     {
@@ -124,6 +134,8 @@ final class RoutesApiTest extends TestCase
         }
 
         $this->assertTrue($routes['atrium.dashboards.widgets.show']->enforcesScopedBindings());
+        $this->assertTrue($routes['atrium.dashboards.shares.update']->enforcesScopedBindings());
+        $this->assertTrue($routes['atrium.dashboards.shares.destroy']->enforcesScopedBindings());
     }
 
     public function test_no_other_route_is_served_under_the_prefix(): void
@@ -137,7 +149,7 @@ final class RoutesApiTest extends TestCase
 
     public function test_every_atrium_route_carries_the_group_middleware_with_authorize_last(): void
     {
-        $this->assertSame(['web', 'auth', Authorize::class], config('atrium.routes.middleware'));
+        $this->assertSame(['api', 'auth:api', Authorize::class], config('atrium.routes.middleware'));
 
         foreach ($this->atriumRoutes() as $name => $route) {
             $middleware = $route->gatherMiddleware();

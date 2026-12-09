@@ -10,39 +10,42 @@
 
 A plug-and-play dashboard for Laravel that other packages can extend.
 
-Atrium serves the dashboard as a JSON API (the shell: navigation, themes, settings panels, search; the user's dashboards and their widgets; the screens packages extend) and renders it with a front end it ships **prebuilt**: one Blade page at `/atrium` loads it, so your application needs no Node and no build step, as with Horizon or Telescope. Packages register a plugin on the PHP side and ship a front-end **module** (their pages, widgets, tabs, settings panels and search, built against Atrium's SDK) that the page loads beside Atrium's own. The host application chooses how users sign in.
+Atrium serves the dashboard as a JSON API (the shell: navigation, themes, settings panels, search; the user's dashboards, their widgets and who they are shared with; the screens packages extend) and renders it with a Nuxt front end it ships **prebuilt**: one Blade page at `/atrium` loads it, so your application needs no Node and no build step, as with Horizon or Telescope. Packages register a plugin on the PHP side and ship a front-end **module** (their pages, widgets, tabs, settings panels and search, built against Atrium's SDK) that the page loads beside Atrium's own. Every API route also has an MCP tool, for AI clients. Users sign in through Laravel Passport.
 
-Upgrading from v1? Atrium 2 removes the Blade dashboard entirely: see the v2.0.0 upgrade guide in [CHANGELOG.md](CHANGELOG.md).
+Upgrading? Atrium 2.1 rebuilds the front end on Nuxt, moves the API to Passport and replaces `shared` dashboards with audience shares: see the v2.1.0 upgrade guide in [CHANGELOG.md](CHANGELOG.md), which also holds the v2.0.0 guide for moving off the Blade dashboard of v1.
 
 ## Installation
 
 ```bash
 composer require refactor-circus/atrium
+php artisan passport:install
 php artisan atrium:install
 php artisan migrate
 ```
 
-Open `/atrium` (`atrium.client_path`). `atrium:install` publishes `config/atrium.php`. The page sits behind your `web` session and `auth` guard; its API is served under `atrium/api` (`atrium.routes.prefix`), with every route named `atrium.*`. Nothing to publish, build or serve besides: the page loads its files from the package (see [The front end](#the-front-end)).
+`passport:install` is Laravel Passport's own install (Atrium requires `laravel/passport`): it makes the encryption keys and the OAuth tables. Give your `api` guard the `passport` driver and your user model Passport's `HasApiTokens` (see [Authentication](#authentication)). There is no other host step: no Node, nothing to publish or build.
 
-Atrium refuses everyone outside the `local` environment until you say who may open it. Define its gate in a service provider:
+Open `/atrium` (`atrium.client_path`). `atrium:install` publishes `config/atrium.php`. The page sits behind your `web` session and `auth` guard; its API is served under `atrium/api` (`atrium.routes.prefix`) behind Passport's `auth:api` guard, with every route named `atrium.*`. Nothing to publish, build or serve besides: the page loads its files from the package (see [The front end](#the-front-end)).
+
+Atrium refuses everyone outside the `local` environment until you say who may open it: grant the `atrium.view` ability (see [Permissions](#permissions)). With a role store such as Guardian, `php artisan guardian:sync-permissions` seeds it into the `admin` and `member` roles. Without one, define it in a service provider:
 
 ```php
 use Illuminate\Support\Facades\Gate;
 
-Gate::define('viewAtrium', fn ($user) => $user->is_admin);
+Gate::define('atrium.view', fn ($user) => $user->is_admin);
 ```
 
-or let your user model decide by implementing `RefactorCircus\Atrium\Domains\Access\Contracts\AtriumUser` (`canAccessAtrium(): bool`), which Atrium asks while no gate is defined (D-086).
+The v2.0 `viewAtrium` gate still lets a user in while you define it. Or let your user model decide by implementing `RefactorCircus\Atrium\Domains\Access\Contracts\AtriumUser` (`canAccessAtrium(): bool`), which Atrium asks while no gate defines access and no role store is installed (D-086).
 
 ## Authentication
 
-Atrium ships no authentication, OAuth server or login UI. Your application's guard signs the user in, and Atrium's `Authorize` middleware then checks the `viewAtrium` gate against that user. By default the page and its API both use the session the page was served in, so there is nothing to configure:
+Atrium ships no login UI: your application signs the user in, and Atrium's `Authorize` middleware then checks the `atrium.view` ability (or the v2.0 `viewAtrium` gate) against that user. The page runs on your session; the API and the [MCP server](#mcp-server) run on [Laravel Passport](https://laravel.com/docs/passport)'s `auth:api` guard (D-008):
 
 ```php
 // config/atrium.php (the defaults)
 'routes' => [
     'prefix' => 'atrium/api',
-    'middleware' => ['web', 'auth', Authorize::class],
+    'middleware' => ['api', 'auth:api', Authorize::class],
 ],
 
 'client' => [
@@ -50,15 +53,37 @@ Atrium ships no authentication, OAuth server or login UI. Your application's gua
 ],
 ```
 
-A guest opening the page is sent to your login route by `auth`; a signed-in user the gate refuses gets 403. The front end sends the session cookie, `X-XSRF-TOKEN` (from Laravel's `XSRF-TOKEN` cookie) and the page's `X-CSRF-TOKEN` on every request to its own origin, so CSRF protection passes. Keep `Authorize::class` last: it must run after the guard.
+The `api` group gives the routes their model binding (`{dashboard:uuid}`), `auth:api` signs the user in, and `Authorize` runs last (D-015). Set Passport up once, as its own docs say:
 
-Every API route answers JSON whatever the `Accept` header: a guest gets `401 {"message":"Unauthenticated."}`, never a redirect. When the API answers 401 (the session expired), the front end reloads the page, and your `auth` middleware sends the user to sign in.
+```bash
+php artisan passport:install
+```
 
-The suite packages' APIs keep their own middleware: to serve one to the page, put `web` and your guard in that package's `routes.middleware` (for example `roster.routes.middleware`).
+```php
+// config/auth.php
+'guards' => [
+    'api' => ['driver' => 'passport', 'provider' => 'users'],
+],
 
-### Another client of the API (Sanctum or Passport tokens)
+// app/Models/User.php
+use Laravel\Passport\Contracts\OAuthenticatable;
+use Laravel\Passport\HasApiTokens;
 
-A front end on another origin, or a script, swaps the session for its guard (`auth:sanctum` for Sanctum, `auth:api` for Passport):
+class User extends Authenticatable implements OAuthenticatable
+{
+    use HasApiTokens;
+}
+```
+
+The page's route runs Passport's `CreateFreshApiToken` after `atrium.client.middleware`, so a user the gate admits gets Passport's `laravel_token` cookie with the page. The front end then calls the API with that cookie and the page's `X-CSRF-TOKEN`, so it holds no token of its own and there is nothing to configure. A guest opening the page is sent to your login route by `auth`; a signed-in user the gate refuses gets 403 and no cookie. Keep `Authorize::class` last in both stacks: it must run after the guard.
+
+Every API route answers JSON whatever the `Accept` header: a guest gets `401 {"message":"Unauthenticated."}`, never a redirect. When the API answers 401 (the session or its cookie expired), the front end reloads the page, and your `auth` middleware sends the user to sign in.
+
+The suite packages' APIs keep their own middleware: to serve one to the page, put your guard in that package's `routes.middleware` (for example `roster.routes.middleware`).
+
+### Another client of the API (Passport or Sanctum tokens)
+
+A script or a front end on another origin sends a Passport access token in the `Authorization` header (`Bearer …`), which `auth:api` already accepts. To use another guard, swap it in (`auth:sanctum` for Sanctum):
 
 ```php
 'routes' => ['middleware' => ['api', 'auth:sanctum', Authorize::class]],
@@ -78,15 +103,17 @@ How a token is obtained, stored and refreshed is up to you: Atrium never reads o
 
 ### The `local` gate fallback
 
-While the `viewAtrium` gate is undefined and the user model does not implement `AtriumUser`, `Authorize` lets **any authenticated user** through when the application runs in the `local` environment, and nobody anywhere else (with one log notice saying how to let them in). Never run a shared dev or staging server with `APP_ENV=local` unless everyone who can sign in there may see the dashboard: define the gate instead.
+While neither the `atrium.view` gate nor the v2.0 `viewAtrium` gate is defined, no role store is installed and the user model does not implement `AtriumUser`, `Authorize` lets **any authenticated user** through when the application runs in the `local` environment, and nobody anywhere else (with one log notice saying how to let them in). Never run a shared dev or staging server with `APP_ENV=local` unless everyone who can sign in there may see the dashboard: grant `atrium.view` instead. Once a role store is installed it has the final word, in `local` too.
 
 ## The front end
 
-Atrium's front end is Vue 3 with Nuxt UI 4, Vue Router, Pinia, vue-i18n and VueUse, built with Vite and committed to the package's `dist/`. It provides the shell (the section rail, ⌘K, theme switching), the dashboard page with its grid editor and dashboard switcher, the settings pages, and screens with their tabs and sections. Its sources live in `ui/` (D-079).
+Atrium's front end is a Nuxt 4 app (`ssr: false`, client-only, no Nitro server) with Nuxt UI 4 and Pinia as Nuxt modules, Vue Router, vue-i18n and VueUse, built with `pnpm -C ui build` and committed to the package's `dist/`. It provides the shell (the section rail, ⌘K, theme switching), the dashboard page with its grid editor and dashboard switcher (with sharing and clone), the settings pages, and screens with their tabs and sections. Its sources live in `ui/` (D-079); the Nuxt app is `ui/app`.
 
 ### Serving
 
-One Blade view, `atrium::app`, answers every path under `atrium.client_path` (default `/atrium`); the front end routes from there (`/atrium/roster/users/5`). It renders the import map of the shared modules, Atrium's and every module's stylesheets, the boot data (the API's URL, `client_path`, the signed-in user, the locale, the CSRF token, the active integrations and the modules loaded) and one `<script type="module">` per module before Atrium's own. A CSP nonce set with `Vite::useCspNonce()` goes on every script.
+One Blade view, `atrium::app`, answers every path under `atrium.client_path` (default `/atrium`); the front end routes from there (`/atrium/roster/users/5`). It writes, in order: the colour-mode script and the `window.Atrium` queue; Nuxt's runtime config, `window.__NUXT__`, whose `app.baseURL` is `client_path` and whose `buildAssetsDir` and `cdnURL` point at the asset route, so one committed build serves any `client_path`; the import map of the shared modules, then Atrium's and every module's stylesheets; the boot data (the API's URL, `client_path`, the signed-in user, the locale, the CSRF token, the active integrations and the modules loaded); the mount point `#__nuxt` (`<div id="__nuxt">`, which replaced v2's `#atrium`) and one `<script type="module">` per module; and Nuxt's entry, last. A CSP nonce set with `Vite::useCspNonce()` goes on every script.
+
+Boot order is fixed: every module's script declares the module before Nuxt's entry runs; a client plugin then installs the modules (skipping one whose integration is inactive, and reporting one that throws with `console.error` while the rest still load), adds the integration guard, and only then does the router make its first navigation and the app mount.
 
 The files come straight from the packages through one route, `/vendor/atrium/{owner}/{version}/{path}` (`atrium.assets.path`), each URL carrying its build's hash and cached for a year: no `vendor:publish`, nothing in `public/`, nothing stale after `composer update`, the same on Octane and Vapor (D-081). Put a CDN in front of the route if you like. Only front-end files (scripts, stylesheets, fonts, images) inside a build's folder are ever served.
 
@@ -155,12 +182,12 @@ or with `atrium.scripts` and `atrium.styles` in the config. Such a script calls 
 
 ### The shared modules and the SDK
 
-The page's import map gives every module Atrium's own copy of `vue`, `vue-router`, `pinia`, `vue-i18n`, `@vueuse/core`, `openapi-fetch`, `@refactor-circus/atrium` (the SDK: the registry, the `useAtrium*` composables, the `Atrium*` components, the module contract and the types) and `@refactor-circus/atrium/ui` (Nuxt UI's components and composables, styled by Atrium's theme). The list is a versioned API (`ATRIUM_SHARED_API`, `1.0`): removing a specifier or a library's new major is a new major, and a module built for another major is not loaded.
+The page's import map gives every module Atrium's own copy of `vue`, `vue-router`, `pinia`, `vue-i18n`, `@vueuse/core`, `openapi-fetch`, `@refactor-circus/atrium` (the SDK: the registry, the `useAtrium*` composables, the `Atrium*` components, the module contract and the types) and `@refactor-circus/atrium/ui` (Nuxt UI's components and composables, styled by Atrium's theme). Each specifier maps to an entry of the Nuxt build with its exports kept, so a module shares the app's own `vue`, router and Pinia store. The list is a versioned API (`ATRIUM_SHARED_API`, `2.0` since Atrium 2.1): removing a specifier or a library's new major is a new major, and a module built for another major is not loaded. A module built for `1.x` (against the v2.0 SDK) is refused, and the others still load: rebuild it against the v2.1 SDK, with no change to its code (D-009).
 
 The SDK is `ui/sdk` in this repository. A module installs it as a development dependency from the release it targets, and builds with its Vite preset:
 
 ```json
-"devDependencies": { "@refactor-circus/atrium": "github:refactor-circus/atrium#v2.0.0&path:ui/sdk" }
+"devDependencies": { "@refactor-circus/atrium": "github:refactor-circus/atrium#v2.1.0&path:ui/sdk" }
 ```
 
 ```ts
@@ -497,13 +524,13 @@ The front end calls each package where its API is served:
 
 When neither applies, the integration does not register, and Atrium logs one `warning` per process naming `{pkg}.routes.enabled` and `atrium.integrations.{pkg}.api_base`.
 
-Guardian, Polycart and Roster ship with their API off (`guardian.routes.enabled`, `polycart.routes.enabled` and `roster.routes.enabled` are `false`), so their integrations stay away until you turn the API on, behind your authentication middleware:
+Every suite package serves its API by default (`{pkg}.routes.enabled`: `guardian.routes.enabled`, `polycart.routes.enabled`, `roster.routes.enabled` and the rest are on since the suite's 2.1 releases), behind Passport's `auth:api`. Keep an authentication middleware in each package's `routes.middleware` (swap in `auth:sanctum` to use Sanctum); a package whose API you turn off keeps its integration away:
 
 ```php
-// config/polycart.php (and config/guardian.php and config/roster.php alike)
+// config/polycart.php (and every suite package alike)
 'routes' => [
-    'enabled' => true,
-    'middleware' => ['api', 'auth:sanctum'],
+    'enabled' => filter_var(env('POLYCART_ROUTES_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+    'middleware' => ['api', 'auth:api'],
 ],
 ```
 
@@ -616,7 +643,7 @@ pnpm -C ui generate:client   # regenerate ui/sdk/src/client/schema.d.ts
 
 [refactor-circus/guardian](https://github.com/Refactor-Circus/Guardian) is the suite's security package, and Atrium hosts its screens: the current user's security settings (`/guardian/security`), roles, permissions and role assignments (which moved from Roster), one user's security (`/guardian/users/:user`), the security log, lockouts, IP rules, two-factor policies, the password policy, SSO connections and SCIM tokens. All of them sit in one "Security" nav group.
 
-**Turn its API on behind your auth.** Guardian ships with `guardian.routes.enabled` off, so the integration stays away (with one warning) until you turn it on in `config/guardian.php`, behind your authentication middleware, as above. Its API base is then `/` plus `guardian.routes.prefix` (`/guardian`). The integration registers whether or not Roster is installed; only its hooks on Roster's screens need Roster.
+**Its API, behind your auth.** Guardian serves its API by default (`guardian.routes.enabled`), behind its authentication middleware, as above; with it off, the integration stays away (with one warning). Its API base is then `/` plus `guardian.routes.prefix` (`/guardian`). The integration registers whether or not Roster is installed; only its hooks on Roster's screens need Roster.
 
 **Scope types.** Scoped roles, assignments and two-factor policies name a scope by the morph type Guardian stores. `atrium.integrations.guardian.scope_types` maps each scope key to it:
 
@@ -663,7 +690,7 @@ export default defineAtriumModule({
 
 The integrations port v1's screens, with three departures, each listed in the CHANGELOG:
 
-- **No permission-filtered navigation (D-031).** Integration nav items show to everyone the `viewAtrium` gate admits while the integration is active. A screen shows a no-access state on the package's 403, a widget a no-access card, and a search source is dropped. Use the feature flags above to hide a whole integration from someone.
+- **No permission-filtered navigation (D-031).** Integration nav items show to everyone `atrium.view` admits while the integration is active. A screen shows a no-access state on the package's 403, a widget a no-access card, and a search source is dropped. Use the feature flags above to hide a whole integration from someone.
 - **Operator mode is gone (D-032).** `impex.atrium.show_all` and `polycart.atrium.show_all` have no v2 API, so every list shows what the package API returns for the signed-in user.
 - **Actions without a v2 route are left out (D-032).** Each is named in a `// Not ported (D-032)` comment in the package's module (`atrium/src/atrium.ts`, or the area's index page for Roster and Showroom) and in the CHANGELOG.
 
@@ -673,13 +700,123 @@ The Feature flags screen of [refactor-circus/pennantplus](https://github.com/Ref
 
 Returning a `WidgetDefinition` makes a widget *available* in the widget picker. It does not put it on anyone's dashboard. Only a user adding it does that.
 
-Users keep as many dashboards as they like. Each dashboard belongs to one user, and a dashboard can be marked shared so everyone sees it. Reading never creates one: a user with no dashboard gets `{"data": null}` from `GET dashboard`, and the front end creates their first with `POST dashboards`.
+Users keep as many dashboards as they like. Each dashboard belongs to one user, who can share it with other users (or teams, roles, any audience the host defines); a global dashboard belongs to no one and everyone sees it (see [Sharing and global dashboards](#sharing-and-global-dashboards)). Dashboards are named by their `uuid` in every route, input and payload (D-006). Reading never creates one: a user with no dashboard they may view gets 404 from `GET dashboard`, and the front end creates their first with `POST dashboards`.
 
-Each placement has a `uuid`. A widget that is slow to resolve can be marked `->lazy()`: the dashboard is sent without its `data`, and the front end fetches it afterwards from `atrium.dashboards.widgets.show` (`GET dashboards/{dashboard:slug}/widgets/{widget:uuid}`), behind the same gate and policies. A lazy widget's failure affects only its own response.
+Each placement has a `uuid`. A widget that is slow to resolve can be marked `->lazy()`: the dashboard is sent without its `data`, and the front end fetches it afterwards from `atrium.dashboards.widgets.show` (`GET dashboards/{dashboard:uuid}/widgets/{widget:uuid}`), behind the same gate and policies. A lazy widget's failure affects only its own response.
 
 When a plugin is uninstalled, its placements are kept and sent with `component: null` (an orphan), and the front end says the widget is unavailable. A layout save never deletes an orphan, so a plugin that is disabled for a while gets its widgets back.
 
-A layout save (`PUT dashboards/{dashboard:slug}/layout`) sends the full layout: placements are identified by `uuid`, a placement without one is new, and a placement left out is deleted. Every dashboard has a `version` that each layout or dashboard update increments; both requests send the `version` they were made from, and a stale one gets 409 and changes nothing, so the front end reloads the dashboard and tells the user.
+A layout save (`PUT dashboards/{dashboard:uuid}/layout`) sends the full layout: placements are identified by `uuid`, a placement without one is new, and a placement left out is deleted. Every dashboard has a `version` that each layout or dashboard update increments; both requests send the `version` they were made from, and a stale one gets 409 and changes nothing, so the front end reloads the dashboard and tells the user.
+
+Widgets render as the user viewing the dashboard, not as its owner: a widget's `authorize()` and its integration's flags are asked for the viewer, and a placement the viewer may not use is hidden from them.
+
+## Sharing and global dashboards
+
+A dashboard is one of three kinds to a user, sent as its `permission`:
+
+- **`owner`**: their own. They may do anything with it: rename, lay out, change placement settings, delete, share and unshare.
+- **`edit`**: shared with one of their audiences with `edit`. They may rename it, lay it out and change its placement settings, but not delete, share or unshare it.
+- **`view`**: shared with `view` only, or a global dashboard (below). They may open and clone it.
+
+When several of a user's shares reach one dashboard, the strongest wins. A dashboard a user may not view answers 404, never 403, on every route and MCP tool, so its uuid reveals nothing. The payload says which kind it is: `is_global`, `owned` (a boolean for the current user) and `permission`.
+
+### Shares
+
+The owner shares a dashboard from the dashboard switcher's share dialog, or through the API:
+
+| Name | Method and path | Does |
+| --- | --- | --- |
+| `atrium.dashboards.shares.index` | `GET dashboards/{dashboard:uuid}/shares` | The dashboard's shares |
+| `atrium.dashboards.shares.store` | `POST dashboards/{dashboard:uuid}/shares` | Shares it with `{audience_type, audience_id, permission, label}`: 201 for a new audience, 200 when that audience already had a share (both `permission` and `label` are replaced, D-014) |
+| `atrium.dashboards.shares.update` | `PATCH dashboards/{dashboard:uuid}/shares/{share:uuid}` | Changes one share's `permission` or `label` |
+| `atrium.dashboards.shares.destroy` | `DELETE dashboards/{dashboard:uuid}/shares/{share:uuid}` | Removes one share: 204 |
+
+A share is `{uuid, audience_type, audience_id, label, permission}`. `audience_type` is an alias from `atrium.audiences.types`, `audience_id` the audience model's key, `permission` `view` or `edit`, and `label` the name the owner types for it (required; Atrium never derives it from the audience, D-003). Only the owner may list, add, change or remove shares. A refused share is a 422 keyed by its field: an unknown alias (`audience_type`), a key no audience model has (`audience_id`), sharing with yourself (`audience_id`), a global dashboard (`dashboard`), another permission (`permission`), a missing label (`label`). The `audience_id` check lets an owner learn which keys exist, which is accepted.
+
+### Audiences
+
+An audience is anything a dashboard can be shared with. `atrium.audiences.types` maps each alias to its Eloquent model; by default only `user`, the model of your default guard's auth provider (a provider that is not Eloquent, or has no model, throws a clear error at first use). Add your own:
+
+```php
+// config/atrium.php
+'audiences' => [
+    'types' => [
+        'user' => null,                 // null: your auth provider's model
+        'team' => App\Models\Team::class,
+    ],
+    'resolver' => App\Atrium\TeamAudienceResolver::class,
+],
+```
+
+`atrium.audiences.resolver` names the class that says which audiences a user belongs to, implementing `RefactorCircus\Atrium\Contracts\ResolvesAudiences`. The default `UserAudienceResolver` returns the user alone, so team shares need your own:
+
+```php
+use Illuminate\Database\Eloquent\Model;
+use RefactorCircus\Atrium\Contracts\ResolvesAudiences;
+
+final class TeamAudienceResolver implements ResolvesAudiences
+{
+    /** @return array<string, list<int|string>> */
+    public function audiences(Model $user): array
+    {
+        return [
+            'user' => [$user->getKey()],
+            'team' => $user->teams()->pluck('id')->all(),
+        ];
+    }
+}
+```
+
+A share reaches everyone the resolver puts in its audience, so return only the audiences a user truly belongs to. Atrium asks it once per request (a scoped binding, fresh for every Octane request) however many dashboards it checks. The shares table stores `audience_id` as a string, so integer, uuid and ulid keys all work. Deleting an audience model deletes its shares (each one, so its events fire); a soft delete keeps them until the model is force-deleted.
+
+### Global dashboards
+
+A global dashboard (`is_global: true`) has no owner and every user sees it; it cannot be shared, since it already reaches everyone. Creating one, changing or laying it out, deleting it, and turning any dashboard global or back needs the ability named by `atrium.abilities.manage_global_dashboards` (default `atrium.dashboards.manage-global`, see [Permissions](#permissions)). Until a role store or the Gate grants it, every such request is denied, so grant it to the people you trust to change what everyone sees. With Guardian, give it to a role; without a role store, define it:
+
+```php
+Gate::define('atrium.dashboards.manage-global', fn ($user) => $user->is_admin);
+```
+
+The `manageAtriumGlobalDashboards` gate (its name before D-019, `Gate::define('manageAtriumGlobalDashboards', ...)`) still grants it while you define it.
+
+For a global dashboard, `owned` is false and `permission` is `edit` for a user with the ability and `view` for anyone else. Sending `is_global` with `atrium.dashboards.store` or `atrium.dashboards.update` sets it. Turning a dashboard global, in one transaction, drops its owner, deletes its shares (their events fire) and clears `is_default`; turning it back makes the user who did it the owner. `is_default` stays per owner and cannot be set on a global dashboard.
+
+### The default dashboard
+
+`atrium.dashboards.default` (`GET dashboard`), and `DashboardManager::current()`, open the user's own `is_default` dashboard; else the first global one by `sort`, then name; else the first dashboard they may view, by `sort`, name, then id. With none, the route answers 404 and the manager returns null.
+
+Only the owner may change a dashboard's `is_default`: a user with an edit share who sends a different value gets a 422 keyed `is_default` (a `validation` error from the MCP tool), since the flag is the owner's.
+
+## Cloning a dashboard
+
+`atrium.dashboards.clone` (`POST dashboards/{dashboard:uuid}/clone`, with an optional `{name}`) copies any dashboard the user may view, from the dashboard switcher or the API. It answers 201 with the new dashboard.
+
+- The copy is the user's own: not global, not their default, with new uuids and `version` 1.
+- Every placement is copied with its settings, in one transaction, including placements of widgets that are no longer installed. Shares are not copied.
+- The name defaults to `"{name} (copy)"`, shortened to fit the name's maximum length.
+- A dashboard the user may not view answers 404.
+
+## Widget settings
+
+A widget can declare the settings its placements take: Laravel validation rules keyed by setting, and default values. Both are optional; a widget without `settings()` accepts any settings, as in v2.
+
+```php
+WidgetDefinition::make('billing.revenue')
+    ->label('Revenue')
+    ->settings([
+        'limit' => ['required', 'integer', 'min:1', 'max:50'],
+        'currency' => ['string', 'size:3'],
+    ])
+    ->defaults([
+        'limit' => 10,
+        'currency' => 'EUR',
+    ])
+    ->resolve(fn (array $settings) => Invoice::latestRevenue($settings['limit'], $settings['currency']));
+```
+
+- **Validated on every save.** Each layout save validates the settings of every placement of an installed widget, merged over the widget's defaults, including placements sent back unchanged: a placement saved before a rule was added fails the save until it is fixed. A failure is a 422 keyed `widgets.{i}.settings.{key}`, where `i` is the placement's index in the request (on MCP, a `validation` error with the same keys). Placements of uninstalled widgets keep their stored settings unchecked.
+- **Defaults are merged on read, never stored.** Settings are stored exactly as sent. The defaults are merged in when the placement is sent and when its resolver runs (`WidgetDefinition::settingsFor()`), so changing a default later reaches every placement that never set it.
+- **The catalogue.** `atrium.widgets.index` sends each widget's `defaults` as a JSON object (`{}` when there are none) and its `settings` as a list of `{key, required}`, `required` being true when the key's rules hold `required`. The front end shows a settings form per placement in the dashboard's edit mode for widgets that have settings, with the 422's errors beside their fields.
 
 ## Theming
 
@@ -739,7 +876,7 @@ Atrium::theme(Theme::make('grove')->label('Grove')->swatch('#15803d')->icon('i-l
 ]));
 ```
 
-Set the `-dark` tokens as well as the light ones, so dark mode stays readable in your theme. Tokens a theme leaves out keep Atrium's defaults (in `ui/sdk/css/theme.css`, which Atrium's stylesheet, `ui/app/src/assets/atrium.css`, and every module's share).
+Set the `-dark` tokens as well as the light ones, so dark mode stays readable in your theme. Tokens a theme leaves out keep Atrium's defaults (in `ui/sdk/css/theme.css`, which Atrium's stylesheet, `ui/app/app/assets/atrium.css`, and every module's share).
 
 The switcher shows only when there is more than one theme and the feature named by `switcher_feature` is on, asked through Atrium's feature resolver. By default that is Atrium's `ThemeSwitcherFeature`, a Pennant feature that is on globally until you set its global value, and that every user follows until they are given their own. Once your feature resolver asks Pennant (`Atrium::resolveFeaturesUsing()`, see [Who sees what](#who-sees-what)), you turn it off globally or for particular users with Pennant, or from the PennantPlus integration's feature flags screen (`/pennantplus/features`). Atrium does not require Pennant: with no feature resolver registered every feature is on, so the switcher always shows. Set `switcher_feature` to `null` for the same, or to a feature name of your own. While the switcher is hidden, everyone sees the default theme.
 
@@ -873,15 +1010,20 @@ Every route sits under `atrium.routes.prefix` and `atrium.routes.middleware`, is
 | Name | Method and path | Answers |
 | --- | --- | --- |
 | `atrium.shell` | `GET shell` | The app and user, navigation (each item with its `live` key or null), themes, settings panel summaries, `search` (`min_length`, `per_source` and the client-side `sources`), `integrations`, `locale` and `api_version` |
-| `atrium.dashboards.default` | `GET dashboard` | The user's default dashboard, or `{"data": null}` |
-| `atrium.dashboards.index` | `GET dashboards` | The dashboards the user may see |
-| `atrium.dashboards.show` | `GET dashboards/{dashboard:slug}` | A dashboard with its placements, and `meta.abilities` |
+| `atrium.dashboards.default` | `GET dashboard` | The dashboard to open first (see [The default dashboard](#the-default-dashboard)), or 404 |
+| `atrium.dashboards.index` | `GET dashboards` | The dashboards the user may see: their own, every global one, and those shared with them |
+| `atrium.dashboards.show` | `GET dashboards/{dashboard:uuid}` | A dashboard with its placements, and `meta.abilities` |
 | `atrium.dashboards.store` | `POST dashboards` | 201 and the new dashboard |
-| `atrium.dashboards.update` | `PUT dashboards/{dashboard:slug}` | The renamed dashboard; needs `version` (409 when stale) |
-| `atrium.dashboards.destroy` | `DELETE dashboards/{dashboard:slug}` | 204 |
-| `atrium.dashboards.layout` | `PUT dashboards/{dashboard:slug}/layout` | The dashboard with its new layout; needs `version` (409 when stale) |
-| `atrium.dashboards.widgets.show` | `GET dashboards/{dashboard:slug}/widgets/{widget:uuid}` | One placement with its data (a lazy widget's) |
-| `atrium.widgets.index` | `GET widgets` | The widget catalogue for the picker |
+| `atrium.dashboards.update` | `PUT dashboards/{dashboard:uuid}` | The renamed dashboard; needs `version` (409 when stale) |
+| `atrium.dashboards.destroy` | `DELETE dashboards/{dashboard:uuid}` | 204 |
+| `atrium.dashboards.layout` | `PUT dashboards/{dashboard:uuid}/layout` | The dashboard with its new layout; needs `version` (409 when stale) |
+| `atrium.dashboards.widgets.show` | `GET dashboards/{dashboard:uuid}/widgets/{widget:uuid}` | One placement with its data (a lazy widget's) |
+| `atrium.dashboards.clone` | `POST dashboards/{dashboard:uuid}/clone` | 201 and the user's copy (see [Cloning a dashboard](#cloning-a-dashboard)) |
+| `atrium.dashboards.shares.index` | `GET dashboards/{dashboard:uuid}/shares` | The dashboard's shares (see [Shares](#shares)) |
+| `atrium.dashboards.shares.store` | `POST dashboards/{dashboard:uuid}/shares` | 201 for a new share, 200 for an existing audience's |
+| `atrium.dashboards.shares.update` | `PATCH dashboards/{dashboard:uuid}/shares/{share:uuid}` | The changed share |
+| `atrium.dashboards.shares.destroy` | `DELETE dashboards/{dashboard:uuid}/shares/{share:uuid}` | 204 |
+| `atrium.widgets.index` | `GET widgets` | The widget catalogue for the picker, with each widget's `defaults` and `settings` |
 | `atrium.search` | `GET search?q=` | Search results |
 | `atrium.settings.index` | `GET settings` | Settings panel summaries and the `atrium.settings` screen |
 | `atrium.settings.show` | `GET settings/{panel}` | One panel with its data and the `atrium.settings-panel` screen |
@@ -889,7 +1031,39 @@ Every route sits under `atrium.routes.prefix` and `atrium.routes.middleware`, is
 
 Plugin routes follow, under `plugins/{key}` and named `atrium.plugins.{key}.*`.
 
-A dashboard is `{slug, name, is_default, version, widgets}`; abilities (`update`, `delete`) are in `meta.abilities`, never in the body. Each placement is `{uuid, key, component, title, icon, lazy, grid, settings}`, plus `data` when it is not lazy.
+A dashboard is `{uuid, name, is_default, is_global, owned, permission, version, widgets}`; abilities (`update`, `delete`, `share`, `clone`) are in `meta.abilities`, never in the body. Each placement is `{uuid, key, component, title, icon, lazy, grid, settings}` (its settings merged over the widget's defaults), plus `data` when it is not lazy.
+
+## MCP server
+
+Atrium serves an MCP server ([laravel/mcp](https://github.com/laravel/mcp)) with one tool for every `atrium.*` API route, so an AI client can do what the front end does: open and lay out dashboards, share and clone them, search, read settings and screens. It is configured under `atrium.mcp`, in the shape every suite package shares (D-020):
+
+```php
+// config/atrium.php
+'mcp' => [
+    'web' => [
+        'enabled' => filter_var(env('ATRIUM_MCP_WEB_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+        'route' => 'mcp/atrium',
+        'middleware' => ['api', 'auth:api', Authorize::class],
+    ],
+    'local' => [
+        'enabled' => filter_var(env('ATRIUM_MCP_LOCAL_ENABLED', env('APP_ENV') === 'local'), FILTER_VALIDATE_BOOLEAN),
+        'handle' => 'atrium',
+    ],
+],
+```
+
+- **Over HTTP.** `atrium.mcp.web.enabled` is on by default; set `ATRIUM_MCP_WEB_ENABLED=false` to turn it off (read as a boolean, so `"false"` or `"off"` from an env file counts). While it is off, neither the server's route nor the OAuth routes exist.
+- **Where it is.** `atrium.mcp.web.route` (default `mcp/atrium`) is the server's URL path on your application, served as the route `atrium.mcp`, so a client connects to `https://your-app.test/mcp/atrium`.
+- **Who may use it.** `atrium.mcp.web.middleware` defaults to the `api` group, Passport's guard, then the `atrium.view` ability (`['api', 'auth:api', Authorize::class]`). While the server is on, Atrium also registers laravel/mcp's OAuth discovery and client registration routes (`Mcp::oauthRoutes()`), so an MCP client signs the user in through Passport: run `php artisan passport:install` once, as for the API. Never drop the guard (an authentication middleware) from the middleware, and keep `Authorize::class` last.
+- **Locally.** `atrium.mcp.local.enabled` serves the same server over stdio as `php artisan mcp:start atrium` (`atrium.mcp.local.handle`). It is on only while `APP_ENV` is `local` (`ATRIUM_MCP_LOCAL_ENABLED` overrides it), for local development.
+
+Each tool is named after its route, with dots as dashes: `atrium-dashboards-show` for `atrium.dashboards.show`, `atrium-dashboards-shares-store` for `atrium.dashboards.shares.store`. The server offers them through tool search. A tool works as its route does, as the signed-in user: it runs the same `atrium.view` check, finds dashboards by uuid among those the user may view, asks the same policies, validates with the same Data `rules()` and calls the same action or service, so no behaviour lives in a tool.
+
+- **Results.** A tool answers with the route's resource payload as structured content, with an `outputSchema` built from the resource's `schema()`. The shell, search, settings and screen tools send their payload arrays with no `outputSchema`, as their routes have no resource. The destroy and unshare tools answer with a line of text.
+- **Errors.** A refusal is an `isError` result with a `code` and a `message`: `forbidden` (403), `not_found` (404), `validation` (422, with `errors` keyed by field, such as `widgets.0.settings.limit`) or `conflict` (409, a stale `version`).
+- **Annotations.** Read tools carry `#[IsReadOnly]`; the destroy and unshare tools `#[IsDestructive]`; the update, layout and share-update tools `#[IsIdempotent]`, as does the default-dashboard tool, a read that is also `#[IsReadOnly]`. Clone and share carry none.
+
+`RefactorCircus\Atrium\Testing\Parity::check()` compares the routes with the tools and returns `['missing' => [...], 'stray' => [...]]`; `tests/Feature/Mcp/ParityTest.php` fails when either list is not empty, so a new route cannot ship without its tool. `atrium.app`, `atrium.assets` and `atrium.mcp` itself are excluded, and so is every plugin route (`atrium.plugins.*`, the `Parity::PLUGIN_ROUTES` prefix): those are the plugins' own and need no Atrium tool.
 
 ## Events
 
@@ -897,7 +1071,7 @@ Atrium announces everything it does, so a host application can react without pat
 
 ### Model events
 
-`DashboardModel` and `DashboardWidgetModel` fire a class-based event for every Eloquent hook: `retrieved`, `creating`, `created`, `updating`, `updated`, `saving`, `saved`, `deleting`, `deleted`, and `replicating`. They live beside the models in `RefactorCircus\Atrium\Domains\Dashboard\Events` and are named `{Entity}{Hook}Event`, such as `DashboardCreatingEvent` or `DashboardWidgetDeletedEvent`. The model is a typed property (`$event->dashboard`, `$event->widget`) and is also available as `$event->model()`, alongside `$event->hook()`.
+`DashboardModel`, `DashboardWidgetModel` and `DashboardShareModel` fire a class-based event for every Eloquent hook: `retrieved`, `creating`, `created`, `updating`, `updated`, `saving`, `saved`, `deleting`, `deleted`, and `replicating`. They live beside the models in `RefactorCircus\Atrium\Domains\Dashboard\Events` and are named `{Entity}{Hook}Event`, such as `DashboardCreatingEvent`, `DashboardWidgetDeletedEvent` or `DashboardShareDeletedEvent`. The model is a typed property (`$event->dashboard`, `$event->widget`, `$event->share`) and is also available as `$event->model()`, alongside `$event->hook()`.
 
 ```php
 use RefactorCircus\Atrium\Domains\Dashboard\Events\DashboardSavingEvent;
@@ -919,6 +1093,10 @@ Every action dispatches a start event before it does any work, carrying the inpu
 | `UpdateDashboardAction` | `DashboardUpdatingActionEvent` (`dashboard`, `data`) | `DashboardUpdatedActionEvent` (`dashboard`) |
 | `DeleteDashboardAction` | `DashboardDeletingActionEvent` (`dashboard`) | `DashboardDeletedActionEvent` (`dashboard`) |
 | `SaveDashboardLayoutAction` | `DashboardLayoutSavingActionEvent` (`dashboard`, `data`) | `DashboardLayoutSavedActionEvent` (`dashboard`, `widgetKeys`) |
+| `ShareDashboardAction` | `DashboardSharingActionEvent` (`dashboard`, `data`) | `DashboardSharedActionEvent` (`share`) |
+| `UpdateDashboardShareAction` | `DashboardShareUpdatingActionEvent` (`share`, `data`) | `DashboardShareUpdatedActionEvent` (`share`) |
+| `UnshareDashboardAction` | `DashboardUnsharingActionEvent` (`share`) | `DashboardUnsharedActionEvent` (`share`) |
+| `CloneDashboardAction` | `DashboardCloningActionEvent` (`dashboard`, `data`, `actor`) | `DashboardClonedActionEvent` (`dashboard`, the copy, and `source`) |
 
 ```php
 use RefactorCircus\Atrium\Domains\Dashboard\Events\DashboardLayoutSavedActionEvent;
@@ -946,25 +1124,38 @@ use RefactorCircus\Keystone\Contracts\ActionFinishedEvent;
 Event::listen(ActionFinishedEvent::class, fn (ActionFinishedEvent $event) => Log::info(class_basename($event)));
 ```
 
-Reach for action events for business side effects such as notifications and integrations. Use model events for data concerns such as auditing and derived columns. When testing, fake only the events you assert on: a bare `Event::fake()` also stops the model hook that slugs a new dashboard.
+Reach for action events for business side effects such as notifications and integrations. Use model events for data concerns such as auditing and derived columns. When testing, fake only the events you assert on: a bare `Event::fake()` also stops every model event listener, the share cleanup included.
 
 ## Authorization
 
 Access is checked in two layers:
 
-1. **The dashboard gate.** The `Authorize` middleware checks `config('atrium.gate')` (`viewAtrium` by default) on every Atrium and plugin route, after your guard (see [Authentication](#authentication)).
+1. **The dashboard gate.** The `Authorize` middleware checks `config('atrium.gate')` (`atrium.view` by default, see [Permissions](#permissions)) on every Atrium and plugin route and the MCP server, after your guard (see [Authentication](#authentication)).
 2. **Model policies.** Every dashboard request is then checked against the policy registered for the model it touches, from `config('atrium.policies')`:
 
 | Endpoint | Request | Ability |
 | --- | --- | --- |
-| `POST dashboards` | `StoreDashboardRequest` | `create` on `DashboardModel::class` |
-| `PUT dashboards/{dashboard:slug}` | `UpdateDashboardRequest` | `update` on the dashboard |
-| `DELETE dashboards/{dashboard:slug}` | `DeleteDashboardRequest` | `delete` on the dashboard |
-| `PUT dashboards/{dashboard:slug}/layout` | `SaveDashboardLayoutRequest` | `update` on the dashboard, `delete` on each placement it removes, and `create` on `DashboardWidgetModel::class` when it places any |
+| `POST dashboards` | `StoreDashboardRequest` | `create` on `DashboardModel::class`, and `manageGlobal` for a global one |
+| `PUT dashboards/{dashboard:uuid}` | `UpdateDashboardRequest` | `update` on the dashboard, and `manageGlobal` when `is_global` changes |
+| `DELETE dashboards/{dashboard:uuid}` | `DeleteDashboardRequest` | `delete` on the dashboard |
+| `PUT dashboards/{dashboard:uuid}/layout` | `SaveDashboardLayoutRequest` | `update` on the dashboard, `delete` on each placement it removes, and `create` on `DashboardWidgetModel::class` when it places any |
+| `POST dashboards/{dashboard:uuid}/clone` | `CloneDashboardRequest` | `clone` on the dashboard |
+| `dashboards/{dashboard:uuid}/shares` (all four) | `IndexDashboardShareRequest` and the rest | `share` on the dashboard, through `DashboardSharePolicy` |
 
-A dashboard response's `meta.abilities` says whether the user may `update` and `delete` it, asked through the same policies, so the front end shows only the controls that would succeed.
+A dashboard the user may not `view` is never found: its uuid answers 404 before any ability is asked. A dashboard response's `meta.abilities` says whether the user may `update`, `delete`, `share` and `clone` it, asked through the same policies, so the front end shows only the controls that would succeed.
 
-The bundled `DashboardPolicy` lets a dashboard's owner do anything, lets everyone view a shared dashboard, and refuses everything else, including guests. `DashboardWidgetPolicy` defers to the dashboard through the Gate: reading a placement needs `view` on its dashboard, changing one needs `update`. So a replacement dashboard policy governs its widgets too.
+The bundled `DashboardPolicy` follows [Sharing and global dashboards](#sharing-and-global-dashboards): the owner may do anything; an `edit` share may update; anyone who may view may clone; a global dashboard is managed through the `atrium.dashboards.manage-global` ability (or the `manageAtriumGlobalDashboards` gate (its name before D-019)); everything else is refused, guests included. `DashboardWidgetPolicy` defers to the dashboard through the Gate: reading a placement needs `view` on its dashboard, changing one needs `update`. `DashboardSharePolicy` defers to `share` on the dashboard. So a replacement dashboard policy governs its widgets and shares too.
+
+### Turning authorization off
+
+`atrium.authorization.enabled` (`ATRIUM_AUTHORIZATION_ENABLED`) is on by default, with the same meaning in every suite package (D-020). Off, every signed-in user passes Atrium's ability checks: the `atrium.view` gate and the `atrium.dashboards.manage-global` ability, so anyone who can sign in opens Atrium and manages global dashboards. Your guard still authenticates every request (a guest still gets 401), and dashboard ownership and shares still decide personal dashboards: the policies above run either way, so a user never sees or changes another's dashboard that is not shared with them. It is a security setting: leave it on in production. A published config from v2.0 with a plain `'authorization' => false` is still read.
+
+```php
+// config/atrium.php
+'authorization' => [
+    'enabled' => filter_var(env('ATRIUM_AUTHORIZATION_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+],
+```
 
 Swap a policy by pointing the model at your own class, typically one extending the bundled policy:
 
@@ -973,6 +1164,7 @@ Swap a policy by pointing the model at your own class, typically one extending t
 'policies' => [
     DashboardModel::class => App\Policies\AtriumDashboardPolicy::class,
     DashboardWidgetModel::class => DashboardWidgetPolicy::class,
+    DashboardShareModel::class => DashboardSharePolicy::class,
 ],
 ```
 
@@ -983,12 +1175,26 @@ use Illuminate\Database\Eloquent\Model;
 
 class AtriumDashboardPolicy extends DashboardPolicy
 {
-    public function update(Model $user, DashboardModel $dashboard): bool
+    // Admins may also delete the dashboards shared with them.
+    public function delete(Model $user, DashboardModel $dashboard): bool
     {
-        return parent::update($user, $dashboard) || ($dashboard->is_shared && $user->is_admin);
+        return parent::delete($user, $dashboard) || ($user->is_admin && $user->can('view', $dashboard));
     }
 }
 ```
+
+## Permissions
+
+Atrium declares its abilities in Keystone's `Abilities` registry (`RefactorCircus\Atrium\Support\Authorization\AtriumAbilities`, D-019), so a role store such as Guardian lists them, seeds its default roles with them (`php artisan guardian:sync-permissions`) and grants them:
+
+| Ability | Allows | Granted to |
+| --- | --- | --- |
+| `atrium.view` | Opening Atrium: its page, its API and its MCP server, with the user's own dashboards and those shared with them. | `admin`, `member` |
+| `atrium.dashboards.manage-global` | Creating, editing, laying out, sharing and deleting global dashboards, and turning a dashboard global or back. | nobody by default: it changes what every user sees, so grant it on purpose (a super-admin always has it) |
+
+They are the defaults of `atrium.gate` and `atrium.abilities.manage_global_dashboards`, so an app can still point either key at an ability of its own. Each is asked of the Gate when the app defines it there, otherwise of Keystone's bound `Permissions` (the role store, or, without one, the Gate and its `Gate::before` hooks). Without a role store, define them on the Gate (`Gate::define('atrium.view', ...)`). The v2.0 gates, `viewAtrium` and `manageAtriumGlobalDashboards`, still grant them while an app defines them.
+
+Personal dashboards need no ability beyond `atrium.view`: ownership and shares decide them, as [Authorization](#authorization) describes. Settings panels, widgets, nav items, search sources and screen extensions are authorized by whoever declares them (their `authorize()` callbacks, `can()` and `permission()`), so Atrium adds no ability for them.
 
 ## Extending Atrium's own behavior
 
@@ -998,18 +1204,19 @@ Atrium's writes follow the same pattern its plugins should. Requests own validat
 $dashboard = app(CreateDashboardAction::class)->execute(new CreateDashboardData('Operations'), $user);
 ```
 
-Actions expose `execute()` and keep `handle()` protected, so there is one entry point per action. Their input is a `final readonly` Data object (`CreateDashboardData`, `UpdateDashboardData`, `SaveDashboardLayoutData`, whose `widgets` are `WidgetPlacementData`, in `RefactorCircus\Atrium\Domains\Dashboard\Data`, on refactor-circus/keystone's `Data`), never an array: build it with `new` for values your code vouches for, or with `CreateDashboardData::from($input)` to validate untrusted input against its `rules()`. Code that vouches for the dashboard's state may leave out `version`; the save is then not checked against it.
+Actions expose `execute()` and keep `handle()` protected, so there is one entry point per action. Their input is a `final readonly` Data object (`CreateDashboardData`, `UpdateDashboardData`, `SaveDashboardLayoutData`, whose `widgets` are `WidgetPlacementData`, `ShareDashboardData`, `UpdateDashboardShareData` and `CloneDashboardData`, in `RefactorCircus\Atrium\Domains\Dashboard\Data`, on refactor-circus/keystone's `Data`), never an array: build it with `new` for values your code vouches for, or with `CreateDashboardData::from($input)` to validate untrusted input against its `rules()`. Code that vouches for the dashboard's state may leave out `version`; the save is then not checked against it.
 
 ## Package layout
 
-The code is organised into domain modules under `src/Domains/{Domain}`, namespace `RefactorCircus\Atrium\Domains\{Domain}`. Each has its own service provider, registered by `RefactorCircus\Atrium\Domains\DomainServiceProvider`, which `AtriumServiceProvider` registers in turn. Each domain loads its own `routes.php` into the one API group; the `Frontend` domain registers the page and asset routes outside it.
+The code is organised into domain modules under `src/Domains/{Domain}`, namespace `RefactorCircus\Atrium\Domains\{Domain}`. Each has its own service provider, registered by `RefactorCircus\Atrium\Domains\DomainServiceProvider`, which `AtriumServiceProvider` registers in turn. Each domain loads its own `routes.php` into the one API group; the `Frontend` domain registers the page and asset routes outside it, and the `Mcp` domain the MCP server's.
 
 | Domain | What lives there |
 | --- | --- |
 | `Access` | `Services\Gatekeeper`, the `Concerns\Gated` trait, and the `Authorize`, `ForceJsonResponse` and `EnsureFeaturesAreEnabled` middleware (`Http\Middleware`) |
-| `Frontend` | The page and its files: `Services\AppPage` (the `atrium::app` view's data: the import map, stylesheets, boot data and scripts), `Services\ModuleDiscovery` (modules from `extra.atrium`, cached by `atrium:discover`), `Services\ModuleRegistry` (`Atrium::module()`, `Atrium::script()`, `Atrium::style()`), `Services\FrontendBuild`, `Services\FrontendAssets` (the `atrium.assets` route's allow-list), `Data\ModuleManifest` and `Http\Controllers\FrontendController`. The one place in `src/` that renders HTML |
-| `Dashboard` | `Models\DashboardModel` and `Models\DashboardWidgetModel`, their resources (`Resources\DashboardResource`, `Resources\DashboardWidgetResource`), policies, actions, events, requests and controllers, and `Services\DashboardManager` |
+| `Frontend` | The page and its files: `Services\AppPage` (the `atrium::app` view's data: Nuxt's runtime config, the import map, stylesheets, boot data and scripts), `Services\ModuleDiscovery` (modules from `extra.atrium`, cached by `atrium:discover`), `Services\ModuleRegistry` (`Atrium::module()`, `Atrium::script()`, `Atrium::style()`), `Services\FrontendBuild`, `Services\FrontendAssets` (the `atrium.assets` route's allow-list), `Data\ModuleManifest` and `Http\Controllers\FrontendController`. The one place in `src/` that renders HTML |
+| `Dashboard` | `Models\DashboardModel`, `Models\DashboardWidgetModel` and `Models\DashboardShareModel`, their resources (`Resources\DashboardResource`, `Resources\DashboardWidgetResource`, `Resources\DashboardShareResource`), policies, actions, events, requests and controllers, `Enums\SharePermission`, `Support\UserAudienceResolver`, `Services\Audiences` (the current user's audiences, scoped) and `Services\DashboardManager` |
 | `Integrations` | The integration framework: `Services\IntegrationManifests` (reads and checks manifests: `Support\ManifestSchema`, `Support\ManifestValues`), `Services\IntegrationRegistry`, `Services\IntegrationHooks`, the `Contracts\InstalledPackages` seam (the installed packages' manifests), `Services\IntegrationFeatures` (Pennant or all-on), `Data\ScreenDeclaration` and the `atrium.screens.show` endpoint. No package's declarations: each ships its manifest |
+| `Mcp` | The MCP server: `AtriumServer` (its `TOOLS`), `McpServiceProvider` (the `atrium.mcp` route and the OAuth routes, unless `atrium.mcp.web.enabled` is off, and the local `atrium` server while `atrium.mcp.local.enabled` is on) and one `Tools\{Route}Tool` per API route on the `Tools\AtriumTool` base (the gate, the uuid lookup, validation and the error codes). It imports the other domains' actions, Data and resources, as their HTTP layer does; no domain imports it |
 | `Navigation` | `Data\NavItem`, `Data\NavGroup`, `Services\NavigationRegistry` and the shell endpoint (`Http\Resources\ShellResource`) |
 | `Plugins` | The `Contracts\Plugin` contract, the `Support\Plugin` base class, `Services\PluginRegistry`, Composer discovery, plugin routes and the plugin commands |
 | `Screens` | `Data\Screen`, `Data\TabDefinition`, `Data\SectionDefinition` and `Data\ResolvedScreen`, `Services\ScreenExtensions` (the registry behind `Atrium::screens()`), `Services\ScreenVisibility` and `Http\Resources\ResolvedScreenResource` |
@@ -1018,37 +1225,46 @@ The code is organised into domain modules under `src/Domains/{Domain}`, namespac
 | `Themes` | `Data\Theme`, `Services\ThemeRegistry` and `Features\ThemeSwitcherFeature` |
 | `Widgets` | `Data\WidgetDefinition`, `Services\WidgetRegistry` and the widget catalogue endpoint |
 
-Package-wide pieces stay at the top level: the `Atrium` class and facade, the `Http\Requests\Request` base class, `Exceptions` (`AtriumException`, `UnserializableDataException`) and `Support` (`ClientPath`, `Iconify`, `JsonData`, `Tables`, `ScreenAccess`, `ServiceProvider`). The `Action` base, the event contracts and the `DispatchesModelEvents` trait come from [refactor-circus/keystone](https://github.com/Refactor-Circus/Keystone), the shared runtime of the suite.
+Package-wide pieces stay at the top level: the `Atrium` class and facade, the `Http\Requests\Request` base class, `Contracts` (`ResolvesAudiences`), `Exceptions` (`AtriumException`, `UnserializableDataException`), `Support` (`ClientPath`, `Iconify`, `JsonData`, `Tables`, `ScreenAccess`, `ServiceProvider`) and `Testing` (`ResetsScreenExtensions`, `Parity`). The `Action` base, the event contracts and the `DispatchesModelEvents` trait come from [refactor-circus/keystone](https://github.com/Refactor-Circus/Keystone), the shared runtime of the suite.
 
-The models keep the class names they had before the domain move (`RefactorCircus\Atrium\Models\Dashboard`, `RefactorCircus\Atrium\Models\DashboardWidget`) as their morph aliases, so any polymorphic column or audit record that stored those names still resolves, and new records store the same values.
+The models keep the class names they had before the domain move (`RefactorCircus\Atrium\Models\Dashboard`, `RefactorCircus\Atrium\Models\DashboardWidget`) as their morph aliases, so any polymorphic column or audit record that stored those names still resolves, and new records store the same values. `DashboardShareModel`'s alias is `atrium.dashboard_share`.
 
 The front end lives in `ui/`, a pnpm workspace (Node and pnpm pinned in `.nvmrc` and `ui/package.json`, `ui/pnpm-lock.yaml` committed):
 
 | Folder | What lives there |
 | --- | --- |
 | `ui/sdk` | `@refactor-circus/atrium`, the SDK: the registry, the `useAtrium*` composables, the `Atrium*` components, the stores, the types (`src/types/atrium.ts`, aliases of the generated `src/client/schema.d.ts`), `defineAtriumModule()`, the Vite preset (`vite/`, with Nuxt UI's theme config in `vite/ui-config.mjs`), the theme tokens (`css/theme.css`), Atrium's strings (`locales/en.json`), the test helpers (`src/testing`) and the contract fixtures (`test/fixtures`) |
-| `ui/app` | Atrium's own entry, router, layouts and core pages, and its stylesheet (`src/assets/atrium.css`), built to the committed `dist/` |
+| `ui/app` | Atrium's own Nuxt 4 app (`nuxt.config.ts`): its client plugin (`app/plugins/atrium.client.ts`, which installs the modules), layouts, core pages and stylesheet (`app/assets/atrium.css`), and the eight shared entries (`src/shared/*.ts`), built to the committed `dist/` with `dist/build.json` |
 | `ui/workbench` | The workbench's own module: the demo plugin's widgets and extensions |
-| `ui/scripts` | `generate-client.mjs`, `nuxt-ui-theme.mjs` (Nuxt UI's theme for module styles) and `check-consumer.mjs` (a module built, type-checked and tested against the packed SDK) |
+| `ui/scripts` | `dist.mjs` (the build into `dist/`, and `--check`: a fresh build must match `dist/` byte for byte, the hashes in `build.json` must match, and the entry script must stay within 1.5x the v2.0.0 entry's gzip size), `generate-client.mjs`, `nuxt-ui-theme.mjs` (Nuxt UI's theme for module styles) and `check-consumer.mjs` (a module built, type-checked and tested against the packed SDK) |
 
 ## Configuration
 
 | Key | Purpose |
 | --- | --- |
-| `routes.enabled` | Whether Atrium registers its API routes at all. |
+| `routes.enabled` | Whether Atrium registers its API routes at all. On by default (`ATRIUM_ROUTES_ENABLED`). |
 | `routes.prefix` | The URI prefix of every route. Defaults to `atrium/api`. |
-| `routes.middleware` | The middleware of every API route, plugin routes included. Defaults to `['web', 'auth', Authorize::class]` (the page's session); swap the guard for `auth:sanctum` or `auth:api` for a client on another origin. `Authorize` stays last. |
+| `routes.middleware` | The middleware of every API route, plugin routes included. Defaults to `['api', 'auth:api', Authorize::class]`: the `api` group, Passport's guard, then the gate. Swap the guard (`auth:sanctum`) for another client. `Authorize` stays last. |
 | `client_path` | Where the page is served and the base of every front-end path. Defaults to `/atrium`. |
 | `client.enabled` | Whether Atrium serves the page and its files. Turn it off for a front end of your own that talks to the API. |
-| `client.middleware` | The page's middleware. Defaults to `['web', 'auth', Authorize::class]`. |
+| `client.middleware` | The page's middleware. Defaults to `['web', 'auth', Authorize::class]`; Passport's `CreateFreshApiToken` always runs after it. |
+| `mcp.web.enabled` | Whether Atrium serves its MCP server over HTTP, with laravel/mcp's OAuth routes. On by default (`ATRIUM_MCP_WEB_ENABLED`, read as a boolean). See [MCP server](#mcp-server). |
+| `mcp.web.route` | The MCP server's path, the route `atrium.mcp`. Defaults to `mcp/atrium`. |
+| `mcp.web.middleware` | The MCP server's middleware. Defaults to `['api', 'auth:api', Authorize::class]`. |
+| `mcp.local.enabled` | Whether `php artisan mcp:start atrium` serves the server over stdio. On only while `APP_ENV` is `local` (`ATRIUM_MCP_LOCAL_ENABLED`). |
+| `mcp.local.handle` | The local server's handle. Defaults to `atrium`. |
+| `authorization.enabled` | Whether Atrium checks its abilities (`gate`, `abilities`). On by default (`ATRIUM_AUTHORIZATION_ENABLED`); off, every signed-in user passes them, while ownership and shares still decide dashboards. See [Turning authorization off](#turning-authorization-off). |
+| `abilities.manage_global_dashboards` | The ability that manages global dashboards. Defaults to `atrium.dashboards.manage-global` (its name before D-019, the `manageAtriumGlobalDashboards` gate, still grants it); granted nowhere, it denies. |
+| `audiences.types` | The audience aliases a share may name, each mapped to its model. Defaults to `['user' => null]` (your auth provider's model). |
+| `audiences.resolver` | The `ResolvesAudiences` class giving a user's audiences. Defaults to `UserAudienceResolver` (the user alone). |
 | `assets.path` | The prefix of the route the page's files are served from (`/vendor/atrium/{owner}/{version}/{path}`). Defaults to `vendor/atrium`. |
 | `scripts` | The application's own scripts, loaded after every module's: URLs, or entries of the app's Vite build. `Atrium::script()` adds more. |
 | `styles` | The application's own stylesheets, loaded after every module's. `Atrium::style()` adds more. |
 | `icons.remote` | Whether icons outside the bundled collections (Lucide) load from the Iconify API. Defaults to `false`: no request leaves the page. |
-| `gate` | The gate ability `Authorize` checks. |
-| `policies` | The policy class the Gate uses for `DashboardModel` and `DashboardWidgetModel`. |
-| `tables` | The table each model is stored in (`dashboards`, `dashboard_widgets`). Rename them **before** migrating: the migrations and models read the same keys, and a published config that lists only some keeps the defaults for the rest. |
-| `audit.enabled` | Whether Keen, when installed, records Atrium's own dashboard changes. |
+| `gate` | The ability `Authorize` checks. Defaults to `atrium.view` (D-019); the v2.0 `viewAtrium` gate still lets a user in while defined. |
+| `policies` | The policy class the Gate uses for `DashboardModel`, `DashboardWidgetModel` and `DashboardShareModel`. |
+| `tables` | The table each model is stored in (`dashboards`, `dashboard_widgets`, `dashboard_shares`). Rename them **before** migrating: the migrations and models read the same keys, and a published config that lists only some keeps the defaults for the rest. |
+| `audit.enabled` | Whether Keen, when installed, records Atrium's own dashboard changes. On by default (`ATRIUM_AUDIT_ENABLED`). |
 | `discover` | Whether to discover plugins and front-end modules from installed packages. |
 | `plugins` | Plugin classes registered manually. |
 | `disabled` | Plugin and module keys to hide. |
@@ -1078,17 +1294,18 @@ At boot, Atrium logs one warning per process if the v1 keys `path`, `domain`, `m
 
 ```bash
 composer test      # PHPStan, Pint, type coverage and Pest
-composer test:ui   # the front end: frozen pnpm install, the generated-client and theme checks, typecheck, Vitest and every build
+composer test:ui   # the front end: frozen pnpm install, the generated-client and theme checks, typecheck, Vitest (the browser tests too), the consumer build, the dist check and every build
 ```
 
-`composer test` needs no Node: `tests/Feature/Frontend/BuildFreshnessTest.php` recomputes the source hash of every committed build (`dist/` and the workbench module's `dist/atrium/`, D-085) in PHP and fails when a build is stale. `composer test:ui` needs the Node and pnpm versions pinned in `.nvmrc` and `ui/package.json`, and rebuilds everything; CI then fails on any difference in the builds. The workspace's own scripts:
+`composer test` needs no Node: `tests/Feature/Frontend/BuildFreshnessTest.php` recomputes the source hash of every committed build (`dist/` and the workbench module's `dist/atrium/`, D-085) in PHP and fails when a build is stale. `composer test:ui` needs the Node and pnpm versions pinned in `.nvmrc` and `ui/package.json`, and rebuilds everything. Its browser tests (Vitest driving Chromium through Playwright, `ui/app/test/browser`) load fixture modules built against the SDK into the Nuxt build, as the page does: they check that a module shares the app's `vue`, router and Pinia store, that a module built for shared API `1.x` is refused while the others load, and the boot order. The dist check rebuilds into a temporary folder and fails on any difference from the committed `dist/`, on a `build.json` hash that does not match, and when the entry script's gzip size passes 1.5x the v2.0.0 entry's; CI requires it. The workspace's own scripts:
 
 ```bash
 pnpm -C ui install
-pnpm -C ui build             # Atrium's app into dist/, then the workbench's module
-pnpm -C ui test              # Vitest, every package of the workspace
+pnpm -C ui build             # Atrium's Nuxt app into dist/, then the workbench's module
+pnpm -C ui test              # Vitest, every package of the workspace, then the dist check
+pnpm -C ui dist:check        # a fresh build matches dist/, the hashes and the size budget
 pnpm -C ui typecheck
-pnpm -C ui dev               # rebuild every build on change (vite build --watch); reload the page
+pnpm -C ui dev               # rebuild the workbench's module on change; rebuild the app with pnpm -C ui build
 pnpm -C ui generate:client   # regenerate ui/sdk/src/client/schema.d.ts from openapi.json
 pnpm -C ui theme:check       # Nuxt UI's theme for module styles is current
 ```
@@ -1101,7 +1318,7 @@ To see a working dashboard locally:
 composer serve   # the page on http://127.0.0.1:8000/atrium
 ```
 
-The workbench signs you in through `/_workbench` as `admin@example.com` (Atrium's `auth` middleware sends a guest there as the login route), so the page and its API run on the session as a host's would. Every `composer serve` reseeds the workbench with a demo shop through Atrium's own actions: a few users, the signed-in admin's default and second dashboards with widgets placed, and a dashboard shared by another user. Its demo plugin exercises every plugin surface, including permission- and feature-gated navigation, a lazy widget, a settings panel with screen extensions, and two search sources, rendered by the workbench's module (`ui/workbench`). `workbench/app/Atrium/DemoSuite.php` reports every suite package installed, with the suite's integration manifests from `tests/Fixtures/Manifests/{pkg}/integration.json` (a checkout's own `dist/atrium/integration.json` wins once it ships one), and points the integrations at `workbench/app/Atrium/SuiteStandIn.php`, which answers each package's API at `/_suite/{pkg}`. Atrium depends on none of the packages, so by default the workbench shows Atrium's core, its own module and the integrations' fallback cards. To see the packages' modules, point `ATRIUM_SUITE_PATH` at a folder of sibling checkouts (`Cortex`, `Guardian`, … each with its built `dist/atrium/`): the workbench loads each one's module from its `composer.json` `extra.atrium`, as discovery would an installed package's, and the stand-in answers from each one's `openapi.json`:
+The workbench signs you in through `/_workbench` as `admin@example.com` (Atrium's `auth` middleware sends a guest there as the login route), so the page runs on the session and its API on the Passport cookie, as a host's would; it makes Passport's keys on its first boot. Every `composer serve` reseeds the workbench with a demo shop through Atrium's own actions: a few users, the signed-in admin's default and second dashboards with widgets placed, and a global dashboard. Its demo plugin exercises every plugin surface, including permission- and feature-gated navigation, a lazy widget, a settings panel with screen extensions, and two search sources, rendered by the workbench's module (`ui/workbench`). `workbench/app/Atrium/DemoSuite.php` reports every suite package installed, with the suite's integration manifests from `tests/Fixtures/Manifests/{pkg}/integration.json` (a checkout's own `dist/atrium/integration.json` wins once it ships one), and points the integrations at `workbench/app/Atrium/SuiteStandIn.php`, which answers each package's API at `/_suite/{pkg}`. Atrium depends on none of the packages, so by default the workbench shows Atrium's core, its own module and the integrations' fallback cards. To see the packages' modules, point `ATRIUM_SUITE_PATH` at a folder of sibling checkouts (`Cortex`, `Guardian`, … each with its built `dist/atrium/`): the workbench loads each one's module from its `composer.json` `extra.atrium`, as discovery would an installed package's, and the stand-in answers from each one's `openapi.json`:
 
 ```bash
 ATRIUM_SUITE_PATH=/path/to/checkouts composer serve
@@ -1113,7 +1330,7 @@ Run `pnpm -C ui dev` beside it to rebuild on change.
 
 - [Refactor Circus](https://github.com/Refactor-Circus)
 
-The front end is built on [Nuxt UI](https://ui.nuxt.com) (MIT), used through its Vite plugin in Vue mode.
+The front end is built on [Nuxt](https://nuxt.com) and [Nuxt UI](https://ui.nuxt.com) (both MIT), Nuxt UI as a Nuxt module.
 
 ## License
 

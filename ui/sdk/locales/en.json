@@ -40,7 +40,44 @@
       "stale": "This dashboard was changed elsewhere and has been reloaded. Your edits were not saved.",
       "remove_widget": "Remove widget",
       "pending_widget": "{title} will load once saved.",
-      "rows": "{count} row | {count} rows"
+      "rows": "{count} row | {count} rows",
+      "share": "Share dashboard",
+      "clone": "Clone dashboard",
+      "cloned": "Dashboard cloned",
+      "clone_failed": "The dashboard could not be cloned",
+      "widget_settings": "Widget settings"
+    },
+    "share": {
+      "title": "Share {name}",
+      "description": "Choose who can see this dashboard, and whether they may edit it.",
+      "empty": "This dashboard is not shared yet.",
+      "audience_type": "Audience type",
+      "audience_id": "Audience ID",
+      "label": "Label",
+      "label_hint": "How this share is listed, such as the person's or team's name.",
+      "label_required": "Give this share a label.",
+      "permission": "Permission",
+      "permissions": {
+        "view": "Can view",
+        "edit": "Can edit"
+      },
+      "add": "Add share",
+      "save": "Save share",
+      "edit": "Edit share",
+      "remove": "Remove share",
+      "cancel": "Cancel",
+      "saved": "Share saved",
+      "removed": "Share removed",
+      "failed": "The share could not be saved",
+      "load_failed": "The shares could not be loaded"
+    },
+    "settings_form": {
+      "title": "{title} settings",
+      "description": "These settings apply to this placement once the layout is saved.",
+      "required": "Required",
+      "apply": "Apply",
+      "cancel": "Cancel",
+      "invalid": "Some settings are not valid. Fix them, then save the layout again."
     },
     "picker": {
       "title": "Add a widget",

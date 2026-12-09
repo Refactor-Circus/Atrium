@@ -23,12 +23,12 @@ class InstallCommand extends Command
         $this->components->task('Published config/atrium.php');
 
         $this->newLine();
-        $this->components->warn('Atrium denies access outside the local environment until you define its gate, or your user model implements AtriumUser.');
+        $this->components->warn('Atrium denies access outside the local environment until a role store (Guardian) or the Gate grants the atrium.view ability, or your user model implements AtriumUser.');
         $this->newLine();
 
-        $this->line('Add this to a service provider:');
+        $this->line('Without a role store, add this to a service provider:');
         $this->newLine();
-        $this->line('    Gate::define(\'viewAtrium\', function ($user) {');
+        $this->line('    Gate::define(\'atrium.view\', function ($user) {');
         $this->line('        return $user->is_admin;');
         $this->line('    });');
         $this->newLine();

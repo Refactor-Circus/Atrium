@@ -15,7 +15,7 @@ use RefactorCircus\Atrium\Http\Requests\Request;
  * counted after trimming, is refused with 422 before any source runs.
  *
  * Search reads registries only, so it has no model to authorize: the route
- * group's `viewAtrium` gate decides, and the sources are filtered for this
+ * group's `atrium.view` ability decides, and the sources are filtered for this
  * user.
  */
 final class IndexSearchResultRequest extends Request

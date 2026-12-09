@@ -1,0 +1,20 @@
+id: 2026-12-03-1610-atrium-v3-nuxt-front-end-mcp-parity-dash
+title: 'Atrium v2.1: Nuxt front end, MCP parity, dashboard sharing'
+status: in-review
+created: '2026-12-03 16:10'
+release: v2.1.0
+standards:
+  refactor-circus/standards:
+    version: dev-main
+    reference: a5b675396232
+review_passes: 2
+runs:
+  - { workflow: ring-master-factory, run_id: wf_a9ec3243-70b, result: escalated, round: 0, date: 2026-12-03 }
+  - { workflow: ring-master-factory, run_id: wf_cc1a5363-719, result: escalated, round: 0, date: 2026-12-03 }
+  - { workflow: ring-master-factory, run_id: wf_79c80ba3-7e6, result: needs-decision, round: 0, date: 2026-12-03 }
+  - { workflow: ring-master-factory, run_id: wf_10271990-d70, result: escalated, round: 0, date: 2026-12-03 }
+  - { workflow: ring-master-factory, run_id: wf_3ad49530-a0a, result: escalated, round: 0, date: 2026-12-03 }
+  - { workflow: ring-master-factory, run_id: wf_9a7f68bc-109, result: needs-decision, round: 0, date: 2026-12-03 }
+  - { workflow: ring-master-factory, run_id: wf_6c2ce85b-2f9, result: escalated, round: 3, date: 2026-12-03 }
+  - { workflow: ring-master-factory, run_id: wf_434f334f-ef2, result: needs-decision, round: 1, date: 2026-12-03 }
+pr: https://github.com/Refactor-Circus/Atrium/pull/22

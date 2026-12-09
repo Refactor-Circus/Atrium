@@ -63,12 +63,12 @@ it('documents the Pennant flags in the banner', function (): void {
         ->toContain('every flag is on');
 });
 
-it('warns in the banner that Guardian, Polycart and Roster ship with their API off', function (): void {
+it('says in the banner that the package APIs are on by default, behind their own authentication', function (): void {
     expect(integrationConfigBanner())
-        ->toContain('guardian.routes.enabled')
-        ->toContain('polycart.routes.enabled')
-        ->toContain('roster.routes.enabled')
-        ->toContain('authentication middleware');
+        ->toContain('{pkg}.routes.enabled')
+        ->toContain('auth:api')
+        ->toContain('authentication middleware')
+        ->toContain('keeps its integration away');
 });
 
 it('documents Guardian\'s middleware and its challenge and setup pages in the banner (AC 79)', function (): void {

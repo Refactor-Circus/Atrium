@@ -7,6 +7,8 @@ namespace RefactorCircus\Atrium;
 use Illuminate\Support\Facades\Log;
 use RefactorCircus\Atrium\Console\Commands\InstallCommand;
 use RefactorCircus\Atrium\Domains\DomainServiceProvider;
+use RefactorCircus\Atrium\Support\Authorization\AtriumAbilities;
+use RefactorCircus\Keystone\Authorization\Abilities;
 use RefactorCircus\Keystone\Packages\Package;
 use RefactorCircus\Keystone\Support\PackageServiceProvider;
 use RefactorCircus\Keystone\Support\Surface;
@@ -25,8 +27,9 @@ class AtriumServiceProvider extends PackageServiceProvider
     private static bool $warnedAboutRemovedConfigKeys = false;
 
     /**
-     * The dashboard always authorizes through the Gate: every screen acts
-     * as the signed-in user, unless `atrium.authorization` turns it off.
+     * The dashboard checks its abilities (`atrium.gate`,
+     * `atrium.abilities.*`) while `atrium.authorization.enabled` is on, the
+     * default; dashboard ownership and shares are checked either way (D-020).
      */
     protected function definition(): Package
     {
@@ -55,6 +58,9 @@ class AtriumServiceProvider extends PackageServiceProvider
     public function boot(): void
     {
         $this->warnAboutRemovedConfigKeys();
+
+        // The abilities Atrium checks, for a role store to list and grant (D-019).
+        AtriumAbilities::define($this->app->make(Abilities::class));
 
         $this->registerPolicies();
         $this->registerNotFoundResponses();
