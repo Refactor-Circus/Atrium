@@ -25,8 +25,8 @@ depends on: 1
 files: CHANGELOG.md, UPGRADE.md, README.md, resources/boost/skills/atrium-development/SKILL.md, tests/Feature/DocsTest.php
 criteria: 14, 15, 16, 17
 
-- [ ] 2.1 Add the `DocsTest` assertion for `UPGRADE.md` ("Upgrading to 3.0 from 2.x", `atrium.audit.view`, `list-atrium-history-tool`, `ATRIUM_CORTEX_ENABLED`).
-- [ ] 2.2 `CHANGELOG.md` "Unreleased": "To be released as v3.0.0", Breaking, Added and Changed entries.
-- [ ] 2.3 Write `UPGRADE.md` "Upgrading to 3.0 from 2.x".
-- [ ] 2.4 `README.md` and the Boost skill: Keystone and Keen requirement, `UPGRADE.md` pointer, history permission, Keen's route/tool and the Cortex switch.
-- [ ] 2.5 Run `composer test` (Pint, PHPStan, type coverage, Pest); all green.
+- [x] 2.1 Add the `DocsTest` assertion for `UPGRADE.md` ("Upgrading to 3.0 from 2.x", `atrium.audit.view`, `list-atrium-history-tool`, `ATRIUM_CORTEX_ENABLED`).
+- [x] 2.2 `CHANGELOG.md` "Unreleased": "To be released as v3.0.0", Breaking, Added and Changed entries.
+- [x] 2.3 Write `UPGRADE.md` "Upgrading to 3.0 from 2.x".
+- [x] 2.4 `README.md` and the Boost skill: Keystone and Keen requirement, `UPGRADE.md` pointer, history permission, Keen's route/tool and the Cortex switch.
+- [x] 2.5 Run `composer test` (Pint, PHPStan, type coverage, Pest); all green.

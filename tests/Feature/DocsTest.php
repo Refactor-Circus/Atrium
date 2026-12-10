@@ -698,6 +698,96 @@ it('has the integration release items in the pull request template', function ()
     }
 });
 
+/*
+ * Atrium 3.0 (AC 14 to 16): the CHANGELOG's v3.0.0 entry, UPGRADE.md's guide
+ * from 2.x, and the README and the Boost skill on Keystone and Keen, the
+ * history permission, Keen's history route and tool, and the Cortex switch.
+ */
+
+it('has the v3.0.0 entry in the CHANGELOG (AC 14)', function (): void {
+    $unreleased = docsSection(docsPath('CHANGELOG.md'), '[Unreleased](https://github.com/Refactor-Circus/Atrium/compare/v2.1.0...main)');
+
+    expect(ltrim($unreleased))->toStartWith('To be released as v3.0.0')
+        ->and($unreleased)
+        ->toContain('### Breaking')
+        ->toContain('### Added')
+        ->toContain('### Changed')
+        ->toContain('`refactor-circus/keystone` `^3.0`')
+        ->toContain('`refactor-circus/keen` `^3.0`')
+        ->toContain('`atrium.audit.view`')
+        ->toContain("`['api', 'auth:api']`")
+        ->toContain('`ATRIUM_CORTEX_ENABLED`')
+        ->toContain('`list-atrium-history-tool`')
+        ->toContain('`atrium.cortex.enabled`')
+        ->toContain('UPGRADE.md');
+});
+
+it('has the upgrade guide to 3.0 (AC 15)', function (): void {
+    expect(docsSection(docsPath('UPGRADE.md'), 'Upgrading to 3.0 from 2.x'))->not->toBe('')
+        ->toContain('atrium.audit.view')
+        ->toContain('list-atrium-history-tool')
+        ->toContain('ATRIUM_CORTEX_ENABLED')
+        // Require Atrium 3, which brings Keystone 3 and Keen 3, and migrate.
+        ->toContain('composer require refactor-circus/atrium:^3.0')
+        ->toContain('php artisan migrate')
+        // Grant the history permission.
+        ->toContain('php artisan guardian:sync-permissions')
+        // Keen serves the history.
+        ->toContain('GET atrium/api/history')
+        ->toContain('`keen.history`')
+        ->toContain('`atrium.audit.enabled`')
+        ->toContain('Authorize::class')
+        // The middleware list, and modules need no rebuild.
+        ->toContain('`atrium.routes.middleware`')
+        ->toContain('list of strings')
+        ->toContain('`ATRIUM_SHARED_API`')
+        ->toContain('no rebuild');
+});
+
+it('names Keystone and Keen as the suite packages Atrium requires (AC 16)', function (string $path): void {
+    expect((string) file_get_contents($path))
+        ->not->toContain('requires only Keystone')
+        ->not->toContain('requires only [Keystone]')
+        ->not->toContain('still requires only')
+        ->toContain('refactor-circus/keen')
+        ->toContain('UPGRADE.md');
+})->with([
+    'README' => docsPath('README.md'),
+    'Boost skill' => docsPath('resources/boost/skills/atrium-development/SKILL.md'),
+]);
+
+it('documents the history permission, Keen\'s route and tool, and the Cortex switch in the README (AC 16)', function (): void {
+    expect(docsSection(docsPath('README.md'), 'MCP server'))
+        ->toContain('`list-atrium-history-tool`')
+        ->toContain('`atrium.cortex.enabled`')
+        ->toContain('ATRIUM_CORTEX_ENABLED')
+        ->toContain('`atrium-dashboards-shares-destroy`')
+        ->toContain('Parity::owns()')
+        ->and(docsSection(docsPath('README.md'), 'The API'))
+        ->toContain('`GET history`')
+        ->toContain('`list-atrium-history-tool`')
+        ->toContain('`atrium.audit.view`')
+        ->toContain('`atrium.audit.enabled`')
+        ->and(docsSection(docsPath('README.md'), 'Permissions'))
+        ->toContain('| `atrium.audit.view` |')
+        ->toContain('`view`')
+        ->toContain('`viewAny`')
+        ->toContain('`atrium.authorization.enabled`')
+        ->and(docsSection(docsPath('README.md'), 'Configuration'))
+        ->toContain('| `cortex.enabled` |')
+        ->toContain('list of strings');
+});
+
+it('teaches the history permission, Keen\'s route and tool, and the Cortex switch in the Boost skill (AC 16)', function (): void {
+    expect((string) file_get_contents(docsPath('resources/boost/skills/atrium-development/SKILL.md')))
+        ->toContain('atrium.audit.view')
+        ->toContain('list-atrium-history-tool')
+        ->toContain('GET {atrium.routes.prefix}/history')
+        ->toContain('atrium.cortex.enabled')
+        ->toContain('ATRIUM_CORTEX_ENABLED')
+        ->toContain('Keen::authorizeHistory(');
+});
+
 it('has the release checks in the pull request template', function (): void {
     expect((string) file_get_contents(docsPath('.github/pull_request_template.md')))
         // The placement uuid migration on the databases CI does not run.

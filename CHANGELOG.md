@@ -2,6 +2,25 @@
 
 ## [Unreleased](https://github.com/Refactor-Circus/Atrium/compare/v2.1.0...main)
 
+To be released as v3.0.0. Atrium 3.0 moves to Keystone 3.0 and Keen 3.0 with the rest of the suite (#24). Keen now records Atrium's dashboard changes and serves Atrium's history, behind a permission of Atrium's own, and Cortex 3 offers Atrium's MCP server to its agents. The JSON API, the page, the shared modules (`ATRIUM_SHARED_API` stays `2.0`), `Atrium::API_VERSION` and `openapi.json` are unchanged, so front-end modules built against Atrium 2.1 keep loading with no rebuild. [UPGRADE.md](UPGRADE.md) walks through the upgrade.
+
+### Breaking
+
+- **Keystone 3 and Keen 3.** Atrium requires `refactor-circus/keystone` `^3.0` and `refactor-circus/keen` `^3.0` (D-002); Cortex stays optional and is not required. Keystone 3 keeps only generic helpers and is not installable beside a suite package still on Keystone 2, so an app upgrades its suite packages together: each one it uses needs its release on Keystone 3. Keen's tables come with `php artisan migrate`.
+- **Atrium's history needs `atrium.audit.view`.** Keen serves Atrium's history (below), and Atrium gives Keen its own rule for it: a guest is refused; the whole history needs the new `atrium.audit.view` ability, asked like Atrium's other abilities (every signed-in user has it while `atrium.authorization.enabled` is off); one dashboard's history needs that dashboard's `view` policy, and a deleted one's `viewAny`. Grant `atrium.audit.view` to whoever reads the history.
+- **`atrium.routes.middleware` must be a list of strings.** Keystone 3 reads it only as a list of middleware names: a single string, a keyed array or a list holding anything else now falls back to `['api', 'auth:api']`, which drops `Authorize` (the `atrium.view` check). Keep it a list ending in `Authorize::class`.
+
+### Added
+
+- **The `cortex` config section.** `atrium.cortex.enabled` (`ATRIUM_CORTEX_ENABLED`, on by default, read as a boolean) decides whether Cortex 3 offers Atrium's MCP server to its agents (D-001). Its banner names the dashboard-writing tools agents can then reach: `atrium-dashboards-store`, `-update`, `-destroy`, `-layout` and `-clone`, and `atrium-dashboards-shares-store`, `-update` and `-destroy`.
+- **The `atrium.audit.view` ability.** `AtriumAbilities::AUDIT_VIEW`, defined in Keystone's `Abilities` with Atrium's other abilities and granted to `admin` by default, so a role store such as Guardian seeds it (D-002). `RefactorCircus\Atrium\Support\Authorization\AtriumHistory::allows()` is the rule `AtriumServiceProvider::boot()` gives Keen with `Keen::authorizeHistory('atrium', …)`.
+
+### Changed
+
+- **Keen serves Atrium's history.** `GET atrium/api/history` (Keen's `atrium.history.index`, under `atrium.routes.prefix` and behind `atrium.routes.middleware`) and `list-atrium-history-tool` on Atrium's MCP server answer Atrium's audit entries, newest first, with Keen's filters (`subject_type` with `subject_id`, `action`, `per_page`, `cursor`). Keen's `keen.history` config serves less (`enabled`, `routes`, `mcp`, `except`), and `atrium.audit.enabled` off keeps Atrium's changes out of the log, answers the route with 404 and unlists the tool. Both are Keen's, not Atrium's API: `Parity::owns()` tells Atrium's routes by their controller's namespace (D-004), so Parity asks no Atrium tool for Keen's route and `Parity::EXCLUDED` is unchanged.
+- **Cortex offers Atrium's MCP server.** With refactor-circus/cortex 3 installed, Cortex offers Atrium's MCP server to its agents while `atrium.cortex.enabled` is on, each tool running as the user the agent acts for, with its route's authorization. Set `ATRIUM_CORTEX_ENABLED=false` to keep agents off Atrium's tools.
+- **`RefactorCircus\Atrium\Support\ServiceProvider::loadApiRoutesFrom()`** takes Keystone 3's `(string|Closure $routes, ?Package $package = null)` and passes the package through; a subclass overriding it must match.
+
 ## [v2.1.0](https://github.com/Refactor-Circus/Atrium/compare/v2.0.0...v2.1.0) - 2026-12-09
 
 Atrium 2.1 rebuilds the prebuilt front end on Nuxt 4, still served by the one Blade page; gives every JSON API route an MCP tool; replaces the all-or-nothing shared flag with shares to audiences and global dashboards; adds dashboard cloning and validated widget settings; and signs the API in through Laravel Passport. Dashboards are now named by `uuid`. The upgrade deletes data: read "is_shared removed" below before you migrate.

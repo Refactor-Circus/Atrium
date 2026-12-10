@@ -56,3 +56,19 @@ Retry for 1.6b (D-004) and 1.7. The previous attempt had already committed all o
 **Files.** This note only.
 
 **Deviations.** None.
+
+## Group 2
+
+Release docs (AC 14 to 17).
+
+**Files.**
+
+- `tests/Feature/DocsTest.php`: five tests, written first. The CHANGELOG's "Unreleased" starts with "To be released as v3.0.0" and has Breaking, Added and Changed (AC 14). `UPGRADE.md`'s "Upgrading to 3.0 from 2.x" names `atrium.audit.view`, `list-atrium-history-tool` and `ATRIUM_CORTEX_ENABLED`, plus the require, migrate, Guardian, `keen.history`, `atrium.audit.enabled`, `Authorize::class`, middleware-list and no-rebuild steps (AC 15). The README and the skill no longer say "requires only" Keystone, and they name `refactor-circus/keen` and `UPGRADE.md`. The README's "MCP server", "The API", "Permissions" and "Configuration" sections and the skill cover the history permission, Keen's route and tool, and the Cortex switch (AC 16).
+- `CHANGELOG.md`: the v3.0.0 entry. Breaking: Keystone `^3.0` and Keen `^3.0`, `atrium.audit.view`, and the `routes.middleware` fallback. Added: the `cortex` section and the ability. Changed: Keen's route and tool (with D-004's `Parity::owns()`), the Cortex offering, and the `loadApiRoutesFrom()` signature.
+- `UPGRADE.md` (new): six steps. Require and migrate, grant `atrium.audit.view` (with a table of the rule), history served by Keen, Cortex and `ATRIUM_CORTEX_ENABLED`, `routes.middleware` as a list, and no module rebuild. Then a note for code that extends Atrium.
+- `README.md`: the `UPGRADE.md` pointer and Keen in "Installation". The "requires only Keystone" lines now name Keystone and Keen. New subsections: "Atrium's history, served by Keen" (in "The API"), "Atrium's history tool" and "Cortex agents" (in "MCP server"), and "Who reads the history" (in "Permissions"). The `atrium.audit.view` row, the `routes.middleware`, `audit.enabled` and `cortex.enabled` config rows, and `Parity::owns()` in the Parity paragraph.
+- `resources/boost/skills/atrium-development/SKILL.md`: the release line, the Keystone and Keen requirement and the `UPGRADE.md` pointer, a "History (served by Keen)" block, the middleware-list rule, the Cortex switch in the MCP section, and the `audit` and `cortex` config keys.
+
+**Checked.** The README and the skill never write Keen's route name, because `DocsTest` forbids `atrium.history` in them. They use `GET history` and `GET {atrium.routes.prefix}/history` instead. The AC 5 grep prints nothing (`routes/` does not exist). `DocsTest` alone passes (120 tests) and Pint passes on it. I did not run the full suite: the gate runs `composer test` (2.5).
+
+**Deviations.** None in this group. `docs/agent/standards/atrium/integrations.md` still says Atrium's `src/` names no `\Keen` and `require` lists only Keystone, and D-002 now overrides both. That file is outside this group, and `standards-feedback.md` has no row for this spec yet.
