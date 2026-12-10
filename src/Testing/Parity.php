@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace RefactorCircus\Atrium\Testing;
 
+use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Support\Facades\Route;
 use RefactorCircus\Atrium\Domains\Mcp\AtriumServer;
 use RefactorCircus\Atrium\Domains\Mcp\Tools\AtriumTool;
@@ -15,24 +16,32 @@ use RefactorCircus\Atrium\Domains\Mcp\Tools\AtriumTool;
  *
  *     expect(Parity::check())->toBe(['missing' => [], 'stray' => []]);
  *
- * The page, its assets and the MCP route itself are no API routes, a
- * plugin's routes (`atrium.plugins.{key}.*`) are the plugin's own, and the
- * history route (`atrium.history.index`) is Keen's, which brings its own
- * tool (`list-atrium-history-tool`), so none of them needs a tool.
+ * A route is Atrium's when its controller is under `RefactorCircus\Atrium\`
+ * (`Parity::owns()`), so a route another package adds to Atrium's group,
+ * such as Keen's history (`atrium.history.index`, with its own
+ * `list-atrium-history-tool`), needs no Atrium tool. The page, its assets
+ * and the MCP route itself are no API routes, and a plugin's routes
+ * (`atrium.plugins.{key}.*`) are the plugin's own, so none of them needs one
+ * either.
  */
 final class Parity
 {
     /**
-     * The `atrium.*` routes that are not Atrium's own JSON API.
+     * The `atrium.*` routes that are not part of the JSON API.
      *
      * @var list<string>
      */
-    public const array EXCLUDED = ['atrium.app', 'atrium.assets', 'atrium.mcp', 'atrium.history.index'];
+    public const array EXCLUDED = ['atrium.app', 'atrium.assets', 'atrium.mcp'];
 
     /**
      * The name prefix of the plugins' own routes, in Atrium's API group.
      */
     public const string PLUGIN_ROUTES = 'atrium.plugins.';
+
+    /**
+     * The namespace of the controllers whose routes are Atrium's own.
+     */
+    public const string NAMESPACE = 'RefactorCircus\\Atrium\\';
 
     /**
      * The API routes with no tool, by route name, and the tools with no
@@ -73,18 +82,36 @@ final class Parity
     }
 
     /**
-     * Every named `atrium.*` route of the JSON API, sorted.
+     * Whether Atrium serves the route: its controller is under
+     * `RefactorCircus\Atrium\`. A closure, or a controller of another
+     * package hooked into Atrium's group, is not Atrium's.
+     */
+    public static function owns(RoutingRoute $route): bool
+    {
+        $controller = $route->getControllerClass();
+
+        return is_string($controller) && str_starts_with(ltrim($controller, '\\'), self::NAMESPACE);
+    }
+
+    /**
+     * Every named `atrium.*` route of Atrium's own JSON API, sorted.
      *
      * @return list<string>
      */
     private static function apiRoutes(): array
     {
-        $names = array_values(array_filter(
-            array_keys(Route::getRoutes()->getRoutesByName()),
-            fn (string $name): bool => str_starts_with($name, 'atrium.')
+        $names = [];
+
+        foreach (Route::getRoutes()->getRoutesByName() as $name => $route) {
+            $name = (string) $name;
+
+            if (str_starts_with($name, 'atrium.')
                 && ! str_starts_with($name, self::PLUGIN_ROUTES)
-                && ! in_array($name, self::EXCLUDED, true),
-        ));
+                && ! in_array($name, self::EXCLUDED, true)
+                && self::owns($route)) {
+                $names[] = $name;
+            }
+        }
 
         sort($names);
 

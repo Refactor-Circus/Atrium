@@ -136,6 +136,16 @@ final class AtriumOpenApi
     }
 
     /**
+     * The `atrium.*` routes in Atrium's group that other packages serve and
+     * document: Keen's history (AC 12). `Parity::owns()` tells them apart by
+     * controller; the document's test only has route names, so they are
+     * listed here.
+     *
+     * @var list<string>
+     */
+    public const array FOREIGN = ['atrium.history.index'];
+
+    /**
      * Whether a route is in the document: every `atrium.*` route but the
      * plugins', which belong to their packages, the page and its assets
      * (`atrium.app`, `atrium.assets`), which are no API, the MCP server
@@ -144,7 +154,9 @@ final class AtriumOpenApi
      */
     public static function documents(string $name): bool
     {
-        return str_starts_with($name, 'atrium.') && ! str_starts_with($name, 'atrium.plugins.') && ! in_array($name, Parity::EXCLUDED, true);
+        return str_starts_with($name, 'atrium.')
+            && ! str_starts_with($name, Parity::PLUGIN_ROUTES)
+            && ! in_array($name, [...Parity::EXCLUDED, ...self::FOREIGN], true);
     }
 
     /**

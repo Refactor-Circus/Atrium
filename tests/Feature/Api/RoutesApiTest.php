@@ -16,6 +16,7 @@ use RecursiveIteratorIterator;
 use RefactorCircus\Atrium\Domains\Access\Http\Middleware\Authorize;
 use RefactorCircus\Atrium\Domains\Access\Http\Middleware\EnsureFeaturesAreEnabled;
 use RefactorCircus\Atrium\Domains\Access\Http\Middleware\ForceJsonResponse;
+use RefactorCircus\Atrium\Testing\Parity;
 use RefactorCircus\Atrium\Tests\Fixtures\FeaturedPlugin;
 use RefactorCircus\Atrium\Tests\Fixtures\RoutedPlugin;
 use RefactorCircus\Atrium\Tests\TestCase;
@@ -67,16 +68,6 @@ final class RoutesApiTest extends TestCase
      */
     private const array GROUP = [ForceJsonResponse::class, 'api', 'auth:api', Authorize::class];
 
-    /**
-     * The front end's page and its assets (D-079, D-081): Atrium's routes,
-     * but no API routes, so outside the group.
-     */
-    /**
-     * The `atrium.*` routes that are no JSON API: the page, its assets, and
-     * the MCP server, on by default (McpServerRouteTest covers it).
-     */
-    private const array PAGE_ROUTES = ['atrium.app', 'atrium.assets', 'atrium.mcp'];
-
     protected function defineEnvironment($app): void
     {
         parent::defineEnvironment($app);
@@ -90,6 +81,8 @@ final class RoutesApiTest extends TestCase
     }
 
     /**
+     * Atrium's API routes and the plugins', by name.
+     *
      * @return array<string, RoutingRoute>
      */
     private function atriumRoutes(): array
@@ -99,12 +92,27 @@ final class RoutesApiTest extends TestCase
         foreach (Route::getRoutes()->getRoutes() as $route) {
             $name = $route->getName();
 
-            if (is_string($name) && str_starts_with($name, 'atrium.') && ! in_array($name, self::PAGE_ROUTES, true)) {
+            if (is_string($name) && $this->isAtriums($route)) {
                 $routes[$name] = $route;
             }
         }
 
         return $routes;
+    }
+
+    /**
+     * Whether the route is in Atrium's API (D-004): Atrium's own, by its
+     * controller, or a plugin's. The page, its assets and the MCP server
+     * (`Parity::EXCLUDED`, McpServerRouteTest covers the last) are no API,
+     * and a route another package hooks into the group, such as Keen's
+     * history (`atrium.history.index`), is that package's.
+     */
+    private function isAtriums(RoutingRoute $route): bool
+    {
+        $name = (string) $route->getName();
+
+        return ! in_array($name, Parity::EXCLUDED, true)
+            && (Parity::owns($route) || str_starts_with($name, Parity::PLUGIN_ROUTES));
     }
 
     public function test_atrium_registers_exactly_its_api_routes(): void
@@ -141,10 +149,20 @@ final class RoutesApiTest extends TestCase
     public function test_no_other_route_is_served_under_the_prefix(): void
     {
         foreach (Route::getRoutes()->getRoutes() as $route) {
-            if (str_starts_with($route->uri(), 'atrium') && ! in_array($route->getName(), self::PAGE_ROUTES, true)) {
+            if (str_starts_with($route->uri(), 'atrium') && $this->isAtriums($route)) {
                 $this->assertArrayHasKey((string) $route->getName(), self::ROUTES, $route->uri());
             }
         }
+    }
+
+    public function test_keens_history_route_sits_in_the_group_but_is_not_atriums(): void
+    {
+        $history = Route::getRoutes()->getByName('atrium.history.index');
+
+        $this->assertInstanceOf(RoutingRoute::class, $history);
+        $this->assertSame('atrium/api/history', $history->uri());
+        $this->assertFalse(Parity::owns($history));
+        $this->assertArrayNotHasKey('atrium.history.index', $this->atriumRoutes());
     }
 
     public function test_every_atrium_route_carries_the_group_middleware_with_authorize_last(): void
@@ -194,7 +212,7 @@ final class RoutesApiTest extends TestCase
         $this->assertSame([], $this->atriumRoutes());
 
         foreach (Route::getRoutes()->getRoutes() as $route) {
-            if (! in_array($route->getName(), self::PAGE_ROUTES, true)) {
+            if (! in_array($route->getName(), Parity::EXCLUDED, true)) {
                 $this->assertStringStartsNotWith('atrium', $route->uri());
             }
         }

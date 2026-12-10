@@ -17,8 +17,8 @@ criteria: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13
 - [x] 1.4 `AtriumAbilities::AUDIT_VIEW`; `AtriumHistory::allows()` (guest, whole history, model, class-string); `AtriumServiceProvider::boot()` registers it with `Keen::authorizeHistory('atrium', …)`.
 - [x] 1.5 `config/atrium.php`: `cortex` section with its banner (dashboard-writing tools named); `audit` banner updated.
 - [x] 1.6 Exclude `atrium.history.index` from `Parity::EXCLUDED` and the workbench OpenAPI document; confirm `openapi.json`, `ui/` and `dist/` unchanged and the AC 5 grep prints nothing.
-- [ ] 1.6b (D-004) Write tests first: ParityTest asserts `Parity::EXCLUDED` is `['atrium.app', 'atrium.assets', 'atrium.mcp']` and that a route in Atrium's group whose controller is outside `RefactorCircus\Atrium\` (Keen's `atrium.history.index`, and a fixture route) is not Atrium's API and needs no tool. Then make `Parity::apiRoutes()` select routes by controller namespace and expose that check (e.g. `Parity::owns(Route $route): bool`); AuthApiTest and RoutesApiTest use it instead of name lists. Revert any `atrium.history.index` entry in EXCLUDED.
-- [ ] 1.7 Run `vendor/bin/pest`; all green.
+- [x] 1.6b (D-004) Write tests first: ParityTest asserts `Parity::EXCLUDED` is `['atrium.app', 'atrium.assets', 'atrium.mcp']` and that a route in Atrium's group whose controller is outside `RefactorCircus\Atrium\` (Keen's `atrium.history.index`, and a fixture route) is not Atrium's API and needs no tool. Then make `Parity::apiRoutes()` select routes by controller namespace and expose that check (e.g. `Parity::owns(Route $route): bool`); AuthApiTest and RoutesApiTest use it instead of name lists. Revert any `atrium.history.index` entry in EXCLUDED.
+- [x] 1.7 Run `vendor/bin/pest`; all green.
 
 ## Group 2: Release docs
 depends on: 1
