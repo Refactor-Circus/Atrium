@@ -72,3 +72,21 @@ Release docs (AC 14 to 17).
 **Checked.** The README and the skill never write Keen's route name, because `DocsTest` forbids `atrium.history` in them. They use `GET history` and `GET {atrium.routes.prefix}/history` instead. The AC 5 grep prints nothing (`routes/` does not exist). `DocsTest` alone passes (120 tests) and Pint passes on it. I did not run the full suite: the gate runs `composer test` (2.5).
 
 **Deviations.** None in this group. `docs/agent/standards/atrium/integrations.md` still says Atrium's `src/` names no `\Keen` and `require` lists only Keystone, and D-002 now overrides both. That file is outside this group, and `standards-feedback.md` has no row for this spec yet.
+
+## Group 2
+
+This is a retry of 2.1 to 2.5. The previous attempt had committed the whole group (b686504) and left the worktree clean. I checked that commit against AC 14 to 16 and changed no docs or tests.
+
+**Checked.**
+
+- `CHANGELOG.md`: "Unreleased" opens with "To be released as v3.0.0" and has Breaking (Keystone `^3.0` and Keen `^3.0`, `atrium.audit.view`, the `routes.middleware` fallback to `['api', 'auth:api']`), Added (the `cortex` section with `ATRIUM_CORTEX_ENABLED`, and the `atrium.audit.view` ability) and Changed (Keen's route and `list-atrium-history-tool`, and the Cortex offering behind `atrium.cortex.enabled`).
+- `UPGRADE.md`: "Upgrading to 3.0 from 2.x" covers each step AC 15 lists. Require Atrium 3 and migrate. Grant `atrium.audit.view`, with `guardian:sync-permissions`. Keen serves the history (route, tool, `keen.history`, `atrium.audit.enabled`, keep `Authorize`). Cortex and `ATRIUM_CORTEX_ENABLED`. `routes.middleware` must be a list. Front-end modules need no rebuild.
+- `README.md` and the Boost skill: they name Keystone and Keen as required, point to `UPGRADE.md`, and cover the history permission, Keen's route and tool, and the Cortex switch in "MCP server", "The API" and "Permissions".
+- `tests/Feature/DocsTest.php` asserts all of the above, including the heading, `atrium.audit.view`, `list-atrium-history-tool` and `ATRIUM_CORTEX_ENABLED`.
+- The AC 5 grep prints nothing.
+
+**Tests.** Not run here, as instructed. The gate runs `composer test` (2.5).
+
+**Files.** This note only.
+
+**Deviations.** None.
