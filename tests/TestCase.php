@@ -113,6 +113,11 @@ abstract class TestCase extends Orchestra
         // install with no package that declares one, though the real one has
         // Keen (v3 D-002): a test reports the packages it needs installed with
         // IntegrationFixture::installed() or adds them with Atrium::module().
+        // Composer's `package:discover` caches the real install's modules
+        // (Keen's) in the skeleton's bootstrap cache; that cache describes
+        // another vendor directory, so each test starts without it.
+        (new Filesystem)->delete($app->bootstrapPath('cache/atrium-modules.php'));
+
         $app->extend(ModuleDiscovery::class, fn (ModuleDiscovery $discovery, Application $app): ModuleDiscovery => new ModuleDiscovery(
             $app->make(Filesystem::class),
             self::EMPTY_VENDOR,
