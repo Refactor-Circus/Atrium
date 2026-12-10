@@ -1,6 +1,7 @@
 id: 2026-12-09-2222-atrium-v3-move-to-keystone-3-keen-3-and
 title: 'Atrium v3: move to Keystone 3, Keen 3 and Cortex 3'
-status: building
+status: in-review
+pr: { number: 25, url: https://github.com/Refactor-Circus/Atrium/pull/25 }
 created: '2026-12-09 22:22'
 release: v3.0.0
 ticket: { provider: github, key: "#24", url: https://github.com/Refactor-Circus/Atrium/issues/24 }
