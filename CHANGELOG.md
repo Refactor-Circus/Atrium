@@ -1,8 +1,30 @@
 # Release Notes
 
-## [Unreleased](https://github.com/Refactor-Circus/Atrium/compare/v2.1.0...main)
+## [Unreleased](https://github.com/Refactor-Circus/Atrium/compare/v3.1.0...HEAD)
 
-To be released as v3.0.0. Atrium 3.0 moves to Keystone 3.0 and Keen 3.0 with the rest of the suite (#24). Keen now records Atrium's dashboard changes and serves Atrium's history, behind a permission of Atrium's own, and Cortex 3 offers Atrium's MCP server to its agents. The JSON API, the page, the shared modules (`ATRIUM_SHARED_API` stays `2.0`), `Atrium::API_VERSION` and `openapi.json` are unchanged, so front-end modules built against Atrium 2.1 keep loading with no rebuild. [UPGRADE.md](UPGRADE.md) walks through the upgrade.
+## [v3.1.0](https://github.com/Refactor-Circus/Atrium/compare/v3.0.1...v3.1.0) - 2026-12-10
+
+### Added
+
+- **A widget's own settings editor.** A module registers a component for a widget with `defineAtriumModule({ widgetSettings })`, and the dashboard grid opens it in a modal when the widget is added or its settings are edited, in place of the generic settings form. No change to the JSON API or `ATRIUM_SHARED_API`.
+
+### Fixed
+
+- Composer could not install any `laravel/mcp` release: Packagist lists `PKSA-88pq-9bwm-q4nh` with a version range that matches every release. `composer.json` now ignores that ID; the issue it describes was fixed in `laravel/mcp` 1.1.0 and 0.9.7.
+
+## [v3.0.1](https://github.com/Refactor-Circus/Atrium/compare/v3.0.0...v3.0.1) - 2026-12-10
+
+### Changed
+
+- Require Laravel `^13.46` (`laravel/framework`), up from `^13.35`.
+
+### Fixed
+
+- Composer could not install any Laravel 13 release: Packagist lists two advisories, `PKSA-4hy6-m98j-dz9f` and `PKSA-8qx3-n5y5-vvnd`, with version ranges that match every later release. `composer.json` now ignores those two IDs; the issues they describe were fixed in Laravel 13.27.0 and 12.1.1.
+
+## [v3.0.0](https://github.com/Refactor-Circus/Atrium/compare/v2.1.0...v3.0.0) - 2026-12-09
+
+Released as v3.0.0. Atrium 3.0 moves to Keystone 3.0 and Keen 3.0 with the rest of the suite (#24). Keen now records Atrium's dashboard changes and serves Atrium's history, behind a permission of Atrium's own, and Cortex 3 offers Atrium's MCP server to its agents. The JSON API, the page, the shared modules (`ATRIUM_SHARED_API` stays `2.0`), `Atrium::API_VERSION` and `openapi.json` are unchanged, so front-end modules built against Atrium 2.1 keep loading with no rebuild. [UPGRADE.md](UPGRADE.md) walks through the upgrade.
 
 ### Breaking
 
@@ -12,7 +34,6 @@ To be released as v3.0.0. Atrium 3.0 moves to Keystone 3.0 and Keen 3.0 with the
 
 ### Added
 
-- **A widget's own settings editor** (after v3.0.0; no change to the JSON API or `ATRIUM_SHARED_API`). A module registers a component for a widget with `defineAtriumModule({ widgetSettings })` or `useAtrium().widgetSettings()`. In a dashboard's edit mode it opens in place of the generic settings form, from the widget's settings button and as the widget is added, and what it applies is stored with the layout. It lets a widget ask for a setting a text field cannot, such as which record to show, and gives widgets declared in `integration.json` settings at all. `AtriumWidgetSettingsProps` types what it is given. See MODULES.md.
 - **The `cortex` config section.** `atrium.cortex.enabled` (`ATRIUM_CORTEX_ENABLED`, on by default, read as a boolean) decides whether Cortex 3 offers Atrium's MCP server to its agents (D-001). Its banner names the dashboard-writing tools agents can then reach: `atrium-dashboards-store`, `-update`, `-destroy`, `-layout` and `-clone`, and `atrium-dashboards-shares-store`, `-update` and `-destroy`.
 - **The `atrium.audit.view` ability.** `AtriumAbilities::AUDIT_VIEW`, defined in Keystone's `Abilities` with Atrium's other abilities and granted to `admin` by default, so a role store such as Guardian seeds it (D-002). `RefactorCircus\Atrium\Support\Authorization\AtriumHistory::allows()` is the rule `AtriumServiceProvider::boot()` gives Keen with `Keen::authorizeHistory('atrium', …)`.
 
