@@ -40,3 +40,19 @@ Task 1.6b (D-004), and 1.7 left to the gate. The first agent's uncommitted edits
 **Checked.** Pint passes on the changed files and `composer analyse` (PHPStan) passes. I did not run the Pest suite, as instructed; the gate runs it (1.7). The AC 5 grep terms appear in none of the changes.
 
 **Deviations.** None.
+
+## Group 1
+
+Retry for 1.6b (D-004) and 1.7. The previous attempt had already committed all of 1.6b (81feba0), and the worktree was clean. I checked it against D-004 and changed no code.
+
+**Checked.**
+
+- `Parity::EXCLUDED` is `['atrium.app', 'atrium.assets', 'atrium.mcp']`, with no `atrium.history.index` entry. `Parity::owns(Route $route): bool` checks the controller namespace (`RefactorCircus\Atrium\`). `apiRoutes()` selects with it, and so do `AuthApiTest::everyRoute()` and `RoutesApiTest::isAtriums()`. Neither test has its own name list.
+- Keen adds `atrium.history.index` through Keystone's `loadApiRoutesFrom($routes, $package)`, which honours Atrium's `routes.enabled`. So `RoutesApiTest::test_disabled_routes_register_nothing` still holds with Keen loaded.
+- Ran only the three files this task changed, not the full suite (the gate runs that): `ParityTest`, `AuthApiTest` and `RoutesApiTest`. All 29 tests passed (1339 assertions).
+
+**Left as is.** `workbench/app/OpenApi/AtriumOpenApi.php` keeps `FOREIGN = ['atrium.history.index']`. `OpenApiTest` is outside this group. It filters route names that come from a separate `testbench route:list` process through `documents(string $name)`, so a check by controller there would need a route lookup in a second router. If the suite wants the document to follow D-004 too, `OpenApiTest` needs to pass routes rather than names.
+
+**Files.** This note only.
+
+**Deviations.** None.
