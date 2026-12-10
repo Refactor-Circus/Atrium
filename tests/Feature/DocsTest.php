@@ -705,9 +705,9 @@ it('has the integration release items in the pull request template', function ()
  */
 
 it('has the v3.0.0 entry in the CHANGELOG (AC 14)', function (): void {
-    $unreleased = docsSection(docsPath('CHANGELOG.md'), '[Unreleased](https://github.com/Refactor-Circus/Atrium/compare/v2.1.0...main)');
+    $unreleased = docsSection(docsPath('CHANGELOG.md'), '[v3.0.0](https://github.com/Refactor-Circus/Atrium/compare/v2.1.0...v3.0.0) - 2026-12-09');
 
-    expect(ltrim($unreleased))->toStartWith('To be released as v3.0.0')
+    expect(ltrim($unreleased))->toStartWith('Released as v3.0.0')
         ->and($unreleased)
         ->toContain('### Breaking')
         ->toContain('### Added')
