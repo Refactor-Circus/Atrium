@@ -17,3 +17,9 @@
 - Rationale: Keen is a hard requirement now, so the suite tests it as installed.
 - Date: 2026-12-09
 - Raised by: coordinator (suite v3 decisions)
+
+## D-004: Keen's `atrium.history.index` sits in Atrium's API group; how do Parity and the route tests (AuthApiTest, RoutesApiTest, ParityTest) tell it apart?
+- Choice: Ownership by controller, not name: a route is Atrium's API when its action's controller class is under `RefactorCircus\Atrium\` (plugins' `atrium.plugins.*` stay excluded as before). `Parity::EXCLUDED` goes back to the page, assets and MCP routes; no entry for Keen's route. Parity's `apiRoutes()` and the three tests share that one check.
+- Rationale: user asked for the root fix: a hard-coded exclusion breaks again when any other package hooks a route into Atrium's group.
+- Date: 2026-12-09
+- Raised by: build (group 1)

@@ -2,7 +2,7 @@
 
 ## Group 1: Keystone 3, Keen 3 and the code
 depends on: none
-files: composer.json, src/Support/ServiceProvider.php, src/AtriumServiceProvider.php, src/Support/Authorization/AtriumAbilities.php, src/Support/Authorization/AtriumHistory.php, src/Testing/Parity.php, config/atrium.php, workbench/app/OpenApi/AtriumOpenApi.php, tests/TestCase.php, tests/ArchTest.php, tests/Feature/HistoryRemovedTest.php, tests/Feature/HistoryPermissionTest.php, tests/Feature/PermissionsTest.php, tests/Feature/ConfigTest.php, tests/Feature/Integrations/NoPackageCodeTest.php, tests/Feature/Api/DashboardApiTest.php, tests/Feature/Dashboard/SharingMigrationTest.php
+files: composer.json, src/Support/ServiceProvider.php, src/AtriumServiceProvider.php, src/Support/Authorization/AtriumAbilities.php, src/Support/Authorization/AtriumHistory.php, src/Testing/Parity.php, config/atrium.php, workbench/app/OpenApi/AtriumOpenApi.php, tests/TestCase.php, tests/ArchTest.php, tests/Feature/HistoryRemovedTest.php, tests/Feature/HistoryPermissionTest.php, tests/Feature/PermissionsTest.php, tests/Feature/ConfigTest.php, tests/Feature/Integrations/NoPackageCodeTest.php, tests/Feature/Api/DashboardApiTest.php, tests/Feature/Dashboard/SharingMigrationTest.php, tests/Feature/Api/AuthApiTest.php, tests/Feature/Api/RoutesApiTest.php, tests/Feature/Mcp/ParityTest.php
 criteria: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13
 
 - [x] 1.1 Write and adjust tests first:
@@ -17,6 +17,7 @@ criteria: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13
 - [x] 1.4 `AtriumAbilities::AUDIT_VIEW`; `AtriumHistory::allows()` (guest, whole history, model, class-string); `AtriumServiceProvider::boot()` registers it with `Keen::authorizeHistory('atrium', …)`.
 - [x] 1.5 `config/atrium.php`: `cortex` section with its banner (dashboard-writing tools named); `audit` banner updated.
 - [x] 1.6 Exclude `atrium.history.index` from `Parity::EXCLUDED` and the workbench OpenAPI document; confirm `openapi.json`, `ui/` and `dist/` unchanged and the AC 5 grep prints nothing.
+- [ ] 1.6b (D-004) Write tests first: ParityTest asserts `Parity::EXCLUDED` is `['atrium.app', 'atrium.assets', 'atrium.mcp']` and that a route in Atrium's group whose controller is outside `RefactorCircus\Atrium\` (Keen's `atrium.history.index`, and a fixture route) is not Atrium's API and needs no tool. Then make `Parity::apiRoutes()` select routes by controller namespace and expose that check (e.g. `Parity::owns(Route $route): bool`); AuthApiTest and RoutesApiTest use it instead of name lists. Revert any `atrium.history.index` entry in EXCLUDED.
 - [ ] 1.7 Run `vendor/bin/pest`; all green.
 
 ## Group 2: Release docs
