@@ -21,6 +21,7 @@ export interface AtriumModuleContext {
  *     key: 'polycart',
  *     routes: [{ path: '/polycart/carts', name: 'polycart-carts', component: () => import('./pages/carts/index.vue') }],
  *     widgets: { 'polycart.open-carts': OpenCarts },
+ *     widgetSettings: { 'polycart.open-carts': OpenCartsSettings },
  *     extensions: { 'polycart.customer-carts': CustomerCarts },
  *     settingsPanels: { polycart: PolycartSettings },
  *     liveResolvers: { 'polycart.open-carts': openCarts },
@@ -45,6 +46,8 @@ export interface AtriumModuleDefinition {
   /** Its pages, added to the router before the first navigation */
   routes?: RouteRecordRaw[]
   widgets?: Record<string, Component>
+  /** A widget's own settings editor, by the widget's component key (`useAtrium().widgetSettings()`) */
+  widgetSettings?: Record<string, Component>
   extensions?: Record<string, Component>
   settingsPanels?: Record<string, Component>
   liveResolvers?: Record<string, AtriumLiveResolver>
@@ -127,6 +130,10 @@ export async function installAtriumModules(app: App, router: Router, definitions
 
       for (const [key, component] of Object.entries(definition.widgets ?? {})) {
         atrium.widget(key, component)
+      }
+
+      for (const [key, component] of Object.entries(definition.widgetSettings ?? {})) {
+        atrium.widgetSettings(key, component)
       }
 
       for (const [key, component] of Object.entries(definition.extensions ?? {})) {

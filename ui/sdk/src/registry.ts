@@ -12,6 +12,7 @@ import { runInAtrium } from './runtime/context'
  *     const atrium = useAtrium()
  *     atrium.auth({ headers: () => ({ Authorization: `Bearer ${token()}` }) })
  *     atrium.widget('demo.revenue', RevenueWidget)
+ *     atrium.widgetSettings('demo.revenue', RevenueSettings)
  *     atrium.extension('billing.invoices', InvoicesTab)
  *     atrium.settingsPanel('demo', ShopSettings)
  *     atrium.searchSource('impex', q => searchRuns(q))
@@ -28,6 +29,8 @@ import { runInAtrium } from './runtime/context'
 export class AtriumRegistry {
   private authAdapter: AtriumAuthAdapter = {}
   readonly widgets = new Map<string, Component>()
+  /** A widget's own settings editor, by the widget's component key; shown in place of the generic settings form. */
+  readonly widgetSettingsEditors = new Map<string, Component>()
   readonly extensions = new Map<string, Component>()
   readonly panels = new Map<string, Component>()
   readonly searchSources = new Map<string, AtriumSearchSourceResolver>()
@@ -48,6 +51,21 @@ export class AtriumRegistry {
 
   widget(key: string, component: Component): this {
     this.widgets.set(key, markRaw(component))
+    return this
+  }
+
+  /**
+   * The editor a dashboard's edit mode opens for the settings of the widget
+   * whose component key is `key`, in place of the generic form: for a setting
+   * a text field cannot ask for, such as which record to show. It is opened
+   * when the widget is added, too. The component gets `settings` (the
+   * placement's own, defaults not merged), `defaults`, `errors` (the server's,
+   * by setting key) and `title`, and emits `apply` with the whole settings
+   * object to keep. Nothing is stored until the layout is saved.
+   */
+  widgetSettings(key: string, component: Component): this {
+    this.widgetSettingsEditors.set(key, markRaw(component))
+
     return this
   }
 

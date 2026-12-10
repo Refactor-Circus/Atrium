@@ -12,6 +12,7 @@ To be released as v3.0.0. Atrium 3.0 moves to Keystone 3.0 and Keen 3.0 with the
 
 ### Added
 
+- **A widget's own settings editor** (after v3.0.0; no change to the JSON API or `ATRIUM_SHARED_API`). A module registers a component for a widget with `defineAtriumModule({ widgetSettings })` or `useAtrium().widgetSettings()`. In a dashboard's edit mode it opens in place of the generic settings form, from the widget's settings button and as the widget is added, and what it applies is stored with the layout. It lets a widget ask for a setting a text field cannot, such as which record to show, and gives widgets declared in `integration.json` settings at all. `AtriumWidgetSettingsProps` types what it is given. See MODULES.md.
 - **The `cortex` config section.** `atrium.cortex.enabled` (`ATRIUM_CORTEX_ENABLED`, on by default, read as a boolean) decides whether Cortex 3 offers Atrium's MCP server to its agents (D-001). Its banner names the dashboard-writing tools agents can then reach: `atrium-dashboards-store`, `-update`, `-destroy`, `-layout` and `-clone`, and `atrium-dashboards-shares-store`, `-update` and `-destroy`.
 - **The `atrium.audit.view` ability.** `AtriumAbilities::AUDIT_VIEW`, defined in Keystone's `Abilities` with Atrium's other abilities and granted to `admin` by default, so a role store such as Guardian seeds it (D-002). `RefactorCircus\Atrium\Support\Authorization\AtriumHistory::allows()` is the rule `AtriumServiceProvider::boot()` gives Keen with `Keen::authorizeHistory('atrium', …)`.
 

@@ -148,6 +148,22 @@ export interface AtriumLayoutWidget {
  */
 export type AtriumWidgetDefinition = Schemas['WidgetDefinitionResource']
 
+/**
+ * What a widget's own settings editor is given (`defineAtriumModule({
+ * widgetSettings })`). It emits `apply` with the whole settings object to
+ * keep; the dashboard stores it when the layout is saved.
+ */
+export interface AtriumWidgetSettingsProps {
+  /** The placement's own settings, without the widget's defaults */
+  settings: Record<string, unknown>
+  /** The widget's default setting values */
+  defaults: Record<string, unknown>
+  /** The server's errors from the last save, by setting key */
+  errors: Record<string, string[]>
+  /** The widget's title on the dashboard */
+  title: string
+}
+
 /** One setting a widget validates, and whether its rule is `required`. */
 export type AtriumWidgetSetting = AtriumWidgetDefinition['settings'][number]
 

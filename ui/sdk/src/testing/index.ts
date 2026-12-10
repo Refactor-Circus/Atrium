@@ -55,6 +55,10 @@ export function useTestModule(definition: AtriumModuleDefinition): AtriumModuleD
     atrium.widget(key, component)
   }
 
+  for (const [key, component] of Object.entries(definition.widgetSettings ?? {})) {
+    atrium.widgetSettings(key, component)
+  }
+
   for (const [key, component] of Object.entries(definition.extensions ?? {})) {
     atrium.extension(key, component)
   }
