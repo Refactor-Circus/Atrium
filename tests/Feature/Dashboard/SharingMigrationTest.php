@@ -133,6 +133,10 @@ it('runs its steps in order: schema first, then the deletes in a transaction, pl
 
     sharingV2Dashboard('Company', ['is_shared' => true]);
 
+    // Only the migration's statements are counted, never Keen's audit
+    // entries (v3 D-003).
+    config(['atrium.audit.enabled' => false]);
+
     $statements = [];
 
     DB::listen(function (QueryExecuted $query) use (&$statements): void {

@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\Log;
 use RefactorCircus\Atrium\Console\Commands\InstallCommand;
 use RefactorCircus\Atrium\Domains\DomainServiceProvider;
 use RefactorCircus\Atrium\Support\Authorization\AtriumAbilities;
+use RefactorCircus\Atrium\Support\Authorization\AtriumHistory;
+use RefactorCircus\Keen\Facades\Keen;
 use RefactorCircus\Keystone\Authorization\Abilities;
 use RefactorCircus\Keystone\Packages\Package;
 use RefactorCircus\Keystone\Support\PackageServiceProvider;
@@ -61,6 +63,10 @@ class AtriumServiceProvider extends PackageServiceProvider
 
         // The abilities Atrium checks, for a role store to list and grant (D-019).
         AtriumAbilities::define($this->app->make(Abilities::class));
+
+        // Who reads Atrium's history, which Keen serves (v3 D-002). The one
+        // place Atrium names Keen.
+        Keen::authorizeHistory('atrium', AtriumHistory::allows(...));
 
         $this->registerPolicies();
         $this->registerNotFoundResponses();

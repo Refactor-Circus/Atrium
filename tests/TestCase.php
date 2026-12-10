@@ -16,6 +16,7 @@ use Orchestra\Testbench\Concerns\WithLaravelMigrations;
 use Orchestra\Testbench\TestCase as Orchestra;
 use RefactorCircus\Atrium\AtriumServiceProvider;
 use RefactorCircus\Atrium\Testing\ResetsScreenExtensions;
+use RefactorCircus\Keen\KeenServiceProvider;
 use RuntimeException;
 
 abstract class TestCase extends Orchestra
@@ -33,8 +34,11 @@ abstract class TestCase extends Orchestra
     private static ?array $passportKeys = null;
 
     /**
-     * Atrium, with Passport and laravel/mcp, which a host gets through
-     * package discovery once Atrium is required (D-002, D-008).
+     * Atrium, with Passport, laravel/mcp and Keen, which a host gets through
+     * package discovery once Atrium is required (D-002, D-008; v3 D-002,
+     * D-003). Keen serves Atrium's history and records its changes; its
+     * migrations run with the test database. Tests that count queries or
+     * writes turn `atrium.audit.enabled` off.
      */
     protected function getPackageProviders($app): array
     {
@@ -42,6 +46,7 @@ abstract class TestCase extends Orchestra
             PassportServiceProvider::class,
             McpServiceProvider::class,
             AtriumServiceProvider::class,
+            KeenServiceProvider::class,
         ];
     }
 

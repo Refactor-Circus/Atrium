@@ -7,6 +7,7 @@ namespace RefactorCircus\Atrium\Support;
 use Closure;
 use Illuminate\Support\Facades\Route;
 use RefactorCircus\Atrium\Domains\Access\Http\Middleware\ForceJsonResponse;
+use RefactorCircus\Keystone\Packages\Package;
 use RefactorCircus\Keystone\Support\ServiceProvider as BaseServiceProvider;
 
 /**
@@ -21,14 +22,15 @@ abstract class ServiceProvider extends BaseServiceProvider
 {
     /**
      * Load a routes file, or a closure declaring routes, inside Atrium's API
-     * group, with JSON rendering forced ahead of the configured middleware:
-     * a guest's 401 from the host's guard, a 404 or a 422 is JSON whatever
-     * the request's `Accept` header.
+     * group (or the given package's, as Keystone 3 allows), with JSON
+     * rendering forced ahead of the configured middleware: a guest's 401
+     * from the host's guard, a 404 or a 422 is JSON whatever the request's
+     * `Accept` header.
      */
-    protected function loadApiRoutesFrom(string|Closure $routes): void
+    protected function loadApiRoutesFrom(string|Closure $routes, ?Package $package = null): void
     {
-        Route::middleware(ForceJsonResponse::class)->group(function () use ($routes): void {
-            parent::loadApiRoutesFrom($routes);
+        Route::middleware(ForceJsonResponse::class)->group(function () use ($routes, $package): void {
+            parent::loadApiRoutesFrom($routes, $package);
         });
     }
 }

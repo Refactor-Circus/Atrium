@@ -15,18 +15,19 @@ use RefactorCircus\Atrium\Domains\Mcp\Tools\AtriumTool;
  *
  *     expect(Parity::check())->toBe(['missing' => [], 'stray' => []]);
  *
- * The page, its assets and the MCP route itself are no API routes, and a
- * plugin's routes (`atrium.plugins.{key}.*`) are the plugin's own, so none
- * of them needs a tool.
+ * The page, its assets and the MCP route itself are no API routes, a
+ * plugin's routes (`atrium.plugins.{key}.*`) are the plugin's own, and the
+ * history route (`atrium.history.index`) is Keen's, which brings its own
+ * tool (`list-atrium-history-tool`), so none of them needs a tool.
  */
 final class Parity
 {
     /**
-     * The `atrium.*` routes that are not part of the JSON API.
+     * The `atrium.*` routes that are not Atrium's own JSON API.
      *
      * @var list<string>
      */
-    public const array EXCLUDED = ['atrium.app', 'atrium.assets', 'atrium.mcp'];
+    public const array EXCLUDED = ['atrium.app', 'atrium.assets', 'atrium.mcp', 'atrium.history.index'];
 
     /**
      * The name prefix of the plugins' own routes, in Atrium's API group.

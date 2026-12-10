@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 use Illuminate\Database\Eloquent\Model;
+use RefactorCircus\Atrium\AtriumServiceProvider;
 use RefactorCircus\Atrium\Domains\Dashboard\Http\Controllers\DashboardController;
 use RefactorCircus\Atrium\Domains\DomainServiceProvider;
 use RefactorCircus\Atrium\Domains\Integrations\IntegrationsServiceProvider;
@@ -120,12 +121,20 @@ arch('the screens domain provider is registered by the domain provider')
     ->expect(fn (): array => new ReflectionProperty(DomainServiceProvider::class, 'providers')->getDefaultValue())
     ->toContain(ScreensServiceProvider::class);
 
-arch('atrium requires only keystone among the suite packages')
-    ->expect(fn (): array => array_values(array_filter(
-        array_keys(json_decode((string) file_get_contents(__DIR__.'/../composer.json'), true)['require']),
-        fn (string $package): bool => str_starts_with($package, 'refactor-circus/'),
-    )))
-    ->toBe(['refactor-circus/keystone']);
+// Keen serves Atrium's history and holds its rule (v3 D-002); Cortex stays
+// out of require-dev too.
+arch('atrium requires only keystone and keen among the suite packages')
+    ->expect(fn (): array => array_map(
+        fn (array $packages): array => array_values(array_filter(
+            array_keys($packages),
+            fn (string $package): bool => in_array($package, ['refactor-circus/keystone', 'refactor-circus/keen', 'refactor-circus/cortex'], true),
+        )),
+        array_intersect_key(
+            json_decode((string) file_get_contents(__DIR__.'/../composer.json'), true) + ['require-dev' => []],
+            ['require' => true, 'require-dev' => true],
+        ),
+    ))
+    ->toBe(['require' => ['refactor-circus/keen', 'refactor-circus/keystone'], 'require-dev' => []]);
 
 arch('atrium uses no suite package\'s code, only its API (AC 45)')
     ->expect('RefactorCircus\Atrium')
@@ -133,12 +142,19 @@ arch('atrium uses no suite package\'s code, only its API (AC 45)')
         'RefactorCircus\Cortex',
         'RefactorCircus\Guardian',
         'RefactorCircus\Impex',
-        'RefactorCircus\Keen',
         'RefactorCircus\PennantPlus',
         'RefactorCircus\Polycart',
         'RefactorCircus\Roster',
         'RefactorCircus\Showroom',
     ]);
+
+// AtriumServiceProvider registers Atrium's history rule with Keen (v3 D-002,
+// AC 11): the one file that may name it. `ignoring()` holds for this
+// expectation alone, so the rule above still covers the provider.
+arch('atrium uses keen only in its service provider (v3 D-002)')
+    ->expect('RefactorCircus\Atrium')
+    ->not->toUse('RefactorCircus\Keen')
+    ->ignoring(AtriumServiceProvider::class);
 
 arch('scramble stays in the workbench: the package source uses nothing from Dedoc (AC 72)')
     ->expect('RefactorCircus\Atrium')

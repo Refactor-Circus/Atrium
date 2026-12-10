@@ -172,6 +172,9 @@ it('never writes on a read', function (): void {
     $slow = $dashboard->widgets()->create(['widget_key' => 'app.slow']);
     $dashboard->widgets()->create(['widget_key' => 'app.orders']);
 
+    // Keen's audit entries are its writes, not Atrium's (v3 D-003).
+    config(['atrium.audit.enabled' => false]);
+
     $writes = [];
 
     DB::listen(function (QueryExecuted $query) use (&$writes): void {
