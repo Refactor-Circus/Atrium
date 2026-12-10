@@ -90,3 +90,17 @@ This is a retry of 2.1 to 2.5. The previous attempt had committed the whole grou
 **Files.** This note only.
 
 **Deviations.** None.
+
+## Rework round 1
+
+**Finding (blocker, tests).** 110 Pest tests failed with Keen loaded. All of them had one cause. Atrium discovers front-end modules and integration manifests in the real Composer install (`ModuleDiscovery` over `vendor/composer/installed.json`), and that install now has Keen (`extra.atrium`, key `keen`). Before this spec, no `keen.routes.*` config existed and Keen did not register. With Keen's provider loaded, its config gives it an API base, so its integration registered at boot. That added the `keen` entry to every exact registry, the Audit log and History nav items, Keen's screens and hooks, and Keen's script on the page (`AppPageTest`'s nonce count). The failures outside `tests/Feature/Integrations` (`NavigationAccessTest`, `AppPageTest` and others) came from the same cause.
+
+**Fix.** The base `TestCase::defineEnvironment()` extends the `ModuleDiscovery` binding to read `tests/Fixtures/Vendor`, a Composer install with no packages. It keeps the same `bootstrap/cache/atrium-modules.php` cache path. `extend()` survives the provider's `singleton()`, so this applies from the first boot. Suite tests start with no installed package again, as `IntegrationFixture`'s docblock says (now reworded). A test still reports packages with `IntegrationFixture::installed()` or adds them with `Atrium::module()`. Keen's provider stays loaded (D-003), and its route, migrations and history rule are tested as before. There is no `class_exists()` and no other runtime guard (AC 13), and no test assertion changed.
+
+**Also found.** `McpServerRouteTest::test_the_local_server_is_off_outside_local` failed with or without the fix, and also when run alone. The cause was outside the code: `vendor/orchestra/testbench-core/laravel/.env` (`APP_ENV=local`) was left in this worktree by an interrupted Testbench CLI run, so `env('APP_ENV') === 'local'` turned on `atrium.mcp.local.enabled`. The main checkout's skeleton has no `.env`. I removed that stale, uncommitted vendor file. No code changed for it.
+
+**Tests.** `composer test` passes: Pint, PHPStan, 100% type coverage, and Pest (2012 tests: 2011 passed, 1 skipped).
+
+**Files.** `tests/TestCase.php`, `tests/Fixtures/Vendor/composer/installed.json` (new), `tests/Fixtures/Integrations/IntegrationFixture.php` (docblock only), and this note.
+
+**Deviations.** None.

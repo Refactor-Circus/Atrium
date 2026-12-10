@@ -8,6 +8,8 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Mcp\Server\McpServiceProvider;
@@ -15,6 +17,7 @@ use Laravel\Passport\PassportServiceProvider;
 use Orchestra\Testbench\Concerns\WithLaravelMigrations;
 use Orchestra\Testbench\TestCase as Orchestra;
 use RefactorCircus\Atrium\AtriumServiceProvider;
+use RefactorCircus\Atrium\Domains\Frontend\Services\ModuleDiscovery;
 use RefactorCircus\Atrium\Testing\ResetsScreenExtensions;
 use RefactorCircus\Keen\KeenServiceProvider;
 use RuntimeException;
@@ -24,6 +27,11 @@ abstract class TestCase extends Orchestra
     use RefreshDatabase;
     use ResetsScreenExtensions;
     use WithLaravelMigrations;
+
+    /**
+     * A vendor directory whose Composer install has no packages.
+     */
+    private const string EMPTY_VENDOR = __DIR__.'/Fixtures/Vendor';
 
     /**
      * The RSA key pair Passport signs and checks access tokens with, made
@@ -101,6 +109,16 @@ abstract class TestCase extends Orchestra
 
     protected function defineEnvironment($app): void
     {
+        // Atrium discovers front-end modules and integration manifests in an
+        // install with no package that declares one, though the real one has
+        // Keen (v3 D-002): a test reports the packages it needs installed with
+        // IntegrationFixture::installed() or adds them with Atrium::module().
+        $app->extend(ModuleDiscovery::class, fn (ModuleDiscovery $discovery, Application $app): ModuleDiscovery => new ModuleDiscovery(
+            $app->make(Filesystem::class),
+            self::EMPTY_VENDOR,
+            $app->bootstrapPath('cache/atrium-modules.php'),
+        ));
+
         tap($app->make(Repository::class), function (Repository $config): void {
             $config->set('app.key', 'base64:'.base64_encode(random_bytes(32)));
 
