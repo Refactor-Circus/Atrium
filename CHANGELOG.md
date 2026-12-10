@@ -2,6 +2,10 @@
 
 ## [Unreleased](https://github.com/Refactor-Circus/Atrium/compare/v3.1.0...HEAD)
 
+### Fixed
+
+- Composer no longer ignores `PKSA-88pq-9bwm-q4nh`, `PKSA-4hy6-m98j-dz9f`, `PKSA-8qx3-n5y5-vvnd`: Packagist has corrected those advisories' version ranges, so the ignore entries are no longer needed.
+
 ## [v3.1.0](https://github.com/Refactor-Circus/Atrium/compare/v3.0.1...v3.1.0) - 2026-12-10
 
 ### Added
