@@ -2,7 +2,7 @@
 
 ## [Unreleased](https://github.com/Refactor-Circus/Atrium/compare/v2.1.0...main)
 
-To be released as v3.0.0. Atrium 3.0 moves to Keystone 3.0 and Keen 3.0 with the rest of the suite (#24). Keen now records Atrium's dashboard changes and serves Atrium's history, behind a permission of Atrium's own, and Cortex 3 offers Atrium's MCP server to its agents. The JSON API, the page, the shared modules (`ATRIUM_SHARED_API` stays `2.0`), `Atrium::API_VERSION` and `openapi.json` are unchanged, so front-end modules built against Atrium 2.1 keep loading with no rebuild. [UPGRADE.md](UPGRADE.md) walks through the upgrade.
+Released as v3.0.0. Atrium 3.0 moves to Keystone 3.0 and Keen 3.0 with the rest of the suite (#24). Keen now records Atrium's dashboard changes and serves Atrium's history, behind a permission of Atrium's own, and Cortex 3 offers Atrium's MCP server to its agents. The JSON API, the page, the shared modules (`ATRIUM_SHARED_API` stays `2.0`), `Atrium::API_VERSION` and `openapi.json` are unchanged, so front-end modules built against Atrium 2.1 keep loading with no rebuild. [UPGRADE.md](UPGRADE.md) walks through the upgrade.
 
 ### Breaking
 
