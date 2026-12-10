@@ -6,12 +6,14 @@ import UButton from '@nuxt/ui/components/Button.vue'
 import UCard from '@nuxt/ui/components/Card.vue'
 import UEmpty from '@nuxt/ui/components/Empty.vue'
 import UIcon from '@nuxt/ui/runtime/vue/components/Icon.vue'
+import UModal from '@nuxt/ui/components/Modal.vue'
 import USelect from '@nuxt/ui/components/Select.vue'
 import { ref, useTemplateRef, computed, nextTick, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useToast } from '@nuxt/ui/composables/useToast.js'
 import { useAtriumApi } from '../composables/useAtriumApi'
 import { useAsyncData } from '../runtime/asyncData'
+import { useAtrium } from '../registry'
 import { atriumOrdered, atriumWidth, atriumHeight, atriumLayout } from '../utils/atriumLayout'
 import { atriumFieldErrors } from './atriumFieldErrors'
 
@@ -25,6 +27,10 @@ import type { AtriumDashboard, AtriumGrid, AtriumLayoutWidget, AtriumWidgetDefin
  * without) to `save`, which the dashboard page wires to useAtriumDashboard.
  * Orphaned placements stay on the dashboard but are never sent: the server
  * keeps them whatever the payload says.
+ *
+ * A widget whose module registered a settings editor for it
+ * (`useAtrium().widgetSettings()`) gets that editor instead, in a modal,
+ * and it opens as the widget is added.
  *
  * A widget with settings (its catalogue entry lists some, or has defaults)
  * gets a settings button in edit mode, which opens its settings form
@@ -147,6 +153,13 @@ function stop() {
 }
 
 /** The catalogue entry of a placement's widget, when it has settings to show. */
+const atrium = useAtrium()
+
+/** The widget's own settings editor, when its module registered one. */
+function editorOf(cell: DraftPlacement) {
+  return cell.component === null ? undefined : atrium.widgetSettingsEditors.get(cell.component)
+}
+
 function settingsOf(cell: DraftPlacement): AtriumWidgetDefinition | null {
   const definition = cell.component === null ? undefined : definitions.value.get(cell.key)
 
@@ -155,6 +168,7 @@ function settingsOf(cell: DraftPlacement): AtriumWidgetDefinition | null {
 
 const configured = computed(() => draft.value.find(cell => cell.id === configuring.value) ?? null)
 const configuredDefinition = computed(() => configured.value ? settingsOf(configured.value) : null)
+const configuredEditor = computed(() => configured.value ? editorOf(configured.value) : undefined)
 
 const configuringOpen = computed({
   get: () => configured.value !== null,
@@ -176,6 +190,13 @@ function applySettings(settings: Record<string, unknown>) {
     cell.settings = settings
     delete settingsErrors.value[cell.id]
   }
+}
+
+/** A widget's own editor applies and is done: there is no form left to read. */
+function applyFromEditor(settings: Record<string, unknown>) {
+  applySettings(settings)
+
+  configuring.value = null
 }
 
 /** The settings to send: the placement's own, less any value that equals the widget's default (D-004). */
@@ -212,8 +233,10 @@ function routeSettingsErrors(error: unknown, sent: DraftPlacement[]): boolean {
 }
 
 function add(widget: AtriumWidgetDefinition) {
+  const id = `new-${++added}`
+
   draft.value.push({
-    id: `new-${++added}`,
+    id,
     uuid: null,
     key: widget.key,
     component: widget.component,
@@ -221,6 +244,12 @@ function add(widget: AtriumWidgetDefinition) {
     grid: { row: null, column: null, width: widget.default_size.width, height: widget.default_size.height },
     settings: {}
   })
+
+  // A widget with an editor of its own usually shows nothing until it is
+  // told what to show, so the editor opens as the widget is added.
+  if (widget.component !== null && atrium.widgetSettingsEditors.has(widget.component)) {
+    configuring.value = id
+  }
 }
 
 function remove(index: number) {
@@ -321,7 +350,7 @@ onBeforeUnmount(() => sortable?.destroy())
               @update:model-value="cell.grid.height = Number($event)"
             />
             <UButton
-              v-if="settingsOf(cell)"
+              v-if="editorOf(cell) || settingsOf(cell)"
               icon="i-lucide-settings-2"
               size="xs"
               :color="settingsErrors[cell.id] ? 'error' : 'neutral'"
@@ -350,8 +379,29 @@ onBeforeUnmount(() => sortable?.destroy())
 
     <AtriumWidgetPicker v-model:open="picking" @pick="add" />
 
+    <UModal
+      v-if="configured && configuredEditor"
+      v-model:open="configuringOpen"
+      :title="configured.title ?? configured.key"
+      :description="t('atrium.dashboard.widget_settings')"
+    >
+      <template #body>
+        <div data-testid="atrium-widget-settings-editor">
+          <component
+            :is="configuredEditor"
+            :key="configured.id"
+            :settings="configured.settings"
+            :defaults="definitions.get(configured.key)?.defaults ?? {}"
+            :errors="settingsErrors[configured.id] ?? {}"
+            :title="configured.title ?? configured.key"
+            @apply="applyFromEditor"
+          />
+        </div>
+      </template>
+    </UModal>
+
     <AtriumWidgetSettingsForm
-      v-if="configured && configuredDefinition"
+      v-else-if="configured && configuredDefinition"
       :key="configured.id"
       v-model:open="configuringOpen"
       :title="configured.title ?? configured.key"

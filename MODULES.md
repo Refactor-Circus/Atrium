@@ -33,6 +33,7 @@ export default defineAtriumModule({
   routes,                               // added with router.addRoute() before the first navigation
   screens: { 'polycart.carts': 'polycart-carts' },   // PHP screen key -> route name
   widgets: { 'polycart.open-carts': OpenCarts },     // keyed by the `component` the API sends
+  widgetSettings: {},                   // a widget's own settings editor, by the same key (below)
   extensions: {},                       // screen tabs and sections
   settingsPanels: {},                   // settings panels
   liveResolvers: { 'polycart.open-carts': openCarts },  // a nav item's live.key
@@ -43,6 +44,20 @@ export default defineAtriumModule({
 })
 ```
 
+- **A widget's own settings editor** (`widgetSettings`, Atrium 3.1). A widget
+  component is given its placement's `settings` and cannot change them. In a
+  dashboard's edit mode, Atrium offers a generic form for the settings a PHP
+  `WidgetDefinition` validates or has defaults for. A widget whose setting a
+  text field cannot ask for (which record to show) registers a component
+  under its key here: Atrium opens it in a modal in place of the generic
+  form, from the widget's settings button and as the widget is added. It
+  gets `AtriumWidgetSettingsProps` (`settings`, the placement's own;
+  `defaults`; `errors`, the server's by setting key; `title`) and emits
+  `apply` with the whole settings object to keep, which closes the modal.
+  Nothing is stored until the person saves the layout. A widget declared in
+  `integration.json` has no validated settings, so this is how one gets any.
+  On an Atrium older than 3.1 the key is ignored and the widget has no
+  settings button.
 - Importing the entry registers the module; the page imports every module's
   script before Atrium's own entry, which then installs the modules and mounts.
 - A module registers only while its integration is active for the user (the
