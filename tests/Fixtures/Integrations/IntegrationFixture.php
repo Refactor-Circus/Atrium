@@ -20,8 +20,9 @@ use RefactorCircus\Atrium\Domains\Widgets\Http\Resources\WidgetDefinitionResourc
 /**
  * Test helpers for integrations (AC 39, 49; D-090).
  *
- * Registration runs at boot against the real Composer install, where no
- * suite package is installed. A test reports packages installed with
+ * Registration runs at boot against the base TestCase's empty Composer
+ * install (the real one has Keen), so no suite package is installed. A test
+ * reports packages installed with
  * `installed()`, which hands Atrium the suite's manifests from
  * `tests/Fixtures/Manifests/{pkg}/integration.json` (generated from the PHP
  * declarations Atrium kept until D-090, and the packages' own manifests

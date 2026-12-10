@@ -7,12 +7,20 @@ declare(strict_types=1);
  * classes, models or actions. Its integrations are the packages' own
  * manifests (data), and each package's module calls its API. The ArchTest checks the imports; this test
  * also catches names written as strings, and the Composer requirements.
+ * The one exception is Keen in AtriumServiceProvider, which registers
+ * Atrium's history rule (v3 D-002).
  */
 
 /**
  * The eight suite packages Atrium integrates, by namespace segment.
  */
 const NO_PACKAGE_CODE_NAMESPACES = ['Cortex', 'Guardian', 'Impex', 'Keen', 'PennantPlus', 'Polycart', 'Roster', 'Showroom'];
+
+/**
+ * The one file that may name Keen: AtriumServiceProvider registers Atrium's
+ * history rule with it (v3 D-002).
+ */
+const NO_PACKAGE_CODE_KEEN_FILE = 'src/AtriumServiceProvider.php';
 
 /**
  * Every PHP file under `src/` and `config/`.
@@ -38,18 +46,33 @@ function noPackageCodeSourceFiles(): array
 
 it('names no suite package namespace anywhere in src, strings included', function (): void {
     // `RefactorCircus\Cortex`, with one backslash or an escaped two, in code,
-    // strings or comments, in any case.
+    // strings or comments, in any case. AtriumServiceProvider may name Keen
+    // alone.
     $pattern = '/RefactorCircus\\\\{1,2}('.implode('|', NO_PACKAGE_CODE_NAMESPACES).')\b/i';
+    $keenPattern = '/RefactorCircus\\\\{1,2}('.implode('|', array_diff(NO_PACKAGE_CODE_NAMESPACES, ['Keen'])).')\b/i';
     $found = [];
 
     foreach (noPackageCodeSourceFiles() as $file) {
-        if (preg_match_all($pattern, (string) file_get_contents($file), $matches) > 0) {
+        $exempt = str_ends_with(str_replace('\\', '/', $file), NO_PACKAGE_CODE_KEEN_FILE);
+
+        if (preg_match_all($exempt ? $keenPattern : $pattern, (string) file_get_contents($file), $matches) > 0) {
             $found[] = $file.': '.implode(', ', array_unique($matches[0]));
         }
     }
 
     expect(noPackageCodeSourceFiles())->not->toBeEmpty()
         ->and($found)->toBe([]);
+});
+
+it('lets AtriumServiceProvider alone name Keen, to register Atrium\'s history rule', function (): void {
+    $pattern = '/RefactorCircus\\\\{1,2}Keen\b/i';
+
+    $naming = array_values(array_map(
+        fn (string $file): string => substr(str_replace('\\', '/', $file), -strlen(NO_PACKAGE_CODE_KEEN_FILE)),
+        array_filter(noPackageCodeSourceFiles(), fn (string $file): bool => preg_match($pattern, (string) file_get_contents($file)) === 1),
+    ));
+
+    expect($naming)->toBe([NO_PACKAGE_CODE_KEEN_FILE]);
 });
 
 it('would catch a package namespace written as a string', function (string $source): void {
@@ -71,7 +94,7 @@ it('lets Atrium\'s own integration namespaces through', function (): void {
         ->and(preg_match($pattern, 'RefactorCircus\\Keystone\\Cortex\\CortexIntegration'))->toBe(0);
 });
 
-it('requires only PHP, Laravel, Laravel MCP, Passport and Keystone', function (): void {
+it('requires only PHP, Laravel, Laravel MCP, Passport, Keystone and Keen', function (): void {
     $composer = json_decode((string) file_get_contents(__DIR__.'/../../../composer.json'), true, flags: JSON_THROW_ON_ERROR);
 
     // CI's matrix step runs `composer require orchestra/testbench --no-update`
@@ -79,12 +102,17 @@ it('requires only PHP, Laravel, Laravel MCP, Passport and Keystone', function ()
     $required = array_values(array_diff(array_keys($composer['require']), ['orchestra/testbench']));
 
     // laravel/mcp and laravel/passport serve the MCP server and its OAuth
-    // (v2.1 D-002, D-008).
+    // (v2.1 D-002, D-008); Keen serves Atrium's history (v3 D-002).
     expect($required)->toEqualCanonicalizing([
         'php',
         'laravel/framework',
         'laravel/mcp',
         'laravel/passport',
+        'refactor-circus/keen',
         'refactor-circus/keystone',
-    ]);
+    ])->and($composer['require']['refactor-circus/keystone'])->toBe('^3.0')
+        ->and($composer['require']['refactor-circus/keen'])->toBe('^3.0')
+        ->and($composer['require-dev'] ?? [])->not->toHaveKey('refactor-circus/cortex')
+        ->and($composer['require'])->not->toHaveKey('refactor-circus/cortex')
+        ->and($composer['extra']['branch-alias']['dev-main'])->toBe('3.0.x-dev');
 });

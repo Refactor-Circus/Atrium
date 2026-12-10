@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace RefactorCircus\Atrium\Tests\Feature\Mcp;
 
+use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Support\Facades\Route;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
@@ -11,13 +12,16 @@ use Laravel\Mcp\ResponseFactory;
 use RefactorCircus\Atrium\Domains\Mcp\AtriumServer;
 use RefactorCircus\Atrium\Domains\Mcp\Tools\AtriumTool;
 use RefactorCircus\Atrium\Domains\Mcp\Tools\DashboardsCloneTool;
+use RefactorCircus\Atrium\Domains\Navigation\Http\Controllers\ShellController;
 use RefactorCircus\Atrium\Testing\Parity;
 use RefactorCircus\Atrium\Tests\TestCase;
 
 /**
  * Every `atrium.*` API route has exactly one tool, named after the route
  * with dots as dashes (AC 10), checked with the MCP server on, so its own
- * `atrium.mcp` route is there to be excluded.
+ * `atrium.mcp` route is there to be excluded. A route is Atrium's when its
+ * controller is under `RefactorCircus\Atrium\` (D-004): Keen's history route
+ * and any other package's route in Atrium's group need no Atrium tool.
  */
 class ParityTest extends TestCase
 {
@@ -96,10 +100,48 @@ class ParityTest extends TestCase
 
     public function test_it_reports_a_new_api_route_with_no_tool(): void
     {
-        Route::get('atrium/api/reports', fn (): string => 'reports')->name('atrium.reports.index');
+        Route::get('atrium/api/reports', [ShellController::class, 'show'])->name('atrium.reports.index');
         Route::getRoutes()->refreshNameLookups();
 
         $this->assertSame(['missing' => ['atrium.reports.index'], 'stray' => []], Parity::check());
+    }
+
+    public function test_a_route_is_atriums_when_its_controller_is_under_atriums_namespace(): void
+    {
+        $this->assertTrue(Parity::owns($this->route('atrium.shell')));
+        $this->assertTrue(Parity::owns($this->route('atrium.dashboards.shares.destroy')));
+    }
+
+    public function test_keens_history_route_in_atriums_group_is_not_atriums_api_and_needs_no_tool(): void
+    {
+        $history = $this->route('atrium.history.index');
+
+        $this->assertSame('atrium/api/history', $history->uri());
+        $this->assertFalse(Parity::owns($history));
+        $this->assertNotContains('atrium.history.index', Parity::EXCLUDED);
+
+        $this->assertSame(['missing' => [], 'stray' => []], Parity::check());
+    }
+
+    public function test_another_packages_route_in_atriums_group_needs_no_tool(): void
+    {
+        Route::redirect('atrium/api/elsewhere', '/')->name('atrium.elsewhere.index');
+        Route::get('atrium/api/closure', fn (): string => 'closure')->name('atrium.closure.index');
+        Route::getRoutes()->refreshNameLookups();
+
+        $this->assertFalse(Parity::owns($this->route('atrium.elsewhere.index')));
+        $this->assertFalse(Parity::owns($this->route('atrium.closure.index')));
+
+        $this->assertSame(['missing' => [], 'stray' => []], Parity::check());
+    }
+
+    private function route(string $name): RoutingRoute
+    {
+        $route = Route::getRoutes()->getByName($name);
+
+        $this->assertInstanceOf(RoutingRoute::class, $route, $name);
+
+        return $route;
     }
 
     public function test_a_second_tool_for_the_same_route_is_stray(): void

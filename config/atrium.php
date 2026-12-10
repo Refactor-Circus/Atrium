@@ -204,18 +204,54 @@ return [
     | Auditing
     |--------------------------------------------------------------------------
     |
-    | Atrium keeps no audit log of its own. With refactor-circus/keen
-    | installed, Keen records every dashboard change Atrium makes and shows
-    | each package's history.
+    | Atrium keeps no audit log of its own: Keen (refactor-circus/keen),
+    | which Atrium requires, records every dashboard change Atrium makes and
+    | serves Atrium's history, as `GET {atrium.routes.prefix}/history`
+    | (`atrium.history.index`, behind the route middleware above) and as
+    | `list-atrium-history-tool` on Atrium's MCP server.
     |
-    | enabled: Record Atrium's own dashboard changes while Keen is installed.
-    |          On by default (ATRIUM_AUDIT_ENABLED); off keeps them out of
-    |          the audit log.
+    | Reading Atrium's whole history needs the `atrium.audit.view` ability
+    | (granted to `admin` by a role store such as Guardian; without one,
+    | define it with Gate::define()). One dashboard's history needs that
+    | dashboard's `view` policy, and a deleted one's `viewAny`. With
+    | `authorization.enabled` off, every signed-in user reads the whole
+    | history. The history shows who changed what: grant it only to people
+    | who may see that.
+    |
+    | enabled: Record Atrium's dashboard changes and serve its history. On
+    |          by default (ATRIUM_AUDIT_ENABLED); off keeps them out of the
+    |          audit log and also hides the history: the route answers 404
+    |          and the tool is not listed.
     |
     */
 
     'audit' => [
         'enabled' => filter_var(env('ATRIUM_AUDIT_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Cortex
+    |--------------------------------------------------------------------------
+    |
+    | With refactor-circus/cortex 3 installed, Cortex 3 offers Atrium's MCP
+    | server to its agents while this is on, so an agent acts as the user it
+    | runs for, with the same authorization as the tools' routes.
+    |
+    | enabled: Offer Atrium's MCP server to Cortex agents. On by default
+    |          (ATRIUM_CORTEX_ENABLED, read as a boolean, so "false" or
+    |          "off" from an env file turns it off).
+    |
+    | Security: besides reading dashboards, agents can then reach the tools
+    | that write them: `atrium-dashboards-store`, `-update`, `-destroy`,
+    | `-layout` and `-clone`, and the sharing tools
+    | `atrium-dashboards-shares-store`, `-update` and `-destroy`. Turn this
+    | off if agents should not change or share dashboards.
+    |
+    */
+
+    'cortex' => [
+        'enabled' => filter_var(env('ATRIUM_CORTEX_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
     ],
 
     /*

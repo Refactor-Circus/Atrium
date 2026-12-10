@@ -14,6 +14,7 @@ use RefactorCircus\Atrium\Domains\Access\Http\Middleware\Authorize;
 use RefactorCircus\Atrium\Domains\Dashboard\Enums\SharePermission;
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardModel;
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardShareModel;
+use RefactorCircus\Atrium\Testing\Parity;
 use RefactorCircus\Atrium\Tests\Fixtures\RoutedPlugin;
 use RefactorCircus\Atrium\Tests\TestCase;
 use Symfony\Component\HttpFoundation\Response;
@@ -78,9 +79,12 @@ final class AuthApiTest extends TestCase
         foreach (Route::getRoutes()->getRoutes() as $route) {
             $name = $route->getName();
 
-            // The page and its assets are no API (PageTest covers them), nor
-            // is the MCP server (McpServerRouteTest covers it).
-            if (! is_string($name) || ! str_starts_with($name, 'atrium.') || in_array($name, ['atrium.app', 'atrium.assets', 'atrium.mcp'], true)) {
+            // Atrium's own API (D-004) and the plugins' routes. The page and
+            // its assets are no API (PageTest covers them), nor is the MCP
+            // server (McpServerRouteTest covers it), and a route another
+            // package hooks into the group (Keen's history) is its own.
+            if (! is_string($name) || in_array($name, Parity::EXCLUDED, true)
+                || ! (Parity::owns($route) || str_starts_with($name, Parity::PLUGIN_ROUTES))) {
                 continue;
             }
 

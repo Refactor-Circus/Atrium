@@ -22,6 +22,7 @@ use RefactorCircus\Atrium\Domains\Screens\Http\Resources\ResolvedScreenResource;
 use RefactorCircus\Atrium\Domains\Search\Http\Resources\SearchResultResource;
 use RefactorCircus\Atrium\Domains\Settings\Http\Resources\SettingsPanelResource;
 use RefactorCircus\Atrium\Domains\Widgets\Http\Resources\WidgetDefinitionResource;
+use RefactorCircus\Atrium\Testing\Parity;
 use RefactorCircus\Keystone\Http\Resources\JsonResource;
 
 /**
@@ -135,14 +136,27 @@ final class AtriumOpenApi
     }
 
     /**
+     * The `atrium.*` routes in Atrium's group that other packages serve and
+     * document: Keen's history (AC 12). `Parity::owns()` tells them apart by
+     * controller; the document's test only has route names, so they are
+     * listed here.
+     *
+     * @var list<string>
+     */
+    public const array FOREIGN = ['atrium.history.index'];
+
+    /**
      * Whether a route is in the document: every `atrium.*` route but the
      * plugins', which belong to their packages, the page and its assets
-     * (`atrium.app`, `atrium.assets`), which are no API, and the MCP server
-     * (`atrium.mcp`), which speaks JSON-RPC, not REST.
+     * (`atrium.app`, `atrium.assets`), which are no API, the MCP server
+     * (`atrium.mcp`), which speaks JSON-RPC, not REST, and the history
+     * (`atrium.history.index`), which Keen serves and documents.
      */
     public static function documents(string $name): bool
     {
-        return str_starts_with($name, 'atrium.') && ! str_starts_with($name, 'atrium.plugins.') && ! in_array($name, ['atrium.app', 'atrium.assets', 'atrium.mcp'], true);
+        return str_starts_with($name, 'atrium.')
+            && ! str_starts_with($name, Parity::PLUGIN_ROUTES)
+            && ! in_array($name, [...Parity::EXCLUDED, ...self::FOREIGN], true);
     }
 
     /**

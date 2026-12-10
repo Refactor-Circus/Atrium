@@ -14,8 +14,9 @@ use RefactorCircus\Keystone\Testing\FakeRoles;
 use Workbench\App\Models\User;
 
 /*
- * Atrium's permission set (D-019): `atrium.view` opens Atrium and
- * `atrium.dashboards.manage-global` manages global dashboards, declared in
+ * Atrium's permission set (D-019): `atrium.view` opens Atrium,
+ * `atrium.dashboards.manage-global` manages global dashboards and
+ * `atrium.audit.view` reads Atrium's whole history (v3 D-002), declared in
  * Keystone's `Abilities` for a role store to seed and grant, and answered
  * by the bound `Permissions`, the Gate, or the earlier gates an app still
  * defines.
@@ -40,7 +41,8 @@ beforeEach(function (): void {
 it('declares every Atrium ability with a description and its default roles', function (): void {
     $abilities = app(Abilities::class)->all();
 
-    expect(array_keys(AtriumAbilities::ABILITIES))->toBe(['atrium.view', 'atrium.dashboards.manage-global']);
+    expect(array_keys(AtriumAbilities::ABILITIES))->toBe(['atrium.view', 'atrium.dashboards.manage-global', 'atrium.audit.view'])
+        ->and(AtriumAbilities::AUDIT_VIEW)->toBe('atrium.audit.view');
 
     foreach (AtriumAbilities::ABILITIES as $ability => $description) {
         expect($abilities)->toHaveKey($ability)
@@ -49,6 +51,8 @@ it('declares every Atrium ability with a description and its default roles', fun
 
     expect($abilities['atrium.view']['grantTo'])->toBe(['admin', 'member'])
         ->and($abilities['atrium.dashboards.manage-global']['grantTo'])->toBe([])
+        ->and($abilities['atrium.audit.view']['grantTo'])->toBe(['admin'])
+        ->and(AtriumAbilities::grantTo(AtriumAbilities::AUDIT_VIEW))->toBe(['admin'])
         ->and(config('atrium.gate'))->toBe(AtriumAbilities::VIEW)
         ->and(config('atrium.abilities.manage_global_dashboards'))->toBe(AtriumAbilities::MANAGE_GLOBAL_DASHBOARDS);
 });

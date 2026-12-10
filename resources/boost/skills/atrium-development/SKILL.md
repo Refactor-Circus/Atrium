@@ -27,8 +27,9 @@ Atrium 2.1 serves a JSON API (routes named `atrium.*`, signed in through Laravel
 
 ### 1. Inspect the Laravel app context
 
-- confirm the app is a Laravel project with `refactor-circus/atrium` installed, and which release (`^3` is the Nuxt front end on Passport auth; `^2` was headless on the session; `^1` and `^0.1` were Blade)
-- read `config/atrium.php` if it has been published; a v1 config with `path`, `domain`, `middleware`, `alpine` or `logout_route` needs upgrading (see the package CHANGELOG's v2.0.0 upgrade guide), and a v2 one still holding `'middleware' => ['web', 'auth', Authorize::class]` under `routes` needs the v2.1 stack (the v2.1.0 upgrade guide)
+- confirm the app is a Laravel project with `refactor-circus/atrium` installed, and which release (`^3` is Atrium on Keystone 3 and Keen 3, with Keen serving its history; `^2.1` was the Nuxt front end on Passport auth; `^2.0` was headless on the session; `^1` and `^0.1` were Blade)
+- read `config/atrium.php` if it has been published; a v1 config with `path`, `domain`, `middleware`, `alpine` or `logout_route` needs upgrading (see the package CHANGELOG's v2.0.0 upgrade guide), a v2 one still holding `'middleware' => ['web', 'auth', Authorize::class]` under `routes` needs the v2.1 stack (the v2.1.0 upgrade guide), and an app moving from 2.x to 3.0 follows the package's UPGRADE.md ("Upgrading to 3.0 from 2.x")
+- Atrium requires Keystone (`refactor-circus/keystone` `^3.0`) and Keen (`refactor-circus/keen` `^3.0`) among the suite packages: every other suite package the app uses needs its release on Keystone 3 before Atrium 3 installs
 - check whether a role store (refactor-circus/guardian) is installed or an `atrium.view` gate (or the v2.0 `viewAtrium` gate) is already defined, whether Passport is installed (`passport:install` run, an `api` guard with the `passport` driver, `HasApiTokens` on the user model), and whether the app grants `atrium.dashboards.manage-global` (or defines the `manageAtriumGlobalDashboards` gate (its name before D-019))
 - check whether the app sets `atrium.client.enabled` to `false` (it serves a front end of its own against the API), or already loads modules or scripts of its own (`Atrium::module()`, `Atrium::script()`, `atrium.scripts`)
 
@@ -40,7 +41,7 @@ php artisan atrium:install
 php artisan migrate
 ```
 
-Atrium requires `laravel/passport`: `passport:install` is Passport's own install, then give the `api` guard the `passport` driver (`'api' => ['driver' => 'passport', 'provider' => 'users']`) and the user model `HasApiTokens` (and `Laravel\Passport\Contracts\OAuthenticatable`). There is no other host step.
+Atrium requires `laravel/passport`: `passport:install` is Passport's own install, then give the `api` guard the `passport` driver (`'api' => ['driver' => 'passport', 'provider' => 'users']`) and the user model `HasApiTokens` (and `Laravel\Passport\Contracts\OAuthenticatable`). It also brings Keen (`refactor-circus/keen`), whose migrations `php artisan migrate` runs. There is no other host step.
 
 The page is served at `atrium.client_path` (default `/atrium`) and the API under `atrium.routes.prefix` (default `atrium/api`). Atrium ships no login UI: the page runs on the app's session, the API on Passport's `auth:api` guard, each with `Authorize::class` last:
 
@@ -65,11 +66,25 @@ Gate::define('atrium.view', fn ($user) => $user->is_admin);
 
 An app that already defines the v2.0 `viewAtrium` gate keeps working. While none of these exists, any authenticated user gets in under `APP_ENV=local` and nobody elsewhere: warn the user never to run a shared dev or staging server with `APP_ENV=local` and no gate.
 
+`atrium.routes.middleware` must stay a list of strings: Keystone 3 replaces anything else (a single string, a keyed array, a closure in the list) with `['api', 'auth:api']`, which drops `Authorize`.
+
+### History (served by Keen)
+
+Keen records Atrium's dashboard changes and serves Atrium's history: the route `GET {atrium.routes.prefix}/history` (`GET atrium/api/history`, in Atrium's API group behind `atrium.routes.middleware`, so keep `Authorize::class` there) and the MCP tool `list-atrium-history-tool` on Atrium's server, with Keen's filters (`subject_type` with `subject_id`, `action`, `per_page`, `cursor`). Atrium declares neither; it gives Keen its rule with `Keen::authorizeHistory('atrium', …)` in `AtriumServiceProvider::boot()` (`AtriumHistory::allows()`):
+
+- a guest is refused (401);
+- the whole history needs the `atrium.audit.view` ability, asked like Atrium's other abilities (the role store, then the Gate; every signed-in user while `atrium.authorization.enabled` is off). Guardian seeds it into `admin` (`php artisan guardian:sync-permissions`); without a role store, `Gate::define('atrium.audit.view', fn ($user) => $user->is_admin)`;
+- one dashboard's history follows that dashboard's `view` policy, and a deleted dashboard's history `viewAny` on its class.
+
+`atrium.audit.enabled` (`ATRIUM_AUDIT_ENABLED`) off keeps Atrium's changes out of Keen's log, answers the route with 404 and unlists the tool; Keen's `keen.history` config (`enabled`, `routes`, `mcp`, `except`) serves less for every package. The route and tool are Keen's: `Parity::owns()` leaves them out of Atrium's API (its controller is not under `RefactorCircus\Atrium\`), and they are not in Atrium's `openapi.json`.
+
 Another client of the API (a front end on another origin, a script) sends a Passport access token in the `Authorization` header, or the app swaps the guard: `['api', 'auth:sanctum', Authorize::class]` for Sanctum. Cookie auth across origins needs the host's CORS (`paths` including the prefix, `supports_credentials`) and CSRF setup (`/sanctum/csrf-cookie`, stateful domains, `statefulApi()`); token auth sends the `Authorization` header, set with `useAtrium().auth({ headers, credentials, onUnauthorized })`. The host owns token storage. The suite packages' APIs keep their own middleware: put the guard in each package's `routes.middleware` to serve it to the page.
 
 ### 3. The MCP server (on by default)
 
-Atrium serves an MCP server (laravel/mcp) with one tool per `atrium.*` API route, named after it with dots as dashes (`atrium-dashboards-show`), each running the route's gate, policies, Data `rules()` and action. Its config follows the suite's shared shape (D-020): `atrium.mcp.web.enabled` is on by default (`ATRIUM_MCP_WEB_ENABLED=false` turns it off, read as a boolean); it is served at `atrium.mcp.web.route` (default `mcp/atrium`, the route `atrium.mcp`) behind `atrium.mcp.web.middleware` (default `['api', 'auth:api', Authorize::class]`), and Atrium registers laravel/mcp's OAuth routes (`Mcp::oauthRoutes()`) so clients sign in through Passport. `atrium.mcp.local.enabled` serves it over stdio as `php artisan mcp:start atrium` (`atrium.mcp.local.handle`), on only while `APP_ENV` is `local` (`ATRIUM_MCP_LOCAL_ENABLED`). `atrium.authorization.enabled` (`ATRIUM_AUTHORIZATION_ENABLED`, on by default) is a security setting: off, every signed-in user passes the `atrium.view` gate and the manage-global ability, while ownership and shares still decide personal dashboards. Errors are `isError` results with a `code` (`forbidden`, `not_found`, `validation` with field-keyed `errors`, `conflict`). Never drop the guard from its middleware. A package adding an `atrium.*` route needs a tool too: `RefactorCircus\Atrium\Testing\Parity::check()` lists the `missing` and `stray` ones.
+Atrium serves an MCP server (laravel/mcp) with one tool per `atrium.*` API route, named after it with dots as dashes (`atrium-dashboards-show`), each running the route's gate, policies, Data `rules()` and action. Its config follows the suite's shared shape (D-020): `atrium.mcp.web.enabled` is on by default (`ATRIUM_MCP_WEB_ENABLED=false` turns it off, read as a boolean); it is served at `atrium.mcp.web.route` (default `mcp/atrium`, the route `atrium.mcp`) behind `atrium.mcp.web.middleware` (default `['api', 'auth:api', Authorize::class]`), and Atrium registers laravel/mcp's OAuth routes (`Mcp::oauthRoutes()`) so clients sign in through Passport. `atrium.mcp.local.enabled` serves it over stdio as `php artisan mcp:start atrium` (`atrium.mcp.local.handle`), on only while `APP_ENV` is `local` (`ATRIUM_MCP_LOCAL_ENABLED`). `atrium.authorization.enabled` (`ATRIUM_AUTHORIZATION_ENABLED`, on by default) is a security setting: off, every signed-in user passes the `atrium.view` gate and the manage-global ability, while ownership and shares still decide personal dashboards. Errors are `isError` results with a `code` (`forbidden`, `not_found`, `validation` with field-keyed `errors`, `conflict`). Never drop the guard from its middleware. A package adding an `atrium.*` route needs a tool too: `RefactorCircus\Atrium\Testing\Parity::check()` lists the `missing` and `stray` ones (a route whose controller is outside `RefactorCircus\Atrium\`, such as Keen's history route, is not Atrium's: `Parity::owns()`). Keen adds `list-atrium-history-tool` to the server (see "History" above).
+
+With refactor-circus/cortex 3 installed, Cortex offers Atrium's MCP server to its agents while `atrium.cortex.enabled` is on (the default; `ATRIUM_CORTEX_ENABLED=false` turns it off, read as a boolean). Each tool runs as the user the agent acts for, with its route's authorization, and agents can then reach the dashboard-writing tools: `atrium-dashboards-store`, `-update`, `-destroy`, `-layout` and `-clone`, and `atrium-dashboards-shares-store`, `-update` and `-destroy`. Atrium does not require Cortex. Tell the user to turn the switch off if agents should not change or share dashboards.
 
 ### 4. The front end and modules
 
@@ -127,7 +142,7 @@ Register it one of two ways. Packages declare the class in their `composer.json`
 
 ### 6. Suite integrations
 
-Atrium hosts the front ends of the suite packages Cortex, Guardian, Impex, Keen, PennantPlus, Polycart, Roster and Showroom: in v2 they ship a JSON API and MCP server plus their own Atrium module (the package's `atrium/`, built into its committed `dist/atrium/` and declared under `extra.atrium`, so installing the package loads it), which renders their pages under `/{pkg}/`. Their nav, widgets, settings panels, search sources, screens, feature flags and hooks are declared by each package's integration manifest (`dist/atrium/integration.json`, named by `extra.atrium.integration`; its source `atrium/src/integration.json`), which Atrium checks against the schema `@refactor-circus/atrium/schema/integration.schema.json`. Atrium has no PHP of any package; do not look for an Atrium plugin in those packages.
+Atrium hosts the front ends of the suite packages Cortex, Guardian, Impex, Keen, PennantPlus, Polycart, Roster and Showroom: in v2 they ship a JSON API and MCP server plus their own Atrium module (the package's `atrium/`, built into its committed `dist/atrium/` and declared under `extra.atrium`, so installing the package loads it), which renders their pages under `/{pkg}/`. Their nav, widgets, settings panels, search sources, screens, feature flags and hooks are declared by each package's integration manifest (`dist/atrium/integration.json`, named by `extra.atrium.integration`; its source `atrium/src/integration.json`), which Atrium checks against the schema `@refactor-circus/atrium/schema/integration.schema.json`. Atrium has no PHP of any package (its only Keen call is the history rule above); do not look for an Atrium plugin in those packages.
 
 - An integration registers when Atrium finds its manifest (an installed package's, after `php artisan atrium:discover`; an `Atrium::module(path)` folder's; or the app's own, `Atrium::integration(path or array)`) and `atrium.integrations.{pkg}.enabled` is true (boolean-coerced). Set it to `false` to hide an installed package. Labels are plain English through `__()`: translate them in the app's `lang/{locale}.json`.
 - It needs an API base: `atrium.integrations.{pkg}.api_base`, or else the package's own `{pkg}.routes.prefix` while `{pkg}.routes.enabled` is on. Every suite package serves its API by default (`polycart.routes.enabled`, `roster.routes.enabled` and the rest are on), behind `auth:api` in its `routes.middleware`; keep an authentication middleware there. With a package's `routes.enabled` off and no `api_base`, the integration does not register (Atrium logs a warning naming both keys).
@@ -257,7 +272,7 @@ return InvoiceResource::make($invoice)
 
 ### Suite rule and config defaults
 
-Atrium requires only Keystone (`refactor-circus/keystone`) among the suite packages; every other suite package is a `suggest`, and a package's Atrium UI loads only when Atrium is installed. A package never names another package's screens in code: it ships editable defaults in its own config, applied only when the target screen exists, which the application may change or empty.
+Atrium requires Keystone (`refactor-circus/keystone`) and Keen (`refactor-circus/keen`) among the suite packages; every other suite package is a `suggest`, and a package's Atrium UI loads only when Atrium is installed. A package never names another package's screens in code: it ships editable defaults in its own config, applied only when the target screen exists, which the application may change or empty.
 
 ```php
 // config/acme.php
@@ -279,9 +294,9 @@ In tests, use `RefactorCircus\Atrium\Testing\ResetsScreenExtensions` on the test
 
 Read before executing:
 
-- `config/atrium.php` for `routes` (`enabled`, `prefix`, `middleware`), `client_path`, `client` (`enabled`, `middleware`), `assets.path`, `scripts`, `styles`, `icons.remote`, `mcp` (`enabled`, `path`, `middleware`), `gate`, `policies`, `abilities.manage_global_dashboards`, `audiences` (`types`, `resolver`), `tables` (table names, set before migrating), `audit`, `discover`, `plugins`, `disabled`, `search`, `themes`, `theme` and `integrations`
+- `config/atrium.php` for `routes` (`enabled`, `prefix`, `middleware`), `client_path`, `client` (`enabled`, `middleware`), `assets.path`, `scripts`, `styles`, `icons.remote`, `mcp` (`enabled`, `path`, `middleware`), `gate`, `policies`, `abilities.manage_global_dashboards`, `audiences` (`types`, `resolver`), `tables` (table names, set before migrating), `audit` (`enabled`: Keen records Atrium's changes and serves its history), `cortex` (`enabled`: Cortex 3 offers Atrium's MCP server to its agents), `discover`, `plugins`, `disabled`, `search`, `themes`, `theme` and `integrations`
 - the package README for the API, the auth setups, the MCP server, sharing and the front end, and MODULES.md for the module contract
-- the package CHANGELOG's v2.1.0 upgrade guide when moving an app or package off v2 (its migration deletes every shared and ownerless dashboard: back up first), and the v2.0.0 guide when moving off v1
+- the package's UPGRADE.md when moving an app from 2.x to 3.0 (Keystone 3 and Keen 3, `atrium.audit.view`, the Cortex switch), the CHANGELOG's v2.1.0 upgrade guide when moving off v2.0 (its migration deletes every shared and ownerless dashboard: back up first), and the v2.0.0 guide when moving off v1
 
 ## Key Behaviors
 

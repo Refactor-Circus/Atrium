@@ -228,7 +228,41 @@ it('reads each shared switch from its env variable as a boolean', function (stri
     'authorization off' => ['ATRIUM_AUTHORIZATION_ENABLED', 'authorization.enabled', '0', false],
     'authorization on' => ['ATRIUM_AUTHORIZATION_ENABLED', 'authorization.enabled', 'yes', true],
     'audit off' => ['ATRIUM_AUDIT_ENABLED', 'audit.enabled', 'no', false],
+    'cortex off' => ['ATRIUM_CORTEX_ENABLED', 'cortex.enabled', 'false', false],
+    'cortex anything else' => ['ATRIUM_CORTEX_ENABLED', 'cortex.enabled', 'maybe', false],
 ]);
+
+it('offers Atrium\'s MCP server to Cortex by default, in a cortex section after audit (D-001)', function (): void {
+    $config = configWithEnv([]);
+
+    expect($config['cortex'])->toBe(['enabled' => true])
+        ->and(config('atrium.cortex.enabled'))->toBeTrue()
+        ->and(array_search('cortex', array_keys($config), true))->toBe(array_search('audit', array_keys($config), true) + 1);
+
+    ConfigShape::assertFollowsSuitePattern('atrium', configFilePath());
+});
+
+it('documents the Cortex switch and the dashboard-writing tools agents can reach', function (): void {
+    expect(configBanner('Cortex', 'cortex'))
+        ->toContain('Cortex 3')
+        ->toContain('ATRIUM_CORTEX_ENABLED')
+        ->toContain('atrium-dashboards-store')
+        ->toContain('-update')
+        ->toContain('-destroy')
+        ->toContain('-layout')
+        ->toContain('-clone')
+        ->toContain('atrium-dashboards-shares-store');
+});
+
+it('documents that Keen records and serves Atrium\'s history behind atrium.audit.view', function (): void {
+    expect(configBanner('Auditing', 'audit'))
+        ->toContain('Keen')
+        ->toContain('records')
+        ->toContain('GET {atrium.routes.prefix}/history')
+        ->toContain('list-atrium-history-tool')
+        ->toContain('`atrium.audit.view`')
+        ->toContain('hides');
+});
 
 it('documents the MCP server, its switches, its route and its OAuth guard', function (): void {
     expect(configBanner('MCP Server', 'mcp'))

@@ -2,39 +2,23 @@
 
 declare(strict_types=1);
 
-use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use RefactorCircus\Atrium\Domains\Plugins\Support\Plugin;
-use RefactorCircus\Keystone\Audit\Contracts\AuditTrail;
-use RefactorCircus\Keystone\Audit\Data\AuditEntry;
-use RefactorCircus\Keystone\Audit\Data\AuditFilter;
-use RefactorCircus\Keystone\Audit\Data\AuditPage;
 use RefactorCircus\Keystone\Packages\Package;
 use RefactorCircus\Keystone\Packages\PackageRegistry;
 
 /*
  * The history screen, its audit components and the History nav item moved
  * to refactor-circus/keen (D-009, D-014, D-016). Atrium keeps no trace of them.
+ * Keen serves Atrium's history as JSON (`atrium.history.index`), never a page.
  */
 
 it('no longer serves a package history page', function (): void {
     app()->detectEnvironment(fn (): string => 'local');
 
-    // An auditing package with an installed audit log: the page would have opened.
+    // A registered package: Atrium's page once opened its history.
     app(PackageRegistry::class)->register(Package::make('billing', 'Billing')->label('Billing'));
-    app()->instance(AuditTrail::class, new class implements AuditTrail
-    {
-        public function available(): bool
-        {
-            return true;
-        }
-
-        public function entries(AuditFilter $filter): AuditPage
-        {
-            return new AuditPage([new AuditEntry(1, 'billing', 'invoice.paid', 'atrium', CarbonImmutable::now())]);
-        }
-    });
 
     // The path is the front end's now: Atrium's page, which renders no
     // history; no route of Atrium's serves one.
