@@ -139,8 +139,10 @@ arch('atrium requires only keystone and keen among the suite packages')
 arch('atrium uses no suite package\'s code, only its API (AC 45)')
     ->expect('RefactorCircus\Atrium')
     ->not->toUse([
+        'RefactorCircus\Callsheet',
         'RefactorCircus\Cortex',
         'RefactorCircus\Guardian',
+        'RefactorCircus\Heckler',
         'RefactorCircus\Impex',
         'RefactorCircus\PennantPlus',
         'RefactorCircus\Polycart',
@@ -148,13 +150,14 @@ arch('atrium uses no suite package\'s code, only its API (AC 45)')
         'RefactorCircus\Showroom',
     ]);
 
-// AtriumServiceProvider registers Atrium's history rule with Keen (v3 D-002,
-// AC 11): the one file that may name it. `ignoring()` holds for this
-// expectation alone, so the rule above still covers the provider.
-arch('atrium uses keen only in its service provider (v3 D-002)')
+// AtriumServiceProvider registers Atrium's history rule and route with Keen
+// (v3 D-002, AC 11) and AtriumServer offers Keen's history tool (Keen 4): the
+// two files that may name it. `ignoring()` holds for this expectation alone,
+// so the rule above still covers both.
+arch('atrium uses keen only in its service provider and MCP server (v3 D-002, Keen 4)')
     ->expect('RefactorCircus\Atrium')
     ->not->toUse('RefactorCircus\Keen')
-    ->ignoring(AtriumServiceProvider::class);
+    ->ignoring([AtriumServiceProvider::class, AtriumServer::class]);
 
 arch('scramble stays in the workbench: the package source uses nothing from Dedoc (AC 72)')
     ->expect('RefactorCircus\Atrium')

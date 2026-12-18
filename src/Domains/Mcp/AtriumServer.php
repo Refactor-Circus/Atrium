@@ -7,6 +7,7 @@ namespace RefactorCircus\Atrium\Domains\Mcp;
 use Laravel\Mcp\Server\Attributes\Instructions;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Version;
+use Laravel\Mcp\Server\ServerContext;
 use Laravel\Mcp\Server\Tools\ToolSearch;
 use RefactorCircus\Atrium\Domains\Mcp\Tools\AtriumTool;
 use RefactorCircus\Atrium\Domains\Mcp\Tools\DashboardsCloneTool;
@@ -28,11 +29,14 @@ use RefactorCircus\Atrium\Domains\Mcp\Tools\SettingsIndexTool;
 use RefactorCircus\Atrium\Domains\Mcp\Tools\SettingsShowTool;
 use RefactorCircus\Atrium\Domains\Mcp\Tools\ShellTool;
 use RefactorCircus\Atrium\Domains\Mcp\Tools\WidgetsIndexTool;
+use RefactorCircus\Keen\Facades\Keen;
 use RefactorCircus\Keystone\Mcp\Server;
+use RefactorCircus\Keystone\Mcp\Tool;
 
 /**
  * Atrium's MCP server: one tool per `atrium.*` API route (Parity checks it),
- * each doing what its route does, as the signed-in user.
+ * each doing what its route does, as the signed-in user, and Keen's
+ * `list-atrium-history-tool` while `atrium.keen.history.mcp` is on.
  */
 #[Name('Atrium')]
 #[Version('2.1.0')]
@@ -85,9 +89,23 @@ final class AtriumServer extends Server
     ];
 
     /**
-     * @var array<class-string<ToolSearch>, list<class-string<AtriumTool>>>
+     * The tools behind ToolSearch; `createContext()` adds Keen's history tool.
+     *
+     * @var array<class-string<ToolSearch>, list<class-string<AtriumTool>|Tool>>
      */
     protected array $tools = [
         ToolSearch::class => self::TOOLS,
     ];
+
+    /**
+     * Every tool, with Keen's history tool decided again for each context
+     * (Keen 4): assigned from `TOOLS`, so building the context twice adds it
+     * once.
+     */
+    public function createContext(): ServerContext
+    {
+        $this->tools = [ToolSearch::class => [...self::TOOLS, ...Keen::historyTools('atrium')]];
+
+        return parent::createContext();
+    }
 }

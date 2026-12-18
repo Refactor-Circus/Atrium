@@ -205,8 +205,9 @@ return [
     |--------------------------------------------------------------------------
     |
     | Atrium keeps no audit log of its own: Keen (refactor-circus/keen),
-    | which Atrium requires, records every dashboard change Atrium makes and
-    | serves Atrium's history, as `GET {atrium.routes.prefix}/history`
+    | which Atrium requires, records every dashboard change Atrium makes.
+    | Atrium serves its history through Keen, while the `keen.history` flags
+    | below are on, as `GET {atrium.routes.prefix}/history`
     | (`atrium.history.index`, behind the route middleware above) and as
     | `list-atrium-history-tool` on Atrium's MCP server.
     |
@@ -252,6 +253,31 @@ return [
 
     'cortex' => [
         'enabled' => filter_var(env('ATRIUM_CORTEX_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Keen history
+    |--------------------------------------------------------------------------
+    |
+    | Keen 4 serves a package's history only where the package opts in.
+    | Atrium opts in on both of its signed-in surfaces. Keen reads each flag
+    | strictly: only the boolean `true` serves, so env values are coerced.
+    | `keen.history.enabled` stays the host's switch for every package.
+    |
+    | routes: `GET {atrium.routes.prefix}/history` (`atrium.history.index`)
+    |         in Atrium's API group (ATRIUM_KEEN_HISTORY_ROUTES). Read when
+    |         the routes load: re-run `route:cache` after changing it.
+    | mcp:    `list-atrium-history-tool` on Atrium's MCP server
+    |         (ATRIUM_KEEN_HISTORY_MCP).
+    |
+    */
+
+    'keen' => [
+        'history' => [
+            'routes' => filter_var(env('ATRIUM_KEEN_HISTORY_ROUTES', true), FILTER_VALIDATE_BOOLEAN),
+            'mcp' => filter_var(env('ATRIUM_KEEN_HISTORY_MCP', true), FILTER_VALIDATE_BOOLEAN),
+        ],
     ],
 
     /*

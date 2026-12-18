@@ -327,3 +327,11 @@ it('stores dashboard shares in atrium_dashboard_shares by default', function ():
 
     expect(Tables::name('dashboard_shares'))->toBe('atrium_dashboard_shares');
 });
+
+it('documents the Keen history opt-in flags', function (): void {
+    expect(configBanner('Keen history', 'keen'))
+        ->toContain('ATRIUM_KEEN_HISTORY_ROUTES')
+        ->toContain('ATRIUM_KEEN_HISTORY_MCP')
+        ->toContain('`true`')
+        ->toContain('route:cache');
+});

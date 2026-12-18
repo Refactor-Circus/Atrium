@@ -1035,10 +1035,10 @@ Plugin routes follow, under `plugins/{key}` and named `atrium.plugins.{key}.*`.
 
 ### Atrium's history, served by Keen
 
-[Keen](https://github.com/Refactor-Circus/Keen), which Atrium requires, records every dashboard change Atrium makes and adds one route of its own to this group: `GET history` (`GET {atrium.routes.prefix}/history`, so `GET atrium/api/history`), behind `atrium.routes.middleware`, with its MCP twin `list-atrium-history-tool` (see [MCP server](#mcp-server)). It answers Atrium's audit entries, newest first and cursor paginated; `subject_type` with `subject_id` asks for one dashboard's history, and `action`, `per_page` and `cursor` filter and page it. The route is Keen's, not Atrium's API: it is not in `openapi.json`, and Keen documents its payload.
+[Keen](https://github.com/Refactor-Circus/Keen), which Atrium requires, records every dashboard change Atrium makes, and Atrium opts in to one Keen route in this group (Keen 4: `Keen::historyRoutes('atrium')`, while `atrium.keen.history.routes` is on): `GET history` (`GET {atrium.routes.prefix}/history`, so `GET atrium/api/history`), behind `atrium.routes.middleware`, with its MCP twin `list-atrium-history-tool` (see [MCP server](#mcp-server)). It answers Atrium's audit entries, newest first and cursor paginated; `subject_type` with `subject_id` asks for one dashboard's history, and `action`, `per_page` and `cursor` filter and page it. The route is Keen's, not Atrium's API: it is not in `openapi.json`, and Keen documents its payload.
 
 - **Who reads it.** The whole history needs `atrium.audit.view`; one dashboard's history needs that dashboard's `view` policy (see [Permissions](#permissions)). A guest gets 401 and a refused user 403.
-- **Turning it off.** Set `atrium.audit.enabled` (`ATRIUM_AUDIT_ENABLED`) to `false`: Keen then records none of Atrium's changes, the route answers 404 and the tool is not listed. Keen's own `keen.history` config (`enabled`, `routes`, `mcp`, `except`) serves less for every package.
+- **Turning it off.** Set `atrium.keen.history.routes` (`ATRIUM_KEEN_HISTORY_ROUTES`) or `atrium.keen.history.mcp` (`ATRIUM_KEEN_HISTORY_MCP`) to `false` to drop the route or the tool; both are on by default and read as booleans. Set `atrium.audit.enabled` (`ATRIUM_AUDIT_ENABLED`) to `false` and Keen records none of Atrium's changes, the route answers 404 and the tool is not listed. Keen's `keen.history.enabled` turns history off for every package.
 - **Keep `Authorize::class` in `atrium.routes.middleware`**, after your guard: the history route runs behind the same middleware as Atrium's own.
 
 A dashboard is `{uuid, name, is_default, is_global, owned, permission, version, widgets}`; abilities (`update`, `delete`, `share`, `clone`) are in `meta.abilities`, never in the body. Each placement is `{uuid, key, component, title, icon, lazy, grid, settings}` (its settings merged over the widget's defaults), plus `data` when it is not lazy.
@@ -1077,7 +1077,7 @@ Each tool is named after its route, with dots as dashes: `atrium-dashboards-show
 
 ### Atrium's history tool
 
-Keen adds `list-atrium-history-tool` to this server: Atrium's history, with the filters, the authorization and the entries of Keen's `GET history` route (see [Atrium's history, served by Keen](#atriums-history-served-by-keen)). It needs `atrium.audit.view` for the whole history, or the dashboard's `view` policy for one dashboard's, and is not listed while `atrium.audit.enabled` is off. A refused call answers `Unauthorized.`.
+Atrium offers Keen's `list-atrium-history-tool` on this server while `atrium.keen.history.mcp` is on (`Keen::historyTools('atrium')` in `AtriumServer::createContext()`): Atrium's history, with the filters, the authorization and the entries of Keen's `GET history` route (see [Atrium's history, served by Keen](#atriums-history-served-by-keen)). It needs `atrium.audit.view` for the whole history, or the dashboard's `view` policy for one dashboard's, and is not listed while `atrium.audit.enabled` is off. A refused call answers `Unauthorized.`.
 
 ### Cortex agents
 
@@ -1303,6 +1303,8 @@ The front end lives in `ui/`, a pnpm workspace (Node and pnpm pinned in `.nvmrc`
 | `policies` | The policy class the Gate uses for `DashboardModel`, `DashboardWidgetModel` and `DashboardShareModel`. |
 | `tables` | The table each model is stored in (`dashboards`, `dashboard_widgets`, `dashboard_shares`). Rename them **before** migrating: the migrations and models read the same keys, and a published config that lists only some keeps the defaults for the rest. |
 | `audit.enabled` | Whether Keen records Atrium's own dashboard changes and serves Atrium's history (`GET history`, `list-atrium-history-tool`). On by default (`ATRIUM_AUDIT_ENABLED`); off, the route answers 404 and the tool is not listed. |
+| `keen.history.routes` | Whether Atrium registers Keen's `GET history` in its API group. On by default (`ATRIUM_KEEN_HISTORY_ROUTES`, read as a boolean); re-run `route:cache` after changing it. |
+| `keen.history.mcp` | Whether Atrium's MCP server offers `list-atrium-history-tool`. On by default (`ATRIUM_KEEN_HISTORY_MCP`, read as a boolean). |
 | `cortex.enabled` | Whether Cortex 3, when installed, offers Atrium's MCP server (its dashboard-writing tools included) to its agents. On by default (`ATRIUM_CORTEX_ENABLED`, read as a boolean). See [Cortex agents](#cortex-agents). |
 | `discover` | Whether to discover plugins and front-end modules from installed packages. |
 | `plugins` | Plugin classes registered manually. |
