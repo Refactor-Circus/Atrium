@@ -12,6 +12,7 @@ composer.lock
 /node_modules
 composer.local.json
 composer.local.lock
+composer.local.overrides.json
 
 # ringside generated files
 /docs/agent/standards.index.yml
