@@ -10,6 +10,7 @@ use PHPUnit\Framework\Assert;
 use RefactorCircus\Atrium\Domains\Integrations\Contracts\InstalledPackages;
 use RefactorCircus\Atrium\Domains\Integrations\Data\ScreenDeclaration;
 use RefactorCircus\Atrium\Domains\Integrations\Data\SearchSourceDeclaration;
+use RefactorCircus\Atrium\Domains\Integrations\Data\ShellActionDeclaration;
 use RefactorCircus\Atrium\Domains\Integrations\Services\IntegrationHooks;
 use RefactorCircus\Atrium\Domains\Integrations\Services\IntegrationRegistry;
 use RefactorCircus\Atrium\Domains\Navigation\Data\NavItem;
@@ -30,8 +31,8 @@ use RefactorCircus\Atrium\Domains\Widgets\Http\Resources\WidgetDefinitionResourc
  * fixture manifest with `fake()`, and re-runs registration with `register()`.
  *
  * Each package's integration test then writes what its integration declares
- * - nav items, widgets, settings panel, search sources and screens with their
- * paths - to `ui/sdk/test/fixtures/integrations/{pkg}.json` with
+ * - nav items, widgets, settings panel, search sources, shell actions and
+ * screens with their paths - to `ui/sdk/test/fixtures/integrations/{pkg}.json` with
  * `assertMatchesFixture()`, for the layer's Vitest suite (AC 49). As with the
  * other contract fixtures (AC 31), a plain run only compares; the file is
  * written only with `UPDATE_FIXTURES=1`.
@@ -83,7 +84,7 @@ final class IntegrationFixture
     /**
      * Use the fixture manifest in place of each package's own, from the next
      * `installed()`: one nav item with a live key, one widget, a settings
-     * panel, a search source and a list and a detail screen.
+     * panel, a search source, a shell action and a list and a detail screen.
      */
     public static function fake(string ...$keys): void
     {
@@ -144,6 +145,7 @@ final class IntegrationFixture
             'widgets' => [['key' => $key.'.stats', 'label' => $label.' stats', 'icon' => 'i-lucide-chart-bar']],
             'settings' => ['key' => $key, 'label' => $label, 'icon' => 'i-lucide-settings'],
             'search_sources' => [['key' => $key, 'label' => $label.' records', 'icon' => 'i-lucide-search']],
+            'actions' => [['key' => $key.'.send', 'label' => 'Send to '.$label, 'icon' => 'i-lucide-send']],
             'screens' => [
                 ['key' => $key.'.records', 'kind' => 'list', 'path' => '/'.$key.'/records'],
                 ['key' => $key.'.record', 'kind' => 'detail', 'path' => '/'.$key.'/records/:record', 'subject_type' => $key.'_record'],
@@ -229,6 +231,16 @@ final class IntegrationFixture
                     'icon' => $source->icon,
                 ],
                 $integration->searchSources,
+            ),
+            'actions' => array_map(
+                fn (ShellActionDeclaration $action): array => [
+                    'key' => $action->key,
+                    'integration' => $integration->key,
+                    'label' => $action->label,
+                    'icon' => $action->icon,
+                    'component' => $action->component,
+                ],
+                $integration->actions,
             ),
             'screens' => array_values(array_map(
                 fn (ScreenDeclaration $screen): array => [

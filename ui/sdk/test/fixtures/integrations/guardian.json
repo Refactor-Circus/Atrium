@@ -153,6 +153,7 @@
     "widgets": [],
     "settings": null,
     "search_sources": [],
+    "actions": [],
     "screens": [
         {
             "key": "guardian.security",

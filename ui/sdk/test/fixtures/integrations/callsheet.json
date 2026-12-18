@@ -101,6 +101,7 @@
             "icon": "i-lucide-contact"
         }
     ],
+    "actions": [],
     "screens": [
         {
             "key": "callsheet.contacts",

@@ -103,7 +103,7 @@ final class IntegrationManifests
         $key = $json->key;
         $prefix = $key.'.';
 
-        foreach (['screens', 'widgets', 'search_sources'] as $list) {
+        foreach (['screens', 'widgets', 'search_sources', 'actions'] as $list) {
             $seen = [];
 
             foreach ($json->{$list} ?? [] as $index => $item) {
@@ -152,6 +152,12 @@ final class IntegrationManifests
         foreach ($json->widgets ?? [] as $index => $widget) {
             if (! str_starts_with($widget->key, $prefix)) {
                 return ["/widgets/{$index}/key", "[{$widget->key}] must start with [{$prefix}]"];
+            }
+        }
+
+        foreach ($json->actions ?? [] as $index => $action) {
+            if (! str_starts_with($action->key, $prefix)) {
+                return ["/actions/{$index}/key", "[{$action->key}] must start with [{$prefix}]"];
             }
         }
 

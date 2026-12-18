@@ -602,7 +602,7 @@ it('documents the Guardian integration', function (string $phrase): void {
 it('describes Guardian in the agent docs and the integrations standard', function (string $path, array $phrases): void {
     expect((string) file_get_contents($path))->toContain(...$phrases);
 })->with([
-    'CLAUDE.md' => [docsPath('CLAUDE.md'), ['Guardian', 'RefactorCircus\\{Cortex,Guardian,', 'responseHandler(', 'public: true']],
+    'CLAUDE.md' => [docsPath('CLAUDE.md'), ['Guardian', 'RefactorCircus\\{Callsheet,Cortex,Guardian,', 'responseHandler(', 'public: true']],
     'integrations standard' => [docsPath('docs/agent/standards/atrium/integrations.md'), ['Guardian', 'responseHandler(', 'public: true', 'roles and permissions']],
     'Boost skill' => [docsPath('resources/boost/skills/atrium-development/SKILL.md'), ['guardian.routes.enabled', 'atrium.integrations.guardian.screens', 'responseHandler(']],
 ]);

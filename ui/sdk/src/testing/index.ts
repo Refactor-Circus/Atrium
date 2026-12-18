@@ -75,6 +75,10 @@ export function useTestModule(definition: AtriumModuleDefinition): AtriumModuleD
     atrium.searchSource(key, resolver)
   }
 
+  for (const [key, component] of Object.entries(definition.shellActions ?? {})) {
+    atrium.shellAction(key, component)
+  }
+
   for (const [key, handler] of Object.entries(definition.responseHandlers ?? {})) {
     atrium.responseHandler(key, handler)
   }

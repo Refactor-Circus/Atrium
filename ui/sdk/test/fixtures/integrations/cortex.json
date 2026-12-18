@@ -102,6 +102,7 @@
             "icon": "i-lucide-sparkles"
         }
     ],
+    "actions": [],
     "screens": [
         {
             "key": "cortex.virtual-agents",

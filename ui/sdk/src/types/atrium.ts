@@ -66,6 +66,9 @@ export type AtriumIntegration = Omit<ShellSchema['integrations'][number], 'featu
 /** A client-side search source, run with the resolver `$atrium.searchSource(key, …)` registers. */
 export type AtriumSearchSource = ShellSchema['search']['sources'][number]
 
+/** A global top-bar action of an active integration, opening the component `$atrium.shellAction(component, …)` registers. */
+export type AtriumShellAction = ShellSchema['actions'][number]
+
 /** The shell; `search.per_source` is null when the host sets no cap. */
 export type AtriumShell = Omit<ShellSchema, 'navigation' | 'themes' | 'integrations'> & {
   navigation: AtriumNavSection[]

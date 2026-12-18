@@ -38,6 +38,7 @@ export default defineAtriumModule({
   settingsPanels: {},                   // settings panels
   liveResolvers: { 'polycart.open-carts': openCarts },  // a nav item's live.key
   searchSources: { polycart: searchCarts },             // the shell's search source key
+  shellActions: { 'polycart.new-cart': NewCart },       // a top-bar action's component (below)
   responseHandlers: {},                 // see every response of every Atrium client
   messages: { en: mergeAtriumMessages(en) },
   setup({ app, router, atrium, boot }) {}   // anything else, run last
@@ -425,6 +426,7 @@ editor. Polycart's, shortened:
 | `widgets` | `key` (`{pkg}.…`), `label`, `description`, `icon`, `component` (default `key`), `size` and `min_size` (`{width, height}`), `lazy` |
 | `settings` | One panel: `key`, `label`, `description`, `icon`, `component`, `sort` |
 | `search_sources` | `key` (the module's `searchSources` key), `label`, `icon` |
+| `actions` | Global top-bar actions: `key` (`{pkg}.…`), `label`, `icon`, `component` (default `key`, the module's `shellActions` key). The shell lists the active integrations' actions; Atrium shows a button for each one whose component is registered and opens it in a slide-over titled with the label. The component gets `action` and emits `close` to shut it |
 | `screens` | `key` (`{pkg}.…`), `kind` (`list` or `detail`), `path` (under `/{pkg}/`, `:param`s), `subject_type` (the record's morph alias, or the suite's name for it when the morph type depends on the host), `subject_model` (then the model it is stored as: a class, alias or `$config`; Atrium sends hooks its morph type), `options` (static data the page reads) |
 | `hooks` | Tabs and sections this package adds to other packages' screens (below) |
 

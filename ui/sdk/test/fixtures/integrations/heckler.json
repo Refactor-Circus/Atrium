@@ -43,6 +43,7 @@
     ],
     "settings": null,
     "search_sources": [],
+    "actions": [],
     "screens": [
         {
             "key": "heckler.reports",

@@ -16,12 +16,13 @@ import { runInAtrium } from './runtime/context'
  *     atrium.extension('billing.invoices', InvoicesTab)
  *     atrium.settingsPanel('demo', ShopSettings)
  *     atrium.searchSource('impex', q => searchRuns(q))
+ *     atrium.shellAction('heckler.send', SendFeedback)
  *     atrium.live('impex.active-runs', async () => ({ badge: await activeRuns() }))
  *     atrium.responseHandler('billing.trial', response => { … })
  *   } })
  *
- * Keys are the `component` the API sends: the widget, extension or panel key
- * unless its PHP definition names another with `->component()`. A key with
+ * Keys are the `component` the API sends: the widget, extension, panel or
+ * shell action key unless its definition names another component. A key with
  * no component registered renders <AtriumUnregistered>. Search sources and
  * live resolvers are keyed as the shell lists them (`search.sources[].key`,
  * a nav item's `live.key`); one the shell does not list never runs.
@@ -33,6 +34,8 @@ export class AtriumRegistry {
   readonly widgetSettingsEditors = new Map<string, Component>()
   readonly extensions = new Map<string, Component>()
   readonly panels = new Map<string, Component>()
+  /** The components the shell's top-bar actions open, by the action's `component`. */
+  readonly shellActions = new Map<string, Component>()
   readonly searchSources = new Map<string, AtriumSearchSourceResolver>()
   readonly liveResolvers = new Map<string, AtriumLiveResolver>()
   readonly responseHandlers = new Map<string, AtriumResponseHandler>()
@@ -76,6 +79,17 @@ export class AtriumRegistry {
 
   settingsPanel(key: string, component: Component): this {
     this.panels.set(key, markRaw(component))
+    return this
+  }
+
+  /**
+   * The component a global top-bar action opens (the shell's `actions`, by
+   * their `component`), in a slide-over titled with the action's label. It
+   * gets `action` (the shell's entry) and closes the slide-over by emitting
+   * `close`. A listed action with no component registered shows no button.
+   */
+  shellAction(key: string, component: Component): this {
+    this.shellActions.set(key, markRaw(component))
     return this
   }
 

@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Gate;
+use Laravel\Pennant\Feature;
+use Laravel\Pennant\PennantServiceProvider;
 use RefactorCircus\Atrium\Atrium;
 use RefactorCircus\Atrium\Domains\Access\Services\Gatekeeper;
 use RefactorCircus\Atrium\Domains\Integrations\Services\IntegrationRegistry;
@@ -125,6 +127,7 @@ it('answers with the exact shell structure', function (): void {
                 ['key' => 'shop', 'label' => 'Shop', 'icon' => 'i-lucide-store', 'component' => 'acme-shop'],
             ],
             'search' => ['min_length' => 3, 'sources' => [], 'per_source' => 5],
+            'actions' => [],
             'integrations' => [],
         ]]);
 });
@@ -178,6 +181,42 @@ it('lists the search sources of active integrations and the per-source cap (AC 4
                 ['key' => 'roster', 'integration' => 'roster', 'label' => 'Roster records', 'icon' => 'i-lucide-search'],
             ],
             'per_source' => 7,
+        ]);
+});
+
+it('lists the global actions of active integrations, in key order, with their components', function (): void {
+    IntegrationFixture::fakeManifest('roster', [
+        ...IntegrationFixture::fixtureManifest('roster'),
+        'actions' => [
+            ['key' => 'roster.invite', 'label' => 'Invite someone', 'icon' => 'i-lucide-user-plus', 'component' => 'roster.invite-dialog'],
+            ['key' => 'roster.feedback', 'label' => 'Feedback'],
+        ],
+    ]);
+    IntegrationFixture::fake('cortex');
+    IntegrationFixture::installed('roster', 'cortex');
+    IntegrationFixture::serveApi('roster', 'cortex');
+    IntegrationFixture::register();
+
+    $this->actingAs($this->user)->getJson(route('atrium.shell'))
+        ->assertOk()
+        ->assertJsonPath('data.actions', [
+            ['key' => 'cortex.send', 'integration' => 'cortex', 'label' => 'Send to Cortex', 'icon' => 'i-lucide-send', 'component' => 'cortex.send'],
+            ['key' => 'roster.invite', 'integration' => 'roster', 'label' => 'Invite someone', 'icon' => 'i-lucide-user-plus', 'component' => 'roster.invite-dialog'],
+            ['key' => 'roster.feedback', 'integration' => 'roster', 'label' => 'Feedback', 'icon' => null, 'component' => 'roster.feedback'],
+        ]);
+});
+
+it('leaves out the actions of an integration that is not active for the user', function (): void {
+    app()->register(PennantServiceProvider::class);
+    config()->set('pennant.default', 'array');
+
+    IntegrationFixture::registerFakes('roster', 'cortex');
+    Feature::for($this->user)->deactivate('roster.atrium');
+
+    $this->actingAs($this->user)->getJson(route('atrium.shell'))
+        ->assertOk()
+        ->assertJsonPath('data.actions', [
+            ['key' => 'cortex.send', 'integration' => 'cortex', 'label' => 'Send to Cortex', 'icon' => 'i-lucide-send', 'component' => 'cortex.send'],
         ]);
 });
 

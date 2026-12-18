@@ -26,13 +26,15 @@ export interface AtriumModuleContext {
  *     settingsPanels: { polycart: PolycartSettings },
  *     liveResolvers: { 'polycart.open-carts': openCarts },
  *     searchSources: { polycart: searchCarts },
+ *     shellActions: { 'polycart.new-cart': NewCart },
  *     responseHandlers: {},
  *     messages: { en: { polycart: { … } } },
  *     setup({ app, router, atrium }) {}
  *   })
  *
- * Keys follow the PHP declarations: widget, extension and panel keys are the
- * `component` the API sends; live and search keys are those the shell lists.
+ * Keys follow the PHP declarations: widget, extension, panel and shell action
+ * keys are the `component` the API sends; live and search keys are those the
+ * shell lists.
  */
 export interface AtriumModuleDefinition {
   /** The module's key: its integration's key (`polycart`), a plugin's key, or the app's own */
@@ -52,6 +54,8 @@ export interface AtriumModuleDefinition {
   settingsPanels?: Record<string, Component>
   liveResolvers?: Record<string, AtriumLiveResolver>
   searchSources?: Record<string, AtriumSearchSourceResolver>
+  /** The components its top-bar actions open, by the action's `component` (`useAtrium().shellAction()`) */
+  shellActions?: Record<string, Component>
   responseHandlers?: Record<string, AtriumResponseHandler>
   /** Each screen key it renders (the PHP `ScreenDeclaration`), to the route name that renders it */
   screens?: Record<string, string>
@@ -150,6 +154,10 @@ export async function installAtriumModules(app: App, router: Router, definitions
 
       for (const [key, resolver] of Object.entries(definition.searchSources ?? {})) {
         atrium.searchSource(key, resolver)
+      }
+
+      for (const [key, component] of Object.entries(definition.shellActions ?? {})) {
+        atrium.shellAction(key, component)
       }
 
       for (const [key, handler] of Object.entries(definition.responseHandlers ?? {})) {

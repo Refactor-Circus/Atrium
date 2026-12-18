@@ -16,6 +16,7 @@ use RefactorCircus\Atrium\Domains\Integrations\Data\IntegrationManifest;
 use RefactorCircus\Atrium\Domains\Integrations\Data\RegisteredIntegration;
 use RefactorCircus\Atrium\Domains\Integrations\Data\ScreenDeclaration;
 use RefactorCircus\Atrium\Domains\Integrations\Data\SearchSourceDeclaration;
+use RefactorCircus\Atrium\Domains\Integrations\Data\ShellActionDeclaration;
 use RefactorCircus\Atrium\Domains\Integrations\Exceptions\InvalidIntegrationException;
 use RefactorCircus\Atrium\Domains\Integrations\Support\ManifestValues;
 use RefactorCircus\Atrium\Domains\Navigation\Data\NavItem;
@@ -293,6 +294,7 @@ final class IntegrationRegistry
             $screens,
             array_values($json->hooks ?? []),
             array_values($json->features ?? []),
+            array_values(array_map(self::action(...), $json->actions ?? [])),
         );
 
         $active = fn (Request $request): bool => $this->features->active($registered, $request);
@@ -432,6 +434,21 @@ final class IntegrationRegistry
         }
 
         return $panel;
+    }
+
+    private static function action(stdClass $action): ShellActionDeclaration
+    {
+        $declaration = ShellActionDeclaration::make($action->key, self::trans($action->label));
+
+        if (isset($action->icon)) {
+            $declaration->icon($action->icon);
+        }
+
+        if (isset($action->component)) {
+            $declaration->component($action->component);
+        }
+
+        return $declaration;
     }
 
     private static function searchSource(stdClass $source): SearchSourceDeclaration
