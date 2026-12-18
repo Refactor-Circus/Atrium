@@ -218,6 +218,15 @@
             }
         }
     },
+    "guardian.oauth-clients": {
+        "sections": {
+            "after": {
+                "keen.history": {
+                    "source": "guardian"
+                }
+            }
+        }
+    },
     "guardian.two-factor-policies": {
         "sections": {
             "after": {
@@ -243,6 +252,15 @@
                 "keen.history": {
                     "source": "guardian",
                     "subject_type": null
+                }
+            }
+        }
+    },
+    "guardian.approvals": {
+        "sections": {
+            "after": {
+                "keen.history": {
+                    "source": "guardian"
                 }
             }
         }

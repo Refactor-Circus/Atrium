@@ -122,6 +122,32 @@
             "badge": null,
             "live": null,
             "children": []
+        },
+        {
+            "label": "OAuth clients",
+            "icon": "i-lucide-app-window",
+            "group": "Security",
+            "sort": 69,
+            "link": {
+                "path": "/guardian/oauth-clients",
+                "external": false
+            },
+            "badge": null,
+            "live": null,
+            "children": []
+        },
+        {
+            "label": "Action approvals",
+            "icon": "i-lucide-badge-check",
+            "group": "Security",
+            "sort": 70,
+            "link": {
+                "path": "/guardian/approvals",
+                "external": false
+            },
+            "badge": null,
+            "live": null,
+            "children": []
         }
     ],
     "widgets": [],
@@ -231,6 +257,13 @@
             }
         },
         {
+            "key": "guardian.oauth-clients",
+            "kind": "list",
+            "path": "/guardian/oauth-clients",
+            "subject_type": null,
+            "options": {}
+        },
+        {
             "key": "guardian.two-factor-policies",
             "kind": "list",
             "path": "/guardian/two-factor-policies",
@@ -250,6 +283,13 @@
             "key": "guardian.sso-connection",
             "kind": "detail",
             "path": "/guardian/sso-connections/:connection",
+            "subject_type": null,
+            "options": {}
+        },
+        {
+            "key": "guardian.approvals",
+            "kind": "list",
+            "path": "/guardian/approvals",
             "subject_type": null,
             "options": {}
         }
