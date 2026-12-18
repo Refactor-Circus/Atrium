@@ -15,9 +15,9 @@ depends on: 1
 files: tests/Fixtures/Manifests/{guardian,callsheet,heckler}/integration.json, tests/Feature/Integrations/{Guardian,Callsheet,Heckler}IntegrationTest.php, tests/Feature/Integrations/ManifestTest.php, ui/sdk/test/fixtures/integrations/{guardian,callsheet,heckler}.json, tests/Fixtures/Integrations/suite-screens.json
 criteria: 1, 2, 3, 4
 
-- [ ] 2.1 Write the integration tests
-- [ ] 2.2 Copy the manifests and regenerate the fixtures with UPDATE_FIXTURES=1
-- [ ] 2.3 Run composer test:unit; all green
+- [x] 2.1 Write the integration tests
+- [x] 2.2 Copy the manifests and regenerate the fixtures with UPDATE_FIXTURES=1
+- [x] 2.3 Run composer test:unit; all green
 
 ## Group 3: Shell actions
 depends on: 2
