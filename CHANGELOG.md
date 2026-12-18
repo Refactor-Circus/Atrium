@@ -13,6 +13,7 @@ Atrium no longer loads its migrations: `php artisan migrate` runs them only once
   ```
 
 - **New install?** Publish them, then migrate: `php artisan vendor:publish --tag="atrium-migrations"` and `php artisan migrate`.
+- **Keen's migrations too.** Atrium now requires Keen `^3.1`, which no longer loads its migrations either. Copy them the same way if you already ran them (`cp vendor/refactor-circus/keen/database/migrations/*.php database/migrations/`); on a new install, publish them with `php artisan vendor:publish --tag="keen-migrations"`.
 
 ### Changed
 
