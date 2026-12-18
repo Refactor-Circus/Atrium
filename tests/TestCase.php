@@ -12,6 +12,7 @@ use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Laravel\Mcp\Server\McpServiceProvider;
 use Laravel\Passport\PassportServiceProvider;
 use Orchestra\Testbench\Concerns\WithLaravelMigrations;
@@ -99,17 +100,24 @@ abstract class TestCase extends Orchestra
     /**
      * The session's CSRF check stays out of the way of the page's tests, as
      * it does for any Laravel suite, and of a test that moves the API into
-     * the `web` group.
+     * the `web` group. HTTP calls nothing fakes are refused.
      */
     protected function setUp(): void
     {
         parent::setUp();
 
         $this->withoutMiddleware(PreventRequestForgery::class);
+
+        // No test reaches the network: a request no fake answers fails.
+        Http::preventStrayRequests();
     }
 
     protected function defineEnvironment($app): void
     {
+        if (method_exists($this, 'usePublishScratchPaths')) {
+            $this->usePublishScratchPaths($app);
+        }
+
         // Atrium discovers front-end modules and integration manifests in an
         // install with no package that declares one, though the real one has
         // Keen (v3 D-002): a test reports the packages it needs installed with

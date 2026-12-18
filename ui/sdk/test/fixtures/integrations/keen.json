@@ -43,6 +43,7 @@
     "widgets": [],
     "settings": null,
     "search_sources": [],
+    "actions": [],
     "screens": [
         {
             "key": "keen.entries",

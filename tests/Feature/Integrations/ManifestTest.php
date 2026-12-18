@@ -54,7 +54,7 @@ describe('the schema and the rules', function (): void {
 
         expect(IntegrationManifests::error($json))->toBeNull()
             ->and($json->key)->toBe($key);
-    })->with(['cortex', 'guardian', 'impex', 'keen', 'pennantplus', 'polycart', 'roster', 'showroom']);
+    })->with(['almanac', 'box-office', 'callsheet', 'cortex', 'guardian', 'heckler', 'impex', 'keen', 'pennantplus', 'polycart', 'roster', 'showroom']);
 
     it('accepts the shared valid case and the fixture manifest', function (): void {
         expect(IntegrationManifests::error(manifestJson(manifestCases()['valid'])))->toBeNull()

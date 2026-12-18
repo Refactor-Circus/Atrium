@@ -23,6 +23,7 @@
     "widgets": [],
     "settings": null,
     "search_sources": [],
+    "actions": [],
     "screens": [
         {
             "key": "pennantplus.features",

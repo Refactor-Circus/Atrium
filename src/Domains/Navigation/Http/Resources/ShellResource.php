@@ -30,7 +30,9 @@ use RefactorCircus\Keystone\Http\Resources\JsonResource;
  * `integrations` lists every registered suite integration, in key order,
  * with whether it is active for this user and each of its feature flags;
  * `search.sources` the search sources of the active ones, which the front end
- * runs beside `atrium.search`, each capped at `search.per_source` results.
+ * runs beside `atrium.search`, each capped at `search.per_source` results;
+ * `actions` their global top-bar actions, in integration key order then
+ * manifest order, each opening the component its module registered.
  *
  * @phpstan-type IntegrationState array{
  *     integration: RegisteredIntegration,
@@ -128,6 +130,13 @@ final class ShellResource extends JsonResource
                 ]))->required(),
                 'per_source' => $schema->integer()->nullable()->required(),
             ])->required(),
+            'actions' => $schema->array()->items($schema->object([
+                'key' => $schema->string()->description('The action\'s key, `{package}.{name}`.')->required(),
+                'integration' => $schema->string()->required(),
+                'label' => $schema->string()->required(),
+                'icon' => $schema->string()->nullable()->description('An Iconify name.')->required(),
+                'component' => $schema->string()->description('The component the module registers with `shellAction()`.')->required(),
+            ]))->description('The active integrations\' global top-bar actions.')->required(),
             'integrations' => $schema->array()->items($schema->object([
                 'key' => $schema->string()->required(),
                 'label' => $schema->string()->required(),
@@ -164,8 +173,38 @@ final class ShellResource extends JsonResource
                 'sources' => $this->sources($shell['integrations']),
                 'per_source' => $shell['per_source'],
             ],
+            'actions' => $this->actions($shell['integrations']),
             'integrations' => array_map($this->integration(...), $shell['integrations']),
         ];
+    }
+
+    /**
+     * The global actions of the active integrations, in key order.
+     *
+     * @param  list<IntegrationState>  $integrations
+     * @return list<array{key: string, integration: string, label: string, icon: string|null, component: string}>
+     */
+    private function actions(array $integrations): array
+    {
+        $actions = [];
+
+        foreach ($integrations as $state) {
+            if (! $state['active']) {
+                continue;
+            }
+
+            foreach ($state['integration']->actions as $action) {
+                $actions[] = [
+                    'key' => $action->key,
+                    'integration' => $state['integration']->key,
+                    'label' => $action->label,
+                    'icon' => $action->icon,
+                    'component' => $action->component,
+                ];
+            }
+        }
+
+        return $actions;
     }
 
     /**

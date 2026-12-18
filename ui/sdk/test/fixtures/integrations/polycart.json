@@ -82,6 +82,7 @@
             "icon": "i-lucide-shopping-cart"
         }
     ],
+    "actions": [],
     "screens": [
         {
             "key": "polycart.carts",

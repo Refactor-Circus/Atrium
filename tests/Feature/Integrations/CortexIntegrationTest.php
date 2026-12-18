@@ -12,8 +12,8 @@ use RefactorCircus\Atrium\Tests\Fixtures\Integrations\IntegrationFixture;
 
 /*
  * The Cortex integration (AC 39, 40, 45, 53, 55, 61, 62): Atrium declares
- * Cortex's six v1 nav items, its `cortex` settings panel and search source and
- * its eleven screens as data only, once the package is installed, enabled and
+ * Cortex's seven nav items, its `cortex` settings panel and search source and
+ * its fifteen screens as data only, once the package is installed, enabled and
  * serving its API. The layer's Vue pages call Cortex's API themselves.
  */
 
@@ -95,7 +95,7 @@ describe('the API base', function (): void {
 });
 
 describe('declarations', function (): void {
-    it('declares the six v1 nav items, with their labels, Iconify icons and layer paths', function (): void {
+    it('declares the seven nav items, with their labels, Iconify icons and layer paths', function (): void {
         $navigation = registerCortex()->get('cortex')?->navigation ?? [];
 
         expect(array_map(fn (NavItem $item): array => [
@@ -112,6 +112,7 @@ describe('declarations', function (): void {
             ['label' => 'Run agent', 'icon' => 'i-lucide-play', 'url' => '/cortex/run', 'group' => 'Cortex', 'sort' => 30, 'badge' => null, 'live' => null],
             ['label' => 'Tools', 'icon' => 'i-lucide-wrench', 'url' => '/cortex/tools', 'group' => 'Cortex', 'sort' => 40, 'badge' => null, 'live' => null],
             ['label' => 'Servers', 'icon' => 'i-lucide-server', 'url' => '/cortex/servers', 'group' => 'Cortex', 'sort' => 50, 'badge' => null, 'live' => null],
+            ['label' => 'Virtual servers', 'icon' => 'i-lucide-server-cog', 'url' => '/cortex/virtual-servers', 'group' => 'Cortex', 'sort' => 55, 'badge' => null, 'live' => null],
             ['label' => 'Redirect domains', 'icon' => 'i-lucide-globe', 'url' => '/cortex/redirect-domains', 'group' => 'Cortex', 'sort' => 60, 'badge' => null, 'live' => null],
         ]);
     });
@@ -141,7 +142,7 @@ describe('declarations', function (): void {
             ->toBe([['cortex', 'Cortex', 'i-lucide-sparkles']]);
     });
 
-    it('declares the eleven v1 screens with their kinds and layer paths', function (): void {
+    it('declares the fifteen screens with their kinds and layer paths', function (): void {
         $screens = registerCortex()->get('cortex')?->screens ?? [];
 
         expect(array_values(array_map(fn (ScreenDeclaration $screen): array => [
@@ -158,6 +159,10 @@ describe('declarations', function (): void {
             ['cortex.server-instructions', 'detail', '/cortex/servers/:server/instructions', null],
             ['cortex.redirect-domains', 'list', '/cortex/redirect-domains', null],
             ['cortex.run', 'detail', '/cortex/run', null],
+            ['cortex.virtual-servers', 'list', '/cortex/virtual-servers', null],
+            ['cortex.virtual-server-create', 'detail', '/cortex/virtual-servers/create', null],
+            ['cortex.virtual-server', 'detail', '/cortex/virtual-servers/:slug', null],
+            ['cortex.virtual-server-history', 'detail', '/cortex/virtual-servers/:slug/history', 'cortex.virtual-server'],
         ]);
     });
 

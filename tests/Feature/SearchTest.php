@@ -42,6 +42,12 @@ beforeEach(function (): void {
 
     $this->skeletonConfig = is_file(skeletonConfigPath()) ? file_get_contents(skeletonConfigPath()) : null;
 
+    // PHP's realpath cache can still resolve the skeleton's vendor path
+    // through a link another process (OpenApiTest's `testbench` run) has
+    // since removed, and symlink() then fails with "File exists" against
+    // that stale target, so the link would silently not be made.
+    clearstatcache(true);
+
     $this->vendor = new UsesVendor;
     $this->vendor->beforeEach($this->app);
 });

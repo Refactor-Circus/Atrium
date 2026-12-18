@@ -321,7 +321,7 @@ function rules(manifest) {
   const key = manifest.key
   const prefix = `${key}.`
 
-  for (const list of ['screens', 'widgets', 'search_sources']) {
+  for (const list of ['screens', 'widgets', 'search_sources', 'actions']) {
     const seen = new Set()
 
     for (const [index, item] of (manifest[list] ?? []).entries()) {
@@ -370,6 +370,12 @@ function rules(manifest) {
   for (const [index, widget] of (manifest.widgets ?? []).entries()) {
     if (!widget.key.startsWith(prefix)) {
       return [`/widgets/${index}/key`, `[${widget.key}] must start with [${prefix}]`]
+    }
+  }
+
+  for (const [index, action] of (manifest.actions ?? []).entries()) {
+    if (!action.key.startsWith(prefix)) {
+      return [`/actions/${index}/key`, `[${action.key}] must start with [${prefix}]`]
     }
   }
 

@@ -1,0 +1,84 @@
+{
+    "key": "heckler",
+    "label": "Heckler",
+    "api_base": "/api/heckler",
+    "features": [
+        "heckler.atrium"
+    ],
+    "navigation": [
+        {
+            "label": "Feedback",
+            "icon": "i-lucide-message-square-warning",
+            "group": "Heckler",
+            "sort": 80,
+            "link": {
+                "path": "/heckler/reports",
+                "external": false
+            },
+            "badge": null,
+            "live": null,
+            "children": []
+        }
+    ],
+    "widgets": [
+        {
+            "key": "heckler.send",
+            "label": "Send feedback",
+            "description": "Tell the team about a bug, an idea or a question, with an optional screenshot.",
+            "icon": "i-lucide-message-square-plus",
+            "component": "heckler.send",
+            "lazy": false,
+            "default_size": {
+                "width": 4,
+                "height": 4
+            },
+            "min_size": {
+                "width": 3,
+                "height": 3
+            },
+            "defaults": {},
+            "settings": [],
+            "data": {}
+        }
+    ],
+    "settings": null,
+    "search_sources": [],
+    "actions": [
+        {
+            "key": "heckler.send",
+            "integration": "heckler",
+            "label": "Send feedback",
+            "icon": "i-lucide-message-square-plus",
+            "component": "heckler.send"
+        }
+    ],
+    "screens": [
+        {
+            "key": "heckler.reports",
+            "kind": "list",
+            "path": "/heckler/reports",
+            "subject_type": null,
+            "options": {
+                "types": {
+                    "bug": "Bug",
+                    "idea": "Idea",
+                    "question": "Question",
+                    "praise": "Praise",
+                    "other": "Other"
+                },
+                "default_type": "other",
+                "message_min_length": 10,
+                "message_max_length": 5000,
+                "attachments": false,
+                "max_files": 3
+            }
+        },
+        {
+            "key": "heckler.report",
+            "kind": "detail",
+            "path": "/heckler/reports/:report",
+            "subject_type": null,
+            "options": {}
+        }
+    ]
+}

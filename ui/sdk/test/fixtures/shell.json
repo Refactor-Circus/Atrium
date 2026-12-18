@@ -311,6 +311,7 @@
             "sources": [],
             "per_source": 5
         },
+        "actions": [],
         "integrations": []
     }
 }

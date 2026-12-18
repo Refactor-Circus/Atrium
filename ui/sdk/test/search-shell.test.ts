@@ -3,7 +3,7 @@ import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { h } from 'vue'
 import DefaultLayout from '../../app/app/layouts/default.vue'
 import AtriumSearch from '../src/components/AtriumSearch.vue'
-import { mockAtriumApi, mountSuspended, shell, useShell } from '../src/testing/index'
+import { expectAccessible, mockAtriumApi, mountSuspended, shell, useShell } from '../src/testing/index'
 
 /*
  * ⌘K's launchers in the real shell (D-095): inside the layout's
@@ -67,6 +67,8 @@ describe('the search launchers in the shell', () => {
       await flush()
 
       expect(palette()).not.toBeNull()
+
+      await expectAccessible(shell)
     })
   }
 
@@ -91,6 +93,8 @@ describe('the search launchers in the shell', () => {
     palette()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     await flush()
     expect(palette()).toBeNull()
+
+    await expectAccessible(shell)
   })
 })
 
@@ -103,10 +107,15 @@ describe('the search launcher outside a dashboard group', () => {
     await useShell(shell())
     const wrapper = await mountSuspended(AtriumSearch, { attachTo: document.body })
 
+    await expectAccessible(wrapper)
     await wrapper.find('[data-testid="atrium-search"]').trigger('click')
     await flush()
 
     expect(palette()).not.toBeNull()
+    // The palette is teleported to <body>. Reka's listbox inside Nuxt UI's
+    // <UCommandPalette> has no accessible name, and nothing upstream lets one
+    // be given; the palette's input is named.
+    await expectAccessible(document.body.querySelector('[role="dialog"]')!, { disable: ['aria-input-field-name'] })
     wrapper.unmount()
   })
 })

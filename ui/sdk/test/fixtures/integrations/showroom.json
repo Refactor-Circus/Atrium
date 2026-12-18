@@ -244,6 +244,7 @@
             "icon": "i-lucide-box"
         }
     ],
+    "actions": [],
     "screens": [
         {
             "key": "showroom.products",

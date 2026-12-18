@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AtriumSearch from './AtriumSearch.vue'
+import AtriumShellActions from './AtriumShellActions.vue'
 import UBadge from '@nuxt/ui/components/Badge.vue'
 import UBreadcrumb from '@nuxt/ui/components/Breadcrumb.vue'
 import UButton from '@nuxt/ui/components/Button.vue'
@@ -18,7 +19,8 @@ import type { BreadcrumbItem, DropdownMenuItem } from '@nuxt/ui'
  * The shell's top bar (D-077), a <UDashboardNavbar>: the navigation toggles
  * (the drawer below `lg`, the section panel above), where you are (a short
  * code such as `CAT/PRD`, then a <UBreadcrumb> of section / page), ⌘K, the
- * theme switcher and the colour mode. The API's status lives in
+ * integrations' global actions (<AtriumShellActions>), the theme switcher and
+ * the colour mode. The API's status lives in
  * <AtriumStatusBar>.
  */
 const collapsed = defineModel<boolean>('collapsed', { default: false })
@@ -119,6 +121,7 @@ function toggleCollapsed() {
 
     <template #right>
       <AtriumSearch />
+      <AtriumShellActions />
 
       <UDropdownMenu v-if="theme.switchable.value && theme.themes.value.length > 1" :items="themeItems" :content="{ align: 'end' }">
         <UButton icon="i-lucide-palette" color="neutral" variant="ghost" size="sm" :aria-label="t('atrium.theme.label')" data-testid="atrium-theme" />

@@ -602,7 +602,7 @@ it('documents the Guardian integration', function (string $phrase): void {
 it('describes Guardian in the agent docs and the integrations standard', function (string $path, array $phrases): void {
     expect((string) file_get_contents($path))->toContain(...$phrases);
 })->with([
-    'CLAUDE.md' => [docsPath('CLAUDE.md'), ['Guardian', 'RefactorCircus\\{Cortex,Guardian,', 'responseHandler(', 'public: true']],
+    'CLAUDE.md' => [docsPath('CLAUDE.md'), ['Guardian', 'RefactorCircus\\{Almanac,BoxOffice,Callsheet,Cortex,Guardian,', 'responseHandler(', 'public: true']],
     'integrations standard' => [docsPath('docs/agent/standards/atrium/integrations.md'), ['Guardian', 'responseHandler(', 'public: true', 'roles and permissions']],
     'Boost skill' => [docsPath('resources/boost/skills/atrium-development/SKILL.md'), ['guardian.routes.enabled', 'atrium.integrations.guardian.screens', 'responseHandler(']],
 ]);
@@ -819,4 +819,27 @@ it('has the release checks in the pull request template', function (): void {
         ->toContain('CLAUDE.md')
         ->toContain('atrium/components')
         ->toContain('atrium/domains');
+});
+
+it('has the Keen 4 upgrade guide, with the opt-in flags', function (): void {
+    expect(docsSection(docsPath('UPGRADE.md'), 'Upgrading to Keen 4'))->not->toBe('')
+        ->toContain('`refactor-circus/keen` `^4.0`')
+        ->toContain('`atrium.keen.history.routes`')
+        ->toContain('`atrium.keen.history.mcp`')
+        ->toContain('ATRIUM_KEEN_HISTORY_ROUTES')
+        ->toContain('ATRIUM_KEEN_HISTORY_MCP')
+        ->toContain('route:cache')
+        ->and(docsSection(docsPath('CHANGELOG.md'), '[Unreleased](https://github.com/Refactor-Circus/Atrium/compare/v3.1.1...HEAD)'))
+        ->toContain('Keen `^4.0`')
+        ->toContain('`atrium.keen.history.routes`');
+});
+
+it('documents the Keen history flags in the README and the Boost skill', function (): void {
+    expect(docsSection(docsPath('README.md'), 'Configuration'))
+        ->toContain('| `keen.history.routes` |')
+        ->toContain('| `keen.history.mcp` |')
+        ->and((string) file_get_contents(docsPath('resources/boost/skills/atrium-development/SKILL.md')))
+        ->toContain("Keen::historyRoutes('atrium')")
+        ->toContain("Keen::historyTools('atrium')")
+        ->toContain('atrium.keen.history.mcp');
 });

@@ -3,7 +3,7 @@ import type { AtriumDashboard, AtriumLayoutWidget } from '../src/types/atrium'
 import { atriumLayout } from '../src/utils/atriumLayout'
 import fixture from './fixtures/dashboard.json'
 import { AtriumDashboardGrid } from '../src/index'
-import { mockAtriumApi, mountSuspended, settle } from '../src/testing/index'
+import { expectAccessible, mockAtriumApi, mountSuspended, settle } from '../src/testing/index'
 
 const { api, toast } = vi.hoisted(() => ({
   api: vi.fn(async () => ({ data: {} })),
@@ -96,5 +96,7 @@ describe('AtriumDashboardGrid', () => {
     const wrapper = await mountSuspended(AtriumDashboardGrid, { props: { dashboard, editable: false, save: vi.fn() } })
 
     expect(wrapper.find('[data-testid="atrium-edit-layout"]').exists()).toBe(false)
+
+    await expectAccessible(wrapper)
   })
 })

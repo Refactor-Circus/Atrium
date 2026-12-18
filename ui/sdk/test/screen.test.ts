@@ -4,7 +4,7 @@ import type { AtriumScreenData as ScreenData, AtriumSettingsPanelData as PanelDa
 import settingsPanel from './fixtures/screen.json'
 import settingsPanelTab from './fixtures/screen-tab.json'
 import { AtriumScreen, AtriumSettingsPanel, useAtrium, useAtriumSettingsPanel } from '../src/index'
-import { clearAtriumData, mockAtriumApi, mountSuspended, settle, useRouter, withSetup } from '../src/testing/index'
+import { clearAtriumData, expectAccessible, mockAtriumApi, mountSuspended, settle, useRouter, withSetup } from '../src/testing/index'
 
 const { api } = vi.hoisted(() => ({
   api: vi.fn<(path: string, options?: { query?: Record<string, unknown> }) => Promise<unknown>>()
@@ -44,6 +44,8 @@ describe('screens', () => {
     expect(wrapper.find('[data-testid="atrium-slot-header.actions"] [data-testid="visit-store"]').text()).toContain('https://shop.acme.test')
     expect(wrapper.find('[data-testid="atrium-slot-aside"] [data-testid="help"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="storefront-tab"]').exists()).toBe(false)
+
+    await expectAccessible(wrapper)
   })
 
   it('renders the open registered tab with its data in place of the panel', async () => {
@@ -53,6 +55,8 @@ describe('screens', () => {
 
     expect(wrapper.find('[data-testid="storefront-tab"]').text()).toContain('America/New_York')
     expect(wrapper.find('[data-testid="shop-settings"]').exists()).toBe(false)
+
+    await expectAccessible(wrapper)
   })
 
   it('renders an error card for a settings panel the server sent with an error', async () => {
@@ -62,6 +66,8 @@ describe('screens', () => {
 
     expect(wrapper.find('[data-testid="atrium-error-card"]').text()).toContain('This settings panel failed to load.')
     expect(wrapper.find('[data-testid="shop-settings"]').exists()).toBe(false)
+
+    await expectAccessible(wrapper)
   })
 
   it('renders an error card for a section the server sent with an error', async () => {
@@ -72,6 +78,8 @@ describe('screens', () => {
 
     expect(wrapper.find('[data-testid="atrium-slot-aside"] [data-testid="atrium-error-card"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="help"]').exists()).toBe(false)
+
+    await expectAccessible(wrapper)
   })
 
   it('switching tabs puts the tab in the ?tab= query', async () => {
@@ -82,6 +90,8 @@ describe('screens', () => {
     await settle()
 
     expect(useRouter().currentRoute.value.query.tab).toBe('demo.storefront')
+
+    await expectAccessible(wrapper)
   })
 
   it('a tab in the query is sent to the API as ?tab=', async () => {

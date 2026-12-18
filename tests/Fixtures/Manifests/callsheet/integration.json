@@ -1,0 +1,158 @@
+{
+  "$schema": "../node_modules/@refactor-circus/atrium/schema/integration.schema.json",
+  "version": 1,
+  "key": "callsheet",
+  "label": "Callsheet",
+  "features": [
+    "callsheet.atrium"
+  ],
+  "navigation": [
+    {
+      "label": "Contacts",
+      "path": "/callsheet/contacts",
+      "icon": "i-lucide-contact",
+      "group": "Contacts",
+      "sort": 40
+    },
+    {
+      "label": "Addresses",
+      "path": "/callsheet/addresses",
+      "icon": "i-lucide-map-pin",
+      "group": "Contacts",
+      "sort": 41
+    }
+  ],
+  "widgets": [
+    {
+      "key": "callsheet.contacts-by-scope",
+      "label": "Contacts by scope",
+      "description": "How many contacts each shared book holds, and how many are not shared.",
+      "icon": "i-lucide-users",
+      "size": {
+        "width": 4,
+        "height": 2
+      }
+    },
+    {
+      "key": "callsheet.recent-changes",
+      "label": "Recent changes",
+      "description": "The five contacts changed most recently.",
+      "icon": "i-lucide-clock",
+      "size": {
+        "width": 4,
+        "height": 2
+      }
+    },
+    {
+      "key": "callsheet.addresses-needing-attention",
+      "label": "Addresses needing attention",
+      "description": "Addresses kept with validation issues, or that could not be verified.",
+      "icon": "i-lucide-map-pin-x",
+      "size": {
+        "width": 4,
+        "height": 2
+      }
+    }
+  ],
+  "search_sources": [
+    {
+      "key": "callsheet",
+      "label": "Contacts",
+      "icon": "i-lucide-contact"
+    }
+  ],
+  "screens": [
+    {
+      "key": "callsheet.contacts",
+      "kind": "list",
+      "path": "/callsheet/contacts"
+    },
+    {
+      "key": "callsheet.contact-new",
+      "kind": "detail",
+      "path": "/callsheet/contacts/new"
+    },
+    {
+      "key": "callsheet.contact",
+      "kind": "detail",
+      "path": "/callsheet/contacts/:contact",
+      "options": {
+        "address_purposes": {
+          "$config": "callsheet.purposes.addresses",
+          "type": "strings",
+          "unique": true,
+          "default": [
+            "shipping",
+            "billing"
+          ]
+        },
+        "contact_point_purposes": {
+          "$config": "callsheet.purposes.contact_points",
+          "type": "strings",
+          "unique": true,
+          "default": [
+            "home",
+            "work",
+            "mobile",
+            "fax",
+            "sms",
+            "main"
+          ]
+        }
+      }
+    },
+    {
+      "key": "callsheet.address-new",
+      "kind": "detail",
+      "path": "/callsheet/contacts/:contact/addresses/new",
+      "options": {
+        "address_purposes": {
+          "$config": "callsheet.purposes.addresses",
+          "type": "strings",
+          "unique": true,
+          "default": [
+            "shipping",
+            "billing"
+          ]
+        }
+      }
+    },
+    {
+      "key": "callsheet.address",
+      "kind": "detail",
+      "path": "/callsheet/addresses/:address",
+      "options": {
+        "address_purposes": {
+          "$config": "callsheet.purposes.addresses",
+          "type": "strings",
+          "unique": true,
+          "default": [
+            "shipping",
+            "billing"
+          ]
+        }
+      }
+    },
+    {
+      "key": "callsheet.addresses",
+      "kind": "list",
+      "path": "/callsheet/addresses",
+      "options": {
+        "address_purposes": {
+          "$config": "callsheet.purposes.addresses",
+          "type": "strings",
+          "unique": true,
+          "default": [
+            "shipping",
+            "billing"
+          ]
+        }
+      }
+    },
+    {
+      "key": "callsheet.interchange",
+      "kind": "detail",
+      "path": "/callsheet/interchange"
+    }
+  ]
+}

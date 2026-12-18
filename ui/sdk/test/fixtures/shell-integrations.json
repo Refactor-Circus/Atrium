@@ -352,6 +352,15 @@
             ],
             "per_source": 5
         },
+        "actions": [
+            {
+                "key": "cortex.send",
+                "integration": "cortex",
+                "label": "Send to Cortex",
+                "icon": "i-lucide-send",
+                "component": "cortex.send"
+            }
+        ],
         "integrations": [
             {
                 "key": "cortex",

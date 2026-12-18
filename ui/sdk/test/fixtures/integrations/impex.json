@@ -150,6 +150,7 @@
             "icon": "i-lucide-circle-play"
         }
     ],
+    "actions": [],
     "screens": [
         {
             "key": "impex.runs",

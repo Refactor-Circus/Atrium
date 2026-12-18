@@ -20,8 +20,9 @@ use Workbench\App\Models\User;
 /*
  * The Guardian integration (AC 79 to 82): gated as AC 39 to 41 say, with its
  * API base from `guardian.routes.prefix` and its API off as it ships (D-059);
- * nine nav items in one "Security" group, no widgets, panel or search sources
- * (D-057); and 15 screens whose static options read Guardian's config
+ * eleven nav items in one "Security" group, no widgets, panel or search
+ * sources (D-057); and 17 screens (OAuth clients and action approvals added
+ * from Guardian's merged manifest) whose static options read Guardian's config
  * (D-048, D-054), declared as data only.
  */
 
@@ -191,7 +192,7 @@ describe('feature flags', function (): void {
 });
 
 describe('declarations', function (): void {
-    it('declares the nine nav items of AC 82, in order, in one Security group', function (): void {
+    it('declares the eleven nav items (AC 82, OAuth clients, action approvals), in order, in one Security group', function (): void {
         $items = array_map(fn (NavItem $item): array => [
             'label' => $item->label,
             'icon' => $item->icon,
@@ -209,6 +210,8 @@ describe('declarations', function (): void {
             ['label' => 'IP rules', 'icon' => 'i-lucide-network', 'path' => '/guardian/ip-rules', 'group' => 'Security'],
             ['label' => 'Two-factor policies', 'icon' => 'i-lucide-smartphone', 'path' => '/guardian/two-factor-policies', 'group' => 'Security'],
             ['label' => 'Password policy', 'icon' => 'i-lucide-rectangle-ellipsis', 'path' => '/guardian/password-policy', 'group' => 'Security'],
+            ['label' => 'OAuth clients', 'icon' => 'i-lucide-app-window', 'path' => '/guardian/oauth-clients', 'group' => 'Security'],
+            ['label' => 'Action approvals', 'icon' => 'i-lucide-badge-check', 'path' => '/guardian/approvals', 'group' => 'Security'],
         ]);
     });
 
@@ -219,7 +222,7 @@ describe('declarations', function (): void {
         sort($sorted);
 
         expect($sorts)->toBe($sorted)
-            ->and(array_unique($sorts))->toHaveCount(9);
+            ->and(array_unique($sorts))->toHaveCount(11);
 
         foreach ($guardian->navigation as $item) {
             expect($item->resolveBadge())->toBeNull()
@@ -228,7 +231,7 @@ describe('declarations', function (): void {
 
         $labels = array_map(fn (NavItem $item): string => $item->label, app(NavigationRegistry::class)->items(Request::create('/')));
 
-        expect($labels)->toContain('My security', 'Roles', 'Password policy');
+        expect($labels)->toContain('My security', 'Roles', 'Password policy', 'OAuth clients', 'Action approvals');
     });
 
     it('declares no widgets, settings panel or search sources (D-057)', function (): void {
@@ -240,7 +243,7 @@ describe('declarations', function (): void {
             ->and(app(SettingsRegistry::class)->panels(Request::create('/')))->toBe([]);
     });
 
-    it('declares the 15 screens of AC 82, with their kinds and layer paths', function (): void {
+    it('declares the 17 screens (AC 82, OAuth clients, action approvals), with their kinds and layer paths', function (): void {
         $screens = array_map(fn (ScreenDeclaration $screen): array => [$screen->kind, $screen->path, $screen->subjectType], guardianScreens());
 
         expect($screens)->toBe([
@@ -256,9 +259,11 @@ describe('declarations', function (): void {
             'guardian.security-event' => ['detail', '/guardian/security-events/:event', null],
             'guardian.lockouts' => ['list', '/guardian/lockouts', null],
             'guardian.ip-rules' => ['list', '/guardian/ip-rules', null],
+            'guardian.oauth-clients' => ['list', '/guardian/oauth-clients', null],
             'guardian.two-factor-policies' => ['list', '/guardian/two-factor-policies', null],
             'guardian.password-policy' => ['detail', '/guardian/password-policy', null],
             'guardian.sso-connection' => ['detail', '/guardian/sso-connections/:connection', null],
+            'guardian.approvals' => ['list', '/guardian/approvals', null],
         ]);
     });
 
@@ -278,9 +283,11 @@ describe('declarations', function (): void {
             'guardian.security-event' => [],
             'guardian.lockouts' => [],
             'guardian.ip-rules' => ['mode' => 'denylist'],
+            'guardian.oauth-clients' => [],
             'guardian.two-factor-policies' => ['scope_types' => []],
             'guardian.password-policy' => [],
             'guardian.sso-connection' => [],
+            'guardian.approvals' => [],
         ]);
     });
 

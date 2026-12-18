@@ -19,6 +19,7 @@ export * from './endpoints'
 export * from './manifest'
 export * from './controls'
 export * from './guard'
+export * from './accessibility'
 export { setAtriumBoot } from '../runtime/boot'
 export { runInAtrium }
 
@@ -73,6 +74,10 @@ export function useTestModule(definition: AtriumModuleDefinition): AtriumModuleD
 
   for (const [key, resolver] of Object.entries(definition.searchSources ?? {})) {
     atrium.searchSource(key, resolver)
+  }
+
+  for (const [key, component] of Object.entries(definition.shellActions ?? {})) {
+    atrium.shellAction(key, component)
   }
 
   for (const [key, handler] of Object.entries(definition.responseHandlers ?? {})) {

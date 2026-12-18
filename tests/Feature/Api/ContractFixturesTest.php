@@ -287,6 +287,9 @@ class ContractFixturesTest extends TestCase
                 'search_sources' => [
                     ['key' => 'cortex', 'integration' => 'cortex', 'label' => 'Cortex records', 'icon' => 'i-lucide-search'],
                 ],
+                'actions' => [
+                    ['key' => 'cortex.send', 'integration' => 'cortex', 'label' => 'Send to Cortex', 'icon' => 'i-lucide-send', 'component' => 'cortex.send'],
+                ],
                 'screens' => [
                     ['key' => 'cortex.records', 'kind' => 'list', 'path' => '/cortex/records', 'subject_type' => null, 'options' => []],
                     ['key' => 'cortex.record', 'kind' => 'detail', 'path' => '/cortex/records/:record', 'subject_type' => 'cortex_record', 'options' => []],

@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace RefactorCircus\Atrium;
 
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Route;
 use RefactorCircus\Atrium\Console\Commands\InstallCommand;
+use RefactorCircus\Atrium\Domains\Access\Http\Middleware\ForceJsonResponse;
 use RefactorCircus\Atrium\Domains\DomainServiceProvider;
 use RefactorCircus\Atrium\Support\Authorization\AtriumAbilities;
 use RefactorCircus\Atrium\Support\Authorization\AtriumHistory;
@@ -64,9 +66,11 @@ class AtriumServiceProvider extends PackageServiceProvider
         // The abilities Atrium checks, for a role store to list and grant (D-019).
         AtriumAbilities::define($this->app->make(Abilities::class));
 
-        // Who reads Atrium's history, which Keen serves (v3 D-002). The one
-        // place Atrium names Keen.
+        // Who reads Atrium's history, which Keen serves (v3 D-002), and its
+        // route in Atrium's API group while `atrium.keen.history.routes` is
+        // on (Keen 4). The tool is AtriumServer's.
         Keen::authorizeHistory('atrium', AtriumHistory::allows(...));
+        $this->loadHistoryRoutes();
 
         $this->registerPolicies();
         $this->registerNotFoundResponses();
@@ -98,6 +102,22 @@ class AtriumServiceProvider extends PackageServiceProvider
         $this->commands([
             InstallCommand::class,
         ]);
+    }
+
+    /**
+     * Keen's `GET history` (`atrium.history.index`) in Atrium's API group, its
+     * prefix, middleware and `atrium.` names, rendered as JSON like every
+     * Atrium route. Keen adds it only while `atrium.keen.history.routes` is
+     * `true`, and Keystone's group loads nothing while `atrium.routes.enabled`
+     * is off or routes are cached.
+     */
+    private function loadHistoryRoutes(): void
+    {
+        Route::middleware(ForceJsonResponse::class)->group(function (): void {
+            $this->loadApiRoutesFrom(function (): void {
+                Keen::historyRoutes('atrium');
+            });
+        });
     }
 
     /**
