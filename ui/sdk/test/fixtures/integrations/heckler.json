@@ -43,7 +43,15 @@
     ],
     "settings": null,
     "search_sources": [],
-    "actions": [],
+    "actions": [
+        {
+            "key": "heckler.send",
+            "integration": "heckler",
+            "label": "Send feedback",
+            "icon": "i-lucide-message-square-plus",
+            "component": "heckler.send"
+        }
+    ],
     "screens": [
         {
             "key": "heckler.reports",

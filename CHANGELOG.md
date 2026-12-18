@@ -12,7 +12,7 @@ Atrium now requires Keen `^4.0`. Keen 4 no longer adds a history route and tool 
 
 - **Atrium's history is opt-in (Keen 4).** `atrium.keen.history.routes` (`ATRIUM_KEEN_HISTORY_ROUTES`) registers Keen's `GET {atrium.routes.prefix}/history` (`atrium.history.index`) in Atrium's API group with `Keen::historyRoutes('atrium')`; `atrium.keen.history.mcp` (`ATRIUM_KEEN_HISTORY_MCP`) adds `list-atrium-history-tool` to Atrium's MCP server with `Keen::historyTools('atrium')` in `AtriumServer::createContext()`. Both are booleans, on by default; Keen serves only on `true`.
 - **Shell actions.** An integration manifest may declare `actions` (`key`, `label`, `icon`, `component`): global buttons in the top bar, such as a "Send feedback" action. The shell sends `actions` for the active integrations; a module registers each component in `defineAtriumModule({ shellActions })` (or `useAtrium().shellAction()`), and Atrium opens it in a slide-over.
-- **Integration fixtures for Callsheet and Heckler**, and Guardian's fixture now has `guardian.oauth-clients` and `guardian.approvals` (17 screens, 11 nav items).
+- **Integration fixtures for Almanac, BoxOffice, Callsheet and Heckler** (Heckler's with its `heckler.send` shell action), and Guardian's fixture now has `guardian.oauth-clients` and `guardian.approvals` (17 screens, 11 nav items).
 
 ### Changed
 

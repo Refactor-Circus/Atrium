@@ -1,0 +1,168 @@
+{
+    "key": "almanac",
+    "label": "Almanac",
+    "api_base": "/api/almanac",
+    "features": [
+        "almanac.atrium"
+    ],
+    "navigation": [
+        {
+            "label": "Library",
+            "icon": "i-lucide-library",
+            "group": "Knowledge",
+            "sort": 50,
+            "link": {
+                "path": "/almanac/library",
+                "external": false
+            },
+            "badge": null,
+            "live": null,
+            "children": []
+        },
+        {
+            "label": "Search playground",
+            "icon": "i-lucide-text-search",
+            "group": "Knowledge",
+            "sort": 51,
+            "link": {
+                "path": "/almanac/search",
+                "external": false
+            },
+            "badge": null,
+            "live": null,
+            "children": []
+        },
+        {
+            "label": "Evals",
+            "icon": "i-lucide-flask-conical",
+            "group": "Knowledge",
+            "sort": 52,
+            "link": {
+                "path": "/almanac/evals",
+                "external": false
+            },
+            "badge": null,
+            "live": null,
+            "children": []
+        },
+        {
+            "label": "Index generations",
+            "icon": "i-lucide-layers",
+            "group": "Knowledge",
+            "sort": 53,
+            "link": {
+                "path": "/almanac/generations",
+                "external": false
+            },
+            "badge": null,
+            "live": null,
+            "children": []
+        }
+    ],
+    "widgets": [
+        {
+            "key": "almanac.library-overview",
+            "label": "Library overview",
+            "description": "How many documents each collection holds.",
+            "icon": "i-lucide-library",
+            "component": "almanac.library-overview",
+            "lazy": false,
+            "default_size": {
+                "width": 4,
+                "height": 2
+            },
+            "min_size": {
+                "width": 1,
+                "height": 1
+            },
+            "defaults": {},
+            "settings": [],
+            "data": {}
+        },
+        {
+            "key": "almanac.live-generation",
+            "label": "Live index generation",
+            "description": "The index generation the search alias points at, and any still building.",
+            "icon": "i-lucide-layers",
+            "component": "almanac.live-generation",
+            "lazy": false,
+            "default_size": {
+                "width": 4,
+                "height": 2
+            },
+            "min_size": {
+                "width": 1,
+                "height": 1
+            },
+            "defaults": {},
+            "settings": [],
+            "data": {}
+        },
+        {
+            "key": "almanac.latest-eval-run",
+            "label": "Latest eval run",
+            "description": "The newest eval run of any set, with its primary metric.",
+            "icon": "i-lucide-flask-conical",
+            "component": "almanac.latest-eval-run",
+            "lazy": false,
+            "default_size": {
+                "width": 4,
+                "height": 2
+            },
+            "min_size": {
+                "width": 1,
+                "height": 1
+            },
+            "defaults": {},
+            "settings": [],
+            "data": {}
+        }
+    ],
+    "settings": null,
+    "search_sources": [
+        {
+            "key": "almanac",
+            "integration": "almanac",
+            "label": "Documents",
+            "icon": "i-lucide-file-text"
+        }
+    ],
+    "actions": [],
+    "screens": [
+        {
+            "key": "almanac.library",
+            "kind": "list",
+            "path": "/almanac/library",
+            "subject_type": null,
+            "options": {}
+        },
+        {
+            "key": "almanac.document",
+            "kind": "detail",
+            "path": "/almanac/documents/:document",
+            "subject_type": null,
+            "options": {}
+        },
+        {
+            "key": "almanac.search",
+            "kind": "detail",
+            "path": "/almanac/search",
+            "subject_type": null,
+            "options": {}
+        },
+        {
+            "key": "almanac.evals",
+            "kind": "list",
+            "path": "/almanac/evals",
+            "subject_type": null,
+            "options": {}
+        },
+        {
+            "key": "almanac.generations",
+            "kind": "list",
+            "path": "/almanac/generations",
+            "subject_type": null,
+            "options": {}
+        }
+    ]
+}

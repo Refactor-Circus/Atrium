@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use RefactorCircus\Atrium\Domains\Integrations\Data\ScreenDeclaration;
+use RefactorCircus\Atrium\Domains\Integrations\Data\ShellActionDeclaration;
 use RefactorCircus\Atrium\Domains\Integrations\Services\IntegrationRegistry;
 use RefactorCircus\Atrium\Domains\Navigation\Data\NavItem;
 use RefactorCircus\Atrium\Domains\Navigation\Services\NavigationRegistry;
@@ -14,9 +15,9 @@ use RefactorCircus\Atrium\Tests\Fixtures\Integrations\IntegrationFixture;
 /*
  * The Heckler integration: Heckler's manifest (its own
  * `atrium/src/integration.json`, copied to the fixture manifests) declares a
- * Feedback nav item, the `heckler.send` widget and the reports list and
- * detail screens, the list's options reading Heckler's submission and
- * attachment config and the type labels from
+ * Feedback nav item, the `heckler.send` widget and shell action, and the
+ * reports list and detail screens, the list's options reading Heckler's
+ * submission and attachment config and the type labels from
  * `atrium.integrations.heckler.types`. Heckler ships its API on, under
  * `api/heckler`.
  */
@@ -113,6 +114,14 @@ describe('declarations', function (): void {
             [$widget->defaultWidth, $widget->defaultHeight], [$widget->minWidth, $widget->minHeight], $widget->resolveData(),
         ], $widgets))->toBe([
             ['heckler.send', 'Send feedback', 'i-lucide-message-square-plus', [4, 4], [3, 3], []],
+        ]);
+    });
+
+    it('declares the heckler.send shell action, its component defaulting to the key', function (): void {
+        $actions = registerHeckler()->get('heckler')?->actions ?? [];
+
+        expect(array_map(fn (ShellActionDeclaration $action): array => [$action->key, $action->label, $action->icon, $action->component], $actions))->toBe([
+            ['heckler.send', 'Send feedback', 'i-lucide-message-square-plus', 'heckler.send'],
         ]);
     });
 

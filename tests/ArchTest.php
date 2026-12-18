@@ -139,6 +139,8 @@ arch('atrium requires only keystone and keen among the suite packages')
 arch('atrium uses no suite package\'s code, only its API (AC 45)')
     ->expect('RefactorCircus\Atrium')
     ->not->toUse([
+        'RefactorCircus\Almanac',
+        'RefactorCircus\BoxOffice',
         'RefactorCircus\Callsheet',
         'RefactorCircus\Cortex',
         'RefactorCircus\Guardian',

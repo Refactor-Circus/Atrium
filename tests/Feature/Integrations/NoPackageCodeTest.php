@@ -15,7 +15,7 @@ declare(strict_types=1);
 /**
  * The suite packages Atrium integrates, by namespace segment.
  */
-const NO_PACKAGE_CODE_NAMESPACES = ['Callsheet', 'Cortex', 'Guardian', 'Heckler', 'Impex', 'Keen', 'PennantPlus', 'Polycart', 'Roster', 'Showroom'];
+const NO_PACKAGE_CODE_NAMESPACES = ['Almanac', 'BoxOffice', 'Callsheet', 'Cortex', 'Guardian', 'Heckler', 'Impex', 'Keen', 'PennantPlus', 'Polycart', 'Roster', 'Showroom'];
 
 /**
  * The files that may name Keen: AtriumServiceProvider registers Atrium's
