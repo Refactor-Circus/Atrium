@@ -2,6 +2,8 @@
 
 ## [Unreleased](https://github.com/Refactor-Circus/Atrium/compare/v3.1.1...HEAD)
 
+To be released as v4.0.0, a major release: Atrium moves to Keystone 4 and Keen 4. See [UPGRADE.md](UPGRADE.md).
+
 ### Upgrading to Keen 4
 
 Atrium now requires Keen `^4.0`. Keen 4 no longer adds a history route and tool to every package: Atrium opts in to its own with `atrium.keen.history.routes` and `atrium.keen.history.mcp`, both on by default. A published `config/atrium.php` needs the new `keen` section (below), or the route and tool are gone. [UPGRADE.md](UPGRADE.md) has the steps.
@@ -14,7 +16,9 @@ Atrium now requires Keen `^4.0`. Keen 4 no longer adds a history route and tool 
 
 ### Changed
 
-- **Requires Keen `^4.0`.**
+- **Requires Keen `^4.0` and Keystone `^4.0`.** Keystone 4 drops cross-package MCP tool injection; Atrium's MCP server already served only its own tools, so nothing changes for it, but an app upgrades its suite packages together onto their Keystone 4 releases.
+- `dev-main` is now aliased to `4.0.x-dev`, so the suite's `^4.0` constraints resolve `main`.
+- The Cortex fixture follows Cortex 4's manifest: the "Virtual servers" nav item and its four screens (`cortex.virtual-servers`, `cortex.virtual-server-create`, `cortex.virtual-server`, `cortex.virtual-server-history`).
 - The test suite refuses stray HTTP requests (`Http::preventStrayRequests()`).
 - `bin/composer-local.php` adds `@dev` to the constraint of every package it links from a sibling checkout, so a local install resolves the checkout.
 

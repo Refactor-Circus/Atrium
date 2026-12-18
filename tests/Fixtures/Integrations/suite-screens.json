@@ -104,6 +104,45 @@
             }
         }
     },
+    "cortex.virtual-servers": {
+        "sections": {
+            "after": {
+                "keen.history": {
+                    "source": "cortex"
+                }
+            }
+        }
+    },
+    "cortex.virtual-server-create": {
+        "sections": {
+            "after": {
+                "keen.history": {
+                    "source": "cortex",
+                    "subject_type": null
+                }
+            }
+        }
+    },
+    "cortex.virtual-server": {
+        "sections": {
+            "after": {
+                "keen.history": {
+                    "source": "cortex",
+                    "subject_type": null
+                }
+            }
+        }
+    },
+    "cortex.virtual-server-history": {
+        "sections": {
+            "after": {
+                "keen.history": {
+                    "source": "cortex",
+                    "subject_type": "RefactorCircus\\Cortex\\Domains\\VirtualServer\\Models\\VirtualServerModel"
+                }
+            }
+        }
+    },
     "guardian.security": {
         "sections": {
             "after": {

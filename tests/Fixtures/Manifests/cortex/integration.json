@@ -43,6 +43,13 @@
       "sort": 50
     },
     {
+      "label": "Virtual servers",
+      "path": "/cortex/virtual-servers",
+      "icon": "i-lucide-server-cog",
+      "group": "Cortex",
+      "sort": 55
+    },
+    {
       "label": "Redirect domains",
       "path": "/cortex/redirect-domains",
       "icon": "i-lucide-globe",
@@ -118,6 +125,28 @@
       "key": "cortex.run",
       "kind": "detail",
       "path": "/cortex/run"
+    },
+    {
+      "key": "cortex.virtual-servers",
+      "kind": "list",
+      "path": "/cortex/virtual-servers"
+    },
+    {
+      "key": "cortex.virtual-server-create",
+      "kind": "detail",
+      "path": "/cortex/virtual-servers/create"
+    },
+    {
+      "key": "cortex.virtual-server",
+      "kind": "detail",
+      "path": "/cortex/virtual-servers/:slug"
+    },
+    {
+      "key": "cortex.virtual-server-history",
+      "kind": "detail",
+      "path": "/cortex/virtual-servers/:slug/history",
+      "subject_type": "cortex.virtual-server",
+      "subject_model": "RefactorCircus\\Cortex\\Domains\\VirtualServer\\Models\\VirtualServerModel"
     }
   ],
   "hooks": [

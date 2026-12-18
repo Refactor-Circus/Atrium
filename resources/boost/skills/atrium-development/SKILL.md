@@ -27,9 +27,9 @@ Atrium 2.1 serves a JSON API (routes named `atrium.*`, signed in through Laravel
 
 ### 1. Inspect the Laravel app context
 
-- confirm the app is a Laravel project with `refactor-circus/atrium` installed, and which release (`^3` is Atrium on Keystone 3 and Keen 3, with Keen serving its history; `^2.1` was the Nuxt front end on Passport auth; `^2.0` was headless on the session; `^1` and `^0.1` were Blade)
+- confirm the app is a Laravel project with `refactor-circus/atrium` installed, and which release (`^4` is Atrium on Keystone 4 and Keen 4, opting in to Keen's history route and tool; `^3` was Atrium on Keystone 3 and Keen 3; `^2.1` was the Nuxt front end on Passport auth; `^2.0` was headless on the session; `^1` and `^0.1` were Blade)
 - read `config/atrium.php` if it has been published; a v1 config with `path`, `domain`, `middleware`, `alpine` or `logout_route` needs upgrading (see the package CHANGELOG's v2.0.0 upgrade guide), a v2 one still holding `'middleware' => ['web', 'auth', Authorize::class]` under `routes` needs the v2.1 stack (the v2.1.0 upgrade guide), and an app moving from 2.x to 3.0 follows the package's UPGRADE.md ("Upgrading to 3.0 from 2.x")
-- Atrium requires Keystone (`refactor-circus/keystone` `^3.0`) and Keen (`refactor-circus/keen` `^3.0`) among the suite packages: every other suite package the app uses needs its release on Keystone 3 before Atrium 3 installs
+- Atrium requires Keystone (`refactor-circus/keystone` `^4.0`) and Keen (`refactor-circus/keen` `^4.0`) among the suite packages: every other suite package the app uses needs its release on Keystone 4 and Keen 4 before Atrium 4 installs
 - check whether a role store (refactor-circus/guardian) is installed or an `atrium.view` gate (or the v2.0 `viewAtrium` gate) is already defined, whether Passport is installed (`passport:install` run, an `api` guard with the `passport` driver, `HasApiTokens` on the user model), and whether the app grants `atrium.dashboards.manage-global` (or defines the `manageAtriumGlobalDashboards` gate (its name before D-019))
 - check whether the app sets `atrium.client.enabled` to `false` (it serves a front end of its own against the API), or already loads modules or scripts of its own (`Atrium::module()`, `Atrium::script()`, `atrium.scripts`)
 

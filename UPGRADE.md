@@ -1,5 +1,9 @@
 # Upgrade guide
 
+## Upgrading to 4.0 from 3.x
+
+Atrium 4 requires `refactor-circus/keystone` `^4.0` and `refactor-circus/keen` `^4.0`. Composer installs it only once every suite package you use has its Keystone 4 and Keen 4 release, so upgrade them together. Keystone 4 lets no package add tools to another package's MCP server; Atrium's own MCP tools are unchanged. Then follow "Upgrading to Keen 4" below.
+
 ## Upgrading to Keen 4
 
 Atrium requires `refactor-circus/keen` `^4.0`. Keen 4 stops adding a history route and MCP tool to every package; Atrium opts in to its own:

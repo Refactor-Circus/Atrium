@@ -72,6 +72,19 @@
             "children": []
         },
         {
+            "label": "Virtual servers",
+            "icon": "i-lucide-server-cog",
+            "group": "Cortex",
+            "sort": 55,
+            "link": {
+                "path": "/cortex/virtual-servers",
+                "external": false
+            },
+            "badge": null,
+            "live": null,
+            "children": []
+        },
+        {
             "label": "Redirect domains",
             "icon": "i-lucide-globe",
             "group": "Cortex",
@@ -179,6 +192,34 @@
             "kind": "detail",
             "path": "/cortex/run",
             "subject_type": null,
+            "options": {}
+        },
+        {
+            "key": "cortex.virtual-servers",
+            "kind": "list",
+            "path": "/cortex/virtual-servers",
+            "subject_type": null,
+            "options": {}
+        },
+        {
+            "key": "cortex.virtual-server-create",
+            "kind": "detail",
+            "path": "/cortex/virtual-servers/create",
+            "subject_type": null,
+            "options": {}
+        },
+        {
+            "key": "cortex.virtual-server",
+            "kind": "detail",
+            "path": "/cortex/virtual-servers/:slug",
+            "subject_type": null,
+            "options": {}
+        },
+        {
+            "key": "cortex.virtual-server-history",
+            "kind": "detail",
+            "path": "/cortex/virtual-servers/:slug/history",
+            "subject_type": "cortex.virtual-server",
             "options": {}
         }
     ]
