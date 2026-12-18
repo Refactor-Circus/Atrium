@@ -1,5 +1,40 @@
 # Upgrade guide
 
+## Upgrading to 3.2 from 3.1
+
+### Atrium's migrations are published, not loaded
+
+Atrium no longer loads its migrations from the package: `php artisan migrate` runs them only once they are in your `database/migrations`, like every Refactor Circus package.
+
+**If you already ran them from the package**, do not publish them: `php artisan vendor:publish --tag=atrium-migrations` re-dates every file, and `migrate` would then try to create the `atrium_*` tables you already have. Copy them with their original names instead, so your `migrations` table already lists them and `migrate` skips them:
+
+```bash
+cp vendor/refactor-circus/atrium/database/migrations/*.php database/migrations/
+php artisan migrate   # nothing to run for Atrium
+```
+
+**On a new install**, publish them, then migrate:
+
+```bash
+php artisan vendor:publish --tag="atrium-migrations"
+php artisan migrate
+```
+
+### Keen 3.1 is required, and its migrations are published too
+
+Atrium 3.2 requires `refactor-circus/keen` `^3.1`. Keen 3.1 also stops loading its migrations, so `php artisan migrate` no longer creates or updates Keen's tables (`keen_entries` and `keen_chain`) by itself. Treat them as Atrium's above: if you already ran them from the package, copy them with their original names instead of publishing them; on a new install, publish them with the `keen-migrations` tag.
+
+```bash
+# Already ran Keen's migrations from the package:
+cp vendor/refactor-circus/keen/database/migrations/*.php database/migrations/
+
+# New install:
+php artisan vendor:publish --tag="keen-migrations"
+php artisan migrate
+```
+
+When a later release adds a migration, bring in only that file. `vendor:publish --tag=atrium-migrations` skips a file only when one with its original name is already in `database/migrations`, so after a publish (which re-dated the files) running it again would publish every migration a second time.
+
 ## Upgrading to 3.0 from 2.x
 
 Atrium 3.0 is built on Keystone 3.0 and Keen 3.0, with the rest of the suite. Keen records Atrium's dashboard changes and serves Atrium's history, behind a permission of Atrium's own, and Cortex 3 offers Atrium's MCP server to its agents. Atrium's JSON API, its page and its front end do not change. Work through these steps in order; the [CHANGELOG](CHANGELOG.md) lists every change.

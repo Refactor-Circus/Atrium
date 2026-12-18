@@ -20,6 +20,7 @@ use RefactorCircus\Atrium\AtriumServiceProvider;
 use RefactorCircus\Atrium\Domains\Frontend\Services\ModuleDiscovery;
 use RefactorCircus\Atrium\Testing\ResetsScreenExtensions;
 use RefactorCircus\Keen\KeenServiceProvider;
+use ReflectionClass;
 use RuntimeException;
 
 abstract class TestCase extends Orchestra
@@ -45,8 +46,8 @@ abstract class TestCase extends Orchestra
      * Atrium, with Passport, laravel/mcp and Keen, which a host gets through
      * package discovery once Atrium is required (D-002, D-008; v3 D-002,
      * D-003). Keen serves Atrium's history and records its changes; its
-     * migrations run with the test database. Tests that count queries or
-     * writes turn `atrium.audit.enabled` off.
+     * migrations run with the test database (defineDatabaseMigrations()).
+     * Tests that count queries or writes turn `atrium.audit.enabled` off.
      */
     protected function getPackageProviders($app): array
     {
@@ -149,6 +150,17 @@ abstract class TestCase extends Orchestra
                 'foreign_key_constraints' => true,
             ]);
         });
+    }
+
+    /**
+     * Neither Atrium nor Keen loads its migrations (a host publishes them),
+     * so the suite runs both packages' migrations itself, Keen's from
+     * wherever Composer installed it.
+     */
+    protected function defineDatabaseMigrations(): void
+    {
+        $this->loadMigrationsFrom(dirname(__DIR__).'/database/migrations');
+        $this->loadMigrationsFrom(dirname((string) (new ReflectionClass(KeenServiceProvider::class))->getFileName(), 2).'/database/migrations');
     }
 
     /**

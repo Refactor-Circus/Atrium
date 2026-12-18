@@ -37,6 +37,9 @@ it('documents installing Atrium', function (): void {
     expect(docsSection(docsPath('README.md'), 'Installation'))->not->toBe('')
         ->toContain('composer require refactor-circus/atrium')
         ->toContain('php artisan atrium:install')
+        // Atrium only publishes its migrations, and Keen's are published too.
+        ->toContain('php artisan vendor:publish --tag="atrium-migrations"')
+        ->toContain('php artisan vendor:publish --tag="keen-migrations"')
         ->toContain('php artisan migrate')
         // Passport's own install is the only other host step (AC 5, D-008).
         ->toContain('php artisan passport:install')
@@ -720,6 +723,16 @@ it('has the v3.0.0 entry in the CHANGELOG (AC 14)', function (): void {
         ->toContain('`list-atrium-history-tool`')
         ->toContain('`atrium.cortex.enabled`')
         ->toContain('UPGRADE.md');
+});
+
+it('has the upgrade guide to 3.2, copying migrations a host already ran', function (): void {
+    expect(docsSection(docsPath('UPGRADE.md'), 'Upgrading to 3.2 from 3.1'))->not->toBe('')
+        ->toContain('cp vendor/refactor-circus/atrium/database/migrations/*.php database/migrations/')
+        ->toContain('do not publish them')
+        ->toContain('php artisan vendor:publish --tag="atrium-migrations"')
+        ->and(docsSection(docsPath('CHANGELOG.md'), '[Unreleased](https://github.com/Refactor-Circus/Atrium/compare/v3.1.1...HEAD)'))
+        ->toContain('cp vendor/refactor-circus/atrium/database/migrations/*.php database/migrations/')
+        ->toContain('Atrium only publishes its migrations');
 });
 
 it('has the upgrade guide to 3.0 (AC 15)', function (): void {
