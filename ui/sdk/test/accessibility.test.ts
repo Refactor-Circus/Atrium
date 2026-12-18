@@ -41,6 +41,12 @@ describe('expectAccessible()', () => {
     expect(ran).not.toContain('region')
   })
 
+  it('leaves out the hidden inputs Reka UI mirrors a control\'s value in', async () => {
+    const wrapper = mount({ render: () => h('div', [h('label', { for: 'plan' }, 'Plan'), h('input', { id: 'plan' }), h('input', { 'data-hidden': '', tabindex: -1 })]) })
+
+    await expectAccessible(wrapper)
+  })
+
   it('takes more rules to switch off', async () => {
     const wrapper = mount({ render: () => h('img', { src: '/a.png' }) })
 

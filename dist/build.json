@@ -16,7 +16,7 @@
     "sdk/package.json",
     "pnpm-lock.yaml"
   ],
-  "hash": "edb33df136f673d26b414cbe01776d7a8484acc37a5bd050317f3819362eb61a",
+  "hash": "3b77bab627e9a3044aa9f3773387eb4cbb1bfbbebc32e9f337033475a274a1b0",
   "entry": {
     "script": "_nuxt/VCAA4BDU.js",
     "styles": [

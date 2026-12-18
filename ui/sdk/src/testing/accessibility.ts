@@ -1,4 +1,4 @@
-import type { AxeResults, Result, RunOptions } from 'axe-core'
+import type { AxeResults, ContextObject, Result, RunOptions } from 'axe-core'
 import { DOMWrapper, type VueWrapper } from '@vue/test-utils'
 
 /*
@@ -19,6 +19,14 @@ export const ATRIUM_WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wc
  *   outside the page's landmarks by construction.
  */
 const OFF_IN_UNIT_TESTS = ['color-contrast', 'region'] as const
+
+/**
+ * Nodes left out of every check: the inputs Reka UI renders beside a select,
+ * checkbox or file field (`data-hidden`, visually hidden, out of the tab
+ * order) to mirror its value for native form submission. They have no label
+ * of their own upstream; the visible control they mirror is checked.
+ */
+export const ATRIUM_AXE_EXCLUDE = ['input[data-hidden]'] as const
 
 export interface ExpectAccessibleOptions {
   /** More rules to switch off, each with the reason in the test */
@@ -93,7 +101,9 @@ async function runAxe(element: Element, options: ExpectAccessibleOptions): Promi
     }
 
     try {
-      return await axe.run(element, {
+      const context: ContextObject = { include: [element], exclude: ATRIUM_AXE_EXCLUDE.map(selector => [selector]) }
+
+      return await axe.run(context, {
         runOnly: { type: 'tag', values: [...ATRIUM_WCAG_TAGS] },
         rules,
         resultTypes: ['violations']

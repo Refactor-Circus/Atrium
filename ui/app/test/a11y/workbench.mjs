@@ -34,9 +34,11 @@ const LIMIT = 200
  * Known upstream faults, excluded by the narrowest selector that holds them:
  * Nuxt UI's vertical <UNavigationMenu> renders an open disclosure's chevron
  * as a second accordion trigger, a <span> with aria-expanded inside the
- * item's real <button> trigger (or its link).
+ * item's real <button> trigger (or its link). And the inputs Reka UI
+ * renders beside a select, checkbox or file field (`data-hidden`) to mirror
+ * its value for form submission, as expectAccessible() leaves them out.
  */
-const EXCLUDE = ['[data-testid="atrium-nav-list"] span[aria-expanded]']
+const EXCLUDE = ['[data-testid="atrium-nav-list"] span[aria-expanded]', 'input[data-hidden]']
 
 const browser = await chromium.launch()
 const failures = []
