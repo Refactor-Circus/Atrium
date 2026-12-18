@@ -7,7 +7,11 @@ providers:
   - RefactorCircus\Atrium\AtriumServiceProvider
   - Workbench\App\Providers\WorkbenchServiceProvider
 
+# Atrium and Keen only publish their migrations, so the workbench runs them
+# from the packages.
 migrations:
+  - database/migrations
+  - vendor/refactor-circus/keen/database/migrations
   - workbench/database/migrations
 
 seeders:

@@ -38,10 +38,12 @@ Atrium 2.1 serves a JSON API (routes named `atrium.*`, signed in through Laravel
 ```bash
 php artisan passport:install
 php artisan atrium:install
+php artisan vendor:publish --tag="atrium-migrations"
+php artisan vendor:publish --tag="keen-migrations"
 php artisan migrate
 ```
 
-Atrium requires `laravel/passport`: `passport:install` is Passport's own install, then give the `api` guard the `passport` driver (`'api' => ['driver' => 'passport', 'provider' => 'users']`) and the user model `HasApiTokens` (and `Laravel\Passport\Contracts\OAuthenticatable`). It also brings Keen (`refactor-circus/keen`), whose migrations `php artisan migrate` runs. There is no other host step.
+Atrium requires `laravel/passport`: `passport:install` is Passport's own install, then give the `api` guard the `passport` driver (`'api' => ['driver' => 'passport', 'provider' => 'users']`) and the user model `HasApiTokens` (and `Laravel\Passport\Contracts\OAuthenticatable`). Atrium never loads its migrations: the app publishes them (`atrium-migrations`) and `php artisan migrate` runs them as its own. It also brings Keen (`refactor-circus/keen`), whose migrations are published the same way (`keen-migrations`). An app that already ran Atrium's migrations from the package (before 3.2) must not publish them: `vendor:publish` re-dates every file and `migrate` would try to create the existing tables; copy them with their original names instead (`cp vendor/refactor-circus/atrium/database/migrations/*.php database/migrations/`). There is no other host step.
 
 The page is served at `atrium.client_path` (default `/atrium`) and the API under `atrium.routes.prefix` (default `atrium/api`). Atrium ships no login UI: the page runs on the app's session, the API on Passport's `auth:api` guard, each with `Authorize::class` last:
 
@@ -88,7 +90,7 @@ With refactor-circus/cortex 3 installed, Cortex offers Atrium's MCP server to it
 
 ### 4. The front end and modules
 
-Nothing to install or build: `php artisan atrium:install` and opening `/atrium` is enough. The page loads Atrium's prebuilt app from the package and its files from the `/vendor/atrium/{owner}/{version}/{path}` route (`atrium.assets.path`): never `vendor:publish` assets, and delete a v1 `public/vendor/atrium`.
+Nothing to install or build for the front end: after the install above, opening `/atrium` is enough. The page loads Atrium's prebuilt app from the package and its files from the `/vendor/atrium/{owner}/{version}/{path}` route (`atrium.assets.path`): never `vendor:publish` assets, and delete a v1 `public/vendor/atrium`.
 
 - `atrium.client_path` (default `/atrium`) is where the page is served and the base of every front-end path: nav and search links are sent as `link: {path, external}` relative to it, and unsafe URLs as `link: null`. Link a nav item to a front-end page with `->path('/billing/invoices')`.
 - Keep a package's module and the Composer package on one release: the shell's `api_version` is compared with the SDK's version, and a mismatch shows a warning banner.

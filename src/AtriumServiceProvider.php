@@ -71,8 +71,6 @@ class AtriumServiceProvider extends PackageServiceProvider
         $this->registerPolicies();
         $this->registerNotFoundResponses();
 
-        $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
-
         $this->loadTranslationsFrom(__DIR__.'/../lang', 'atrium');
 
         if (! $this->app->runningInConsole()) {
@@ -87,6 +85,8 @@ class AtriumServiceProvider extends PackageServiceProvider
             __DIR__.'/../lang' => $this->app->langPath('vendor/atrium'),
         ], ['atrium', 'atrium-lang']);
 
+        // Atrium never runs its migrations itself: the host publishes them
+        // (`atrium-migrations`) and runs them as its own.
         $this->publishesMigrations([
             __DIR__.'/../database/migrations' => database_path('migrations'),
         ], ['atrium', 'atrium-migrations']);
