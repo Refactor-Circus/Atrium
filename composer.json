@@ -133,7 +133,7 @@
             }
         },
         "branch-alias": {
-            "dev-main": "3.0.x-dev"
+            "dev-main": "3.2.x-dev"
         }
     },
     "config": {

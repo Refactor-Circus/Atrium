@@ -114,5 +114,5 @@ it('requires only PHP, Laravel, Laravel MCP, Passport, Keystone and Keen', funct
         ->and($composer['require']['refactor-circus/keen'])->toBe('^3.1')
         ->and($composer['require-dev'] ?? [])->not->toHaveKey('refactor-circus/cortex')
         ->and($composer['require'])->not->toHaveKey('refactor-circus/cortex')
-        ->and($composer['extra']['branch-alias']['dev-main'])->toBe('3.0.x-dev');
+        ->and($composer['extra']['branch-alias']['dev-main'])->toBe('3.2.x-dev');
 });
