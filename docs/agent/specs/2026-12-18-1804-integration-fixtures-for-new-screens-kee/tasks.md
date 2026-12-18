@@ -5,10 +5,10 @@ depends on: none
 files: composer.json, bin/composer-local.php, config/atrium.php, src/AtriumServiceProvider.php, src/Domains/Mcp/AtriumServer.php, tests/TestCase.php, tests/ArchTest.php, tests/Feature/KeenHistoryOptInTest.php, tests/Feature/HistoryPermissionTest.php, tests/Feature/Mcp/ParityTest.php, tests/Feature/Api/RoutesApiTest.php, tests/Feature/Integrations/NoPackageCodeTest.php, tests/Feature/DocsTest.php, tests/Feature/ConfigTest.php, README.md, UPGRADE.md, CHANGELOG.md, resources/boost/skills/atrium-development/SKILL.md
 criteria: 8, 9, 10, 11, 12, 13
 
-- [ ] 1.1 Write tests for the flags, the route and the tool on and off
-- [ ] 1.2 Implement the config, provider route, server tool, composer constraint, stray-request guard and composer-local `@dev`
-- [ ] 1.3 Docs
-- [ ] 1.4 Run composer test:unit; all green
+- [x] 1.1 Write tests for the flags, the route and the tool on and off
+- [x] 1.2 Implement the config, provider route, server tool, composer constraint, stray-request guard and composer-local `@dev`
+- [x] 1.3 Docs
+- [x] 1.4 Run composer test:unit; all green
 
 ## Group 2: Guardian, Callsheet and Heckler fixtures
 depends on: 1
