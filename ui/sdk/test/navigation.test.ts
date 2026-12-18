@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { atriumLink, isExternalUrl } from '../src/utils/atriumLink'
 import { AtriumNavigation, useAtriumShellStore } from '../src/index'
-import { inApp, mountSuspended, shell, withSetup } from '../src/testing/index'
+import { expectAccessible, inApp, mountSuspended, shell, withSetup } from '../src/testing/index'
 
 describe('atriumLink()', () => {
   it('routes a client path inside the SPA', () => {
@@ -64,6 +64,8 @@ describe('AtriumNavigation', () => {
     expect(orders.text()).toContain('1')
     expect(wrapper.find('a[href="/demo/users"]').text()).toContain('6')
     expect(wrapper.find('[data-testid="atrium-nav-panel"]').text()).toContain('Workspace')
+
+    await expectAccessible(wrapper)
   })
 
   it('renders external links with target="_blank" and rel="noopener noreferrer"', async () => {
@@ -74,6 +76,8 @@ describe('AtriumNavigation', () => {
     expect(docs.attributes('target')).toBe('_blank')
     expect(docs.attributes('rel')).toBe('noopener noreferrer')
     expect(docs.text()).toContain('new')
+
+    await expectAccessible(wrapper)
   })
 
   it('renders an unsafe link as a plain label, never as a link', async () => {
@@ -81,6 +85,8 @@ describe('AtriumNavigation', () => {
 
     expect(wrapper.text()).toContain('Sneaky')
     expect(wrapper.html()).not.toContain('javascript:')
+
+    await expectAccessible(wrapper)
   })
 
   it('links to the settings pages from the rail when the shell has panels', async () => {
@@ -90,6 +96,8 @@ describe('AtriumNavigation', () => {
 
     expect(settings.exists()).toBe(true)
     expect(settings.attributes('aria-label')).toBe('Settings')
+
+    await expectAccessible(wrapper)
   })
 
   it('puts each grouped section on the rail, labelled, and lights the one holding the route', async () => {
@@ -100,6 +108,8 @@ describe('AtriumNavigation', () => {
     expect(buttons.map(button => button.attributes('data-current'))).toEqual(['false', 'false', 'true'])
     expect(wrapper.find('[data-testid="atrium-nav-panel"]').attributes('data-section')).toBe('group-administration')
     expect(wrapper.find('a[href="/demo/billing"]').attributes('aria-current')).toBe('page')
+
+    await expectAccessible(wrapper)
   })
 
   it('shows only the pages of the section holding the route', async () => {
@@ -109,6 +119,8 @@ describe('AtriumNavigation', () => {
     expect(panel.attributes('data-section')).toBe('group-workspace')
     expect(panel.find('a[href="/demo/orders"]').exists()).toBe(true)
     expect(panel.find('a[href="/demo/billing"]').exists()).toBe(false)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows another section\'s pages when it is chosen on the rail, without leaving the page', async () => {
@@ -122,6 +134,8 @@ describe('AtriumNavigation', () => {
     expect(panel.find('a[href="/demo/billing"]').exists()).toBe(true)
     expect(wrapper.find('[data-section="group-administration"]').attributes('aria-pressed')).toBe('true')
     expect(wrapper.find('[data-section="group-workspace"]').attributes('data-current')).toBe('true')
+
+    await expectAccessible(wrapper)
   })
 
   it('opens a section and its nested item for a page beneath one of its pages', async () => {
@@ -131,6 +145,11 @@ describe('AtriumNavigation', () => {
     expect(panel.attributes('data-section')).toBe('group-insights')
     expect(panel.findAll('button[aria-expanded="true"]').map(button => button.text())).toEqual(['Reports'])
     expect(panel.find('a[href="/demo/reports/sales"]').attributes('aria-current')).toBe('page')
+
+    // Nuxt UI's vertical <UNavigationMenu> also renders an open disclosure's
+    // chevron as a second accordion trigger, a <span> with aria-expanded and
+    // an empty aria-controls inside the real <button> trigger.
+    await expectAccessible(wrapper, { disable: ['aria-allowed-attr'] })
   })
 
   it('opens and closes a nested item with its disclosure', async () => {
@@ -142,6 +161,11 @@ describe('AtriumNavigation', () => {
     await reports().trigger('click')
 
     expect(reports().attributes('aria-expanded')).toBe('false')
+
+    // Nuxt UI's vertical <UNavigationMenu> also renders an open disclosure's
+    // chevron as a second accordion trigger, a <span> with aria-expanded and
+    // an empty aria-controls inside the real <button> trigger.
+    await expectAccessible(wrapper, { disable: ['aria-allowed-attr'] })
   })
 
   it('shows a package section for its pages the nav does not list', async () => {
@@ -159,6 +183,8 @@ describe('AtriumNavigation', () => {
 
     expect(wrapper.find('[data-testid="atrium-nav-panel"]').attributes('data-section')).toBe('group-impex')
     expect(wrapper.find('[data-section="group-impex"][data-testid="atrium-rail-section"]').attributes('data-current')).toBe('true')
+
+    await expectAccessible(wrapper)
   })
 
   it('gathers loose sections first, as one Home entry of plain links', async () => {
@@ -178,6 +204,8 @@ describe('AtriumNavigation', () => {
 
     expect(panel.find('a[href="/"]').text()).toContain('Dashboard')
     expect(panel.find('[aria-expanded]').exists()).toBe(false)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows only the rail while collapsed, with each section\'s pages in a flyout', async () => {
@@ -195,5 +223,7 @@ describe('AtriumNavigation', () => {
 
     // Each section opens its pages in a popover (checked in the browser).
     expect(administration.attributes('aria-haspopup')).toBe('dialog')
+
+    await expectAccessible(wrapper)
   })
 })

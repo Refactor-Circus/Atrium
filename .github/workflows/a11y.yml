@@ -1,0 +1,139 @@
+name: a11y
+
+# The browser accessibility check: the workbench served, then axe-core in
+# Chromium (Playwright, @axe-core/playwright) over the shell and every page
+# its navigation lists, at WCAG 2.0/2.1 A and AA and 2.2 AA with colour
+# contrast, in the light and dark colour modes (ui/app/test/a11y/workbench.mjs).
+# The Vitest suites' expectAccessible() covers what happy-dom can check; this
+# covers contrast and the rendered page.
+#
+# A suite package with an Atrium module reuses it to check its own screens
+# inside the real shell: its checkout is mounted as an ATRIUM_SUITE_PATH
+# sibling, so the workbench loads its committed dist/atrium and answers its
+# API from its openapi.json.
+#
+#   jobs:
+#     a11y:
+#       uses: refactor-circus/atrium/.github/workflows/a11y.yml@main
+#       with:
+#         package: Guardian            # the folder name DemoSuite::PACKAGES knows it by
+#         only: /atrium/guardian       # check only these path prefixes (space-separated)
+#
+# Runs in CI only: it downloads Chromium.
+
+on:
+  push:
+    branches:
+      - main
+      - '*.x'
+  pull_request:
+  workflow_call:
+    inputs:
+      package:
+        description: The calling package's folder name (DemoSuite::PACKAGES), checked out as an ATRIUM_SUITE_PATH sibling.
+        type: string
+        required: true
+      atrium-ref:
+        description: The Atrium ref whose workbench and shell serve the package's module.
+        type: string
+        default: main
+      only:
+        description: Check only pages under these path prefixes (space-separated); the shell is always checked.
+        type: string
+        default: ''
+      paths:
+        description: More paths to check (space-separated), such as a screen's ?tab= views.
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.package || 'atrium' }}
+  cancel-in-progress: true
+
+jobs:
+  a11y:
+    runs-on: ubuntu-latest
+
+    name: Browser accessibility
+
+    env:
+      ATRIUM_A11Y_URL: http://127.0.0.1:8000
+      ATRIUM_A11Y_ONLY: ${{ inputs.only }}
+      ATRIUM_A11Y_PATHS: ${{ inputs.paths }}
+      ATRIUM_A11Y_REPORT: ${{ github.workspace }}/a11y-report.json
+
+    steps:
+      - name: Checkout Atrium
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ inputs.package && 'refactor-circus/atrium' || github.repository }}
+          ref: ${{ inputs.package && inputs.atrium-ref || '' }}
+          path: atrium
+
+      - name: Checkout the package
+        if: inputs.package != ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: suite/${{ inputs.package }}
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: 8.5
+          extensions: dom, curl, libxml, mbstring, zip, fileinfo, sqlite, pdo_sqlite, bcmath, intl, sockets, sodium
+          tools: composer:v2
+          coverage: none
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: atrium/ui/package.json
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: atrium/.nvmrc
+          cache: pnpm
+          cache-dependency-path: atrium/ui/pnpm-lock.yaml
+
+      - name: Install Composer dependencies
+        working-directory: atrium
+        run: |
+          composer update --prefer-dist --no-interaction --no-progress --no-scripts
+          composer run prepare
+
+      - name: Install the front end and Chromium
+        working-directory: atrium
+        run: |
+          pnpm -C ui install --frozen-lockfile
+          pnpm -C ui/app exec playwright install --with-deps chromium
+
+      # The committed builds (dist/, ui/workbench/dist) are served as they
+      # are: the ui workflow proves they match a fresh build.
+      - name: Build and serve the workbench
+        working-directory: atrium
+        env:
+          ATRIUM_SUITE_PATH: ${{ inputs.package && format('{0}/suite', github.workspace) || '' }}
+        run: |
+          composer build
+          nohup php vendor/bin/testbench serve --host=127.0.0.1 --port=8000 --no-reload > "$RUNNER_TEMP/serve.log" 2>&1 &
+          for attempt in $(seq 1 60); do
+            curl --silent --output /dev/null "$ATRIUM_A11Y_URL/_workbench" && exit 0
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/serve.log"
+          exit 1
+
+      - name: Check every page with axe
+        working-directory: atrium
+        run: pnpm -C ui/app test:a11y
+
+      - name: Upload the report
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: a11y-report${{ inputs.package && format('-{0}', inputs.package) || '' }}
+          path: a11y-report.json

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { h } from 'vue'
 import { atriumUiConfig } from '../vite/ui-config.mjs'
 import { UFormField, UInput } from '../src/ui'
-import { mountSuspended } from '../src/testing/index'
+import { expectAccessible, mountSuspended } from '../src/testing/index'
 
 /*
  * <UFormField> in Atrium's theme (D-095): the label is alone on its row and
@@ -43,5 +43,7 @@ describe('the form field theme', () => {
     // Nuxt UI's flex label row (label and hint side by side) is gone.
     expect(label.element.parentElement!.classList.contains('flex')).toBe(false)
     expect(root.find('[data-testid="slug"]').exists()).toBe(true)
+
+    await expectAccessible(wrapper)
   })
 })

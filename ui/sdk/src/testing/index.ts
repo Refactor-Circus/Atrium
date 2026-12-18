@@ -19,6 +19,7 @@ export * from './endpoints'
 export * from './manifest'
 export * from './controls'
 export * from './guard'
+export * from './accessibility'
 export { setAtriumBoot } from '../runtime/boot'
 export { runInAtrium }
 

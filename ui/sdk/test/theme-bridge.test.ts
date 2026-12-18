@@ -35,7 +35,7 @@ describe('atrium.css theme bridge', () => {
     '--ui-secondary': ['--atrium-token-secondary', 'var(--ui-color-secondary-500)'],
     '--ui-info': ['--atrium-token-info', 'var(--ui-color-info-600)'],
     '--ui-success': ['--atrium-token-success', 'var(--ui-color-success-600)'],
-    '--ui-warning': ['--atrium-token-warning', 'var(--ui-color-warning-600)'],
+    '--ui-warning': ['--atrium-token-warning', 'var(--ui-color-warning-700)'],
     '--ui-error': ['--atrium-token-danger', 'var(--ui-color-error-600)'],
     '--ui-radius': ['--atrium-token-radius', '0.25rem'],
     '--atrium-canvas': ['--atrium-token-canvas', '#']

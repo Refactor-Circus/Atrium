@@ -4,7 +4,7 @@ import { defineComponent, h } from 'vue'
 import AtriumTopbar from '../src/components/AtriumTopbar.vue'
 import { resetAtrium, useAtrium } from '../src/index'
 import type { AtriumShellAction } from '../src/types/atrium'
-import { inApp, mockAtriumApi, mountSuspended, shell, useShell, useTestModule } from '../src/testing/index'
+import { expectAccessible, inApp, mockAtriumApi, mountSuspended, shell, useShell, useTestModule } from '../src/testing/index'
 import integrationsShell from './fixtures/shell-integrations.json'
 
 /*
@@ -69,6 +69,8 @@ describe('the shell actions in the top bar', () => {
     expect(topbar.find('[data-testid="atrium-shell-action-heckler.send"]').exists()).toBe(true)
     expect(topbar.find('[data-testid="atrium-shell-action-heckler.send"]').attributes('aria-label')).toBe('Send feedback')
     expect(topbar.find('[data-testid="atrium-shell-action-roster.invite"]').exists()).toBe(false)
+
+    await expectAccessible(topbar)
   })
 
   it('shows nothing when the shell lists no actions', async () => {
@@ -77,6 +79,8 @@ describe('the shell actions in the top bar', () => {
     const topbar = await mountTopbar([])
 
     expect(topbar.find('[data-testid="atrium-shell-actions"]').exists()).toBe(false)
+
+    await expectAccessible(topbar)
   })
 
   it('opens the action\'s component in a slide-over titled with its label, and closes it on close', async () => {
@@ -98,6 +102,8 @@ describe('the shell actions in the top bar', () => {
     await flush()
 
     expect(document.body.querySelector('[data-testid="send-feedback"]')).toBeNull()
+
+    await expectAccessible(topbar)
   })
 
   it('reads the actions the PHP suite sends (shell-integrations fixture)', () => {

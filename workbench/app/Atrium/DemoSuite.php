@@ -39,8 +39,12 @@ final class DemoSuite implements InstalledPackages
 {
     /** The packages the integrations stand for, by key, with their checkout folder name. */
     public const array PACKAGES = [
+        'almanac' => 'Almanac',
+        'box-office' => 'BoxOffice',
+        'callsheet' => 'Callsheet',
         'cortex' => 'Cortex',
         'guardian' => 'Guardian',
+        'heckler' => 'Heckler',
         'impex' => 'Impex',
         'keen' => 'Keen',
         'pennantplus' => 'PennantPlus',

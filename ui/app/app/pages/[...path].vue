@@ -18,7 +18,8 @@ useHead({ title: () => t('atrium.not_found.title') })
     </template>
     <template #body>
       <UAlert
-        color="warning"
+        color="neutral"
+        variant="subtle"
         icon="i-lucide-construction"
         :title="t('atrium.not_found.heading')"
         :description="t('atrium.not_found.description', { path: route.path })"
