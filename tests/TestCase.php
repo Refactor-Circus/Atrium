@@ -114,6 +114,10 @@ abstract class TestCase extends Orchestra
 
     protected function defineEnvironment($app): void
     {
+        if (method_exists($this, 'usePublishScratchPaths')) {
+            $this->usePublishScratchPaths($app);
+        }
+
         // Atrium discovers front-end modules and integration manifests in an
         // install with no package that declares one, though the real one has
         // Keen (v3 D-002): a test reports the packages it needs installed with
