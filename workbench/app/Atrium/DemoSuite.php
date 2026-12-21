@@ -43,6 +43,7 @@ final class DemoSuite implements InstalledPackages
         'box-office' => 'BoxOffice',
         'callsheet' => 'Callsheet',
         'cortex' => 'Cortex',
+        'dromedary' => 'Dromedary',
         'guardian' => 'Guardian',
         'heckler' => 'Heckler',
         'impex' => 'Impex',
@@ -51,6 +52,7 @@ final class DemoSuite implements InstalledPackages
         'polycart' => 'Polycart',
         'roster' => 'Roster',
         'showroom' => 'Showroom',
+        'tarmac' => 'Tarmac',
     ];
 
     /** The suite's manifests as Atrium's tests read them, for a package with no checkout. */

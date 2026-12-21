@@ -143,6 +143,7 @@ arch('atrium uses no suite package\'s code, only its API (AC 45)')
         'RefactorCircus\BoxOffice',
         'RefactorCircus\Callsheet',
         'RefactorCircus\Cortex',
+        'RefactorCircus\Dromedary',
         'RefactorCircus\Guardian',
         'RefactorCircus\Heckler',
         'RefactorCircus\Impex',
@@ -150,6 +151,7 @@ arch('atrium uses no suite package\'s code, only its API (AC 45)')
         'RefactorCircus\Polycart',
         'RefactorCircus\Roster',
         'RefactorCircus\Showroom',
+        'RefactorCircus\Tarmac',
     ]);
 
 // AtriumServiceProvider registers Atrium's history rule and route with Keen

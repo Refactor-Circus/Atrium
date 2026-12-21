@@ -1,0 +1,40 @@
+{
+  "$schema": "../node_modules/@refactor-circus/atrium/schema/integration.schema.json",
+  "version": 1,
+  "key": "tarmac",
+  "label": "Tarmac",
+  "features": [
+    "tarmac.atrium"
+  ],
+  "navigation": [
+    {
+      "label": "Documents",
+      "path": "/tarmac/documents",
+      "icon": "i-lucide-file-scan",
+      "group": "Tarmac",
+      "sort": 70
+    }
+  ],
+  "screens": [
+    {
+      "key": "tarmac.documents",
+      "kind": "list",
+      "path": "/tarmac/documents"
+    },
+    {
+      "key": "tarmac.document",
+      "kind": "detail",
+      "path": "/tarmac/documents/:document"
+    },
+    {
+      "key": "tarmac.parse",
+      "kind": "detail",
+      "path": "/tarmac/parses/:parse"
+    },
+    {
+      "key": "tarmac.extraction",
+      "kind": "detail",
+      "path": "/tarmac/extractions/:extraction"
+    }
+  ]
+}
