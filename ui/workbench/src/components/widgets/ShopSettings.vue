@@ -8,7 +8,7 @@ defineProps<{ data: { features?: Record<string, boolean> } }>()
     <ul class="space-y-2">
       <li v-for="(on, name) in data.features ?? {}" :key="name" class="flex items-center justify-between">
         <span>{{ name }}</span>
-        <USwitch :model-value="on" disabled />
+        <USwitch :model-value="on" :aria-label="name" disabled />
       </li>
     </ul>
   </UCard>

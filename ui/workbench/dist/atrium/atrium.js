@@ -131,8 +131,9 @@ var S = { class: "text-sm text-muted" }, C = /* @__PURE__ */ g({
 					class: "flex items-center justify-between"
 				}, [p("span", null, y(t), 1), h(r, {
 					"model-value": e,
+					"aria-label": t,
 					disabled: ""
-				}, null, 8, ["model-value"])]))), 128))])]),
+				}, null, 8, ["model-value", "aria-label"])]))), 128))])]),
 				_: 1
 			});
 		};

@@ -29,6 +29,14 @@
             <directory>tests/Modes</directory>
         </testsuite>
     </testsuites>
+    <!--
+        `vendor/bin/testbench` (OpenApiTest) writes a skeleton .env with
+        APP_ENV=local while it runs; a parallel worker booting then would
+        load it. A set APP_ENV is never overwritten by a .env file.
+    -->
+    <php>
+        <env name="APP_ENV" value="testing" force="true"/>
+    </php>
     <source>
         <include>
             <directory suffix=".php">src</directory>

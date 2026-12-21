@@ -89,7 +89,30 @@ function diff(expected, actual) {
     }
   }
 
+  // A renamed chunk (one file only in each build) is usually one changed
+  // line: say where, so a build that differs only on another machine can be
+  // traced without its output.
+  const fresh = [...before].filter((file) => !after.has(file))
+  const committed = [...after].filter((file) => !before.has(file))
+
+  if (fresh.length === 1 && committed.length === 1) {
+    problems.push(firstDifference(readFileSync(join(expected, fresh[0]), 'utf8'), readFileSync(join(actual, committed[0]), 'utf8')))
+  }
+
   return problems
+}
+
+/** Where two texts first differ, with a little context from each. */
+function firstDifference(fresh, committed) {
+  let at = 0
+
+  while (at < fresh.length && fresh[at] === committed[at]) {
+    at++
+  }
+
+  const start = Math.max(0, at - 120)
+
+  return `first difference at byte ${at}:\n    fresh:     ${JSON.stringify(fresh.slice(start, at + 240))}\n    committed: ${JSON.stringify(committed.slice(start, at + 240))}`
 }
 
 /** What is wrong with a build's `build.json`: its sources hash, its files and their names. */

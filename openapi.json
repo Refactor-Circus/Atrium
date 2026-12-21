@@ -1941,6 +1941,43 @@
                             "per_source"
                         ]
                     },
+                    "actions": {
+                        "description": "The active integrations' global top-bar actions.",
+                        "items": {
+                            "properties": {
+                                "key": {
+                                    "description": "The action's key, `{package}.{name}`.",
+                                    "type": "string"
+                                },
+                                "integration": {
+                                    "type": "string"
+                                },
+                                "label": {
+                                    "type": "string"
+                                },
+                                "icon": {
+                                    "description": "An Iconify name.",
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "component": {
+                                    "description": "The component the module registers with `shellAction()`.",
+                                    "type": "string"
+                                }
+                            },
+                            "type": "object",
+                            "required": [
+                                "key",
+                                "integration",
+                                "label",
+                                "icon",
+                                "component"
+                            ]
+                        },
+                        "type": "array"
+                    },
                     "integrations": {
                         "items": {
                             "properties": {
@@ -1983,6 +2020,7 @@
                     "themes",
                     "settings",
                     "search",
+                    "actions",
                     "integrations"
                 ],
                 "title": "ShellResource"

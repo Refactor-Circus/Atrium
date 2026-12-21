@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { h } from 'vue'
 import { AtriumDetails } from '../src/index'
-import { mountSuspended } from '../src/testing/index'
+import { expectAccessible, mountSuspended } from '../src/testing/index'
 
 /*
  * <AtriumDetails> (D-093): a record's facts as a description list, with a
@@ -26,6 +26,8 @@ describe('<AtriumDetails>', () => {
     expect(wrapper.find('[data-testid="atrium-details-trigger"]').text()).toBe('api')
     expect(wrapper.find('[data-testid="run-attempts"]').text()).toBe('3')
     expect(wrapper.find('[data-testid="atrium-details-id"]').classes()).toContain('atrium-mono')
+
+    await expectAccessible(wrapper)
   })
 
   it('links a value with href and shows the placeholder for no value', async () => {
@@ -34,6 +36,8 @@ describe('<AtriumDetails>', () => {
     expect(wrapper.find('[data-testid="atrium-details-parent"] a').attributes('href')).toBe('/impex/runs/run-0')
     expect(wrapper.find('[data-testid="atrium-details-finished"]').text()).toBe('none')
     expect(wrapper.find('[data-testid="atrium-details-tags"]').text()).toBe('none')
+
+    await expectAccessible(wrapper)
   })
 
   it('renders an item\'s slot in place of its value', async () => {
@@ -43,6 +47,8 @@ describe('<AtriumDetails>', () => {
     })
 
     expect(wrapper.find('[data-testid="atrium-details-tags"] [data-testid="tag"]').text()).toBe('Tags: nightly')
+
+    await expectAccessible(wrapper)
   })
 
   it('stacks labels over values in a grid with columns, a wide item spanning it', async () => {
@@ -52,6 +58,8 @@ describe('<AtriumDetails>', () => {
     expect(wrapper.classes()).toContain('sm:grid-cols-2')
     expect(wrapper.findAll('dl > div')).toHaveLength(6)
     expect(wrapper.find('[data-testid="atrium-details-tags"]').element.parentElement!.className).toContain('sm:col-span-full')
+
+    await expectAccessible(wrapper)
   })
 
   it('finds a slot only as the slots\' own property, so inherited names are plain keys (D-094)', async () => {
@@ -70,6 +78,8 @@ describe('<AtriumDetails>', () => {
     expect(wrapper.find('[data-testid="atrium-details-__proto__"]').text()).toBe('x')
     expect(wrapper.find('[data-testid="atrium-details-hasOwnProperty"]').text()).toBe('—')
     expect(wrapper.find('[data-testid="atrium-details-toString"] [data-testid="own"]').text()).toBe('from the slot')
+
+    await expectAccessible(wrapper)
   })
 
   it('puts linkTestid on an href item\'s link, the testid staying on its value', async () => {
@@ -82,6 +92,8 @@ describe('<AtriumDetails>', () => {
     expect(link.element.tagName).toBe('A')
     expect(link.attributes('href')).toBe('/impex/runs/run-0')
     expect(wrapper.find('[data-testid="parent"]').element.tagName).toBe('DD')
+
+    await expectAccessible(wrapper)
   })
 
   it('wraps each item in a row element marked data-row, with rowAttrs, in either layout', async () => {
@@ -104,5 +116,7 @@ describe('<AtriumDetails>', () => {
 
     const single = await mountSuspended(AtriumDetails, { props: { items: rows } })
     expect(single.find('[data-row="timezone"]').classes()).toContain('contents')
+
+    await expectAccessible(single)
   })
 })

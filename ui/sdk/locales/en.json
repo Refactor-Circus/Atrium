@@ -150,7 +150,8 @@
       "latency": "{ms} ms",
       "command": "Command",
       "jump": "Jump anywhere",
-      "escape": "Esc to close"
+      "escape": "Esc to close",
+      "actions": "Actions"
     },
     "page_header": {
       "back": "Back"

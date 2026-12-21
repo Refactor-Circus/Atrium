@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/refactor-circus/atrium/blob/main/ui/sdk/schema/integration.schema.json",
   "title": "Atrium integration manifest",
-  "description": "What Atrium shows of a package, as data (D-090): its nav items, widgets, settings panel, search sources, screens, feature flags and the tabs and sections it adds to other packages' screens. Source `atrium/src/integration.json`; the preset copies it to `dist/atrium/integration.json`, which composer.json's `extra.atrium.integration` names. Labels are plain English, translated by the host through Laravel's lang JSON. Atrium checks every manifest against this schema and then: screen keys start with `{key}.`, screen and nav paths with `/{key}/`, keys are unique, `$config` reads only `{key}.*` or `atrium.integrations.{key}.*`, `$screen` and `$subject_scope` appear only in hook data, `$option` only in an `options` hook's data.",
+  "description": "What Atrium shows of a package, as data (D-090): its nav items, widgets, settings panel, search sources, shell actions, screens, feature flags and the tabs and sections it adds to other packages' screens. Source `atrium/src/integration.json`; the preset copies it to `dist/atrium/integration.json`, which composer.json's `extra.atrium.integration` names. Labels are plain English, translated by the host through Laravel's lang JSON. Atrium checks every manifest against this schema and then: screen keys start with `{key}.`, screen and nav paths with `/{key}/`, widget and action keys with `{key}.`, keys are unique, `$config` reads only `{key}.*` or `atrium.integrations.{key}.*`, `$screen` and `$subject_scope` appear only in hook data, `$option` only in an `options` hook's data.",
   "type": "object",
   "required": ["version", "key", "label"],
   "additionalProperties": false,
@@ -20,6 +20,7 @@
     "widgets": { "type": "array", "items": { "$ref": "#/$defs/widget" } },
     "settings": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/settings" }] },
     "search_sources": { "type": "array", "items": { "$ref": "#/$defs/searchSource" } },
+    "actions": { "type": "array", "items": { "$ref": "#/$defs/shellAction" } },
     "screens": { "type": "array", "items": { "$ref": "#/$defs/screen" } },
     "hooks": { "type": "array", "items": { "$ref": "#/$defs/hook" } }
   },
@@ -107,6 +108,18 @@
         "key": { "$ref": "#/$defs/name" },
         "label": { "$ref": "#/$defs/label" },
         "icon": { "$ref": "#/$defs/icon" }
+      }
+    },
+    "shellAction": {
+      "type": "object",
+      "required": ["key", "label"],
+      "additionalProperties": false,
+      "description": "A global action in the shell's top bar, such as \"Send feedback\": a button that opens the component the module registers under `component` (the key by default) in a slide-over. Its key starts with `{key}.`.",
+      "properties": {
+        "key": { "$ref": "#/$defs/dottedKey" },
+        "label": { "$ref": "#/$defs/label" },
+        "icon": { "$ref": "#/$defs/icon" },
+        "component": { "type": "string", "minLength": 1 }
       }
     },
     "screen": {

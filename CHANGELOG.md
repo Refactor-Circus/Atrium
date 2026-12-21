@@ -2,6 +2,26 @@
 
 ## [Unreleased](https://github.com/Refactor-Circus/Atrium/compare/v3.1.1...HEAD)
 
+To be released as v4.0.0, a major release: Atrium moves to Keystone 4 and Keen 4. See [UPGRADE.md](UPGRADE.md).
+
+### Upgrading to Keen 4
+
+Atrium now requires Keen `^4.0`. Keen 4 no longer adds a history route and tool to every package: Atrium opts in to its own with `atrium.keen.history.routes` and `atrium.keen.history.mcp`, both on by default. A published `config/atrium.php` needs the new `keen` section (below), or the route and tool are gone. [UPGRADE.md](UPGRADE.md) has the steps.
+
+### Added
+
+- **Atrium's history is opt-in (Keen 4).** `atrium.keen.history.routes` (`ATRIUM_KEEN_HISTORY_ROUTES`) registers Keen's `GET {atrium.routes.prefix}/history` (`atrium.history.index`) in Atrium's API group with `Keen::historyRoutes('atrium')`; `atrium.keen.history.mcp` (`ATRIUM_KEEN_HISTORY_MCP`) adds `list-atrium-history-tool` to Atrium's MCP server with `Keen::historyTools('atrium')` in `AtriumServer::createContext()`. Both are booleans, on by default; Keen serves only on `true`.
+- **Shell actions.** An integration manifest may declare `actions` (`key`, `label`, `icon`, `component`): global buttons in the top bar, such as a "Send feedback" action. The shell sends `actions` for the active integrations; a module registers each component in `defineAtriumModule({ shellActions })` (or `useAtrium().shellAction()`), and Atrium opens it in a slide-over.
+- **Integration fixtures for Almanac, BoxOffice, Callsheet, Dromedary, Heckler and Tarmac** (Heckler's with its `heckler.send` shell action), and Guardian's fixture now has `guardian.oauth-clients` and `guardian.approvals` (17 screens, 11 nav items).
+
+### Changed
+
+- **Requires Keen `^4.0` and Keystone `^4.0`.** Keystone 4 drops cross-package MCP tool injection; Atrium's MCP server already served only its own tools, so nothing changes for it, but an app upgrades its suite packages together onto their Keystone 4 releases.
+- `dev-main` is now aliased to `4.0.x-dev`, so the suite's `^4.0` constraints resolve `main`.
+- The Cortex fixture follows Cortex 4's manifest: the "Virtual servers" nav item and its four screens (`cortex.virtual-servers`, `cortex.virtual-server-create`, `cortex.virtual-server`, `cortex.virtual-server-history`).
+- The test suite refuses stray HTTP requests (`Http::preventStrayRequests()`).
+- `bin/composer-local.php` adds `@dev` to the constraint of every package it links from a sibling checkout, so a local install resolves the checkout.
+
 ### Upgrading from v3.1
 
 Atrium no longer loads its migrations: `php artisan migrate` runs them only once they are in your `database/migrations`. [UPGRADE.md](UPGRADE.md) has the steps.

@@ -39,14 +39,20 @@ final class DemoSuite implements InstalledPackages
 {
     /** The packages the integrations stand for, by key, with their checkout folder name. */
     public const array PACKAGES = [
+        'almanac' => 'Almanac',
+        'box-office' => 'BoxOffice',
+        'callsheet' => 'Callsheet',
         'cortex' => 'Cortex',
+        'dromedary' => 'Dromedary',
         'guardian' => 'Guardian',
+        'heckler' => 'Heckler',
         'impex' => 'Impex',
         'keen' => 'Keen',
         'pennantplus' => 'PennantPlus',
         'polycart' => 'Polycart',
         'roster' => 'Roster',
         'showroom' => 'Showroom',
+        'tarmac' => 'Tarmac',
     ];
 
     /** The suite's manifests as Atrium's tests read them, for a package with no checkout. */

@@ -1,5 +1,29 @@
 # Upgrade guide
 
+## Upgrading to 4.0 from 3.x
+
+Atrium 4 requires `refactor-circus/keystone` `^4.0` and `refactor-circus/keen` `^4.0`. Composer installs it only once every suite package you use has its Keystone 4 and Keen 4 release, so upgrade them together. Keystone 4 lets no package add tools to another package's MCP server; Atrium's own MCP tools are unchanged. Then follow "Upgrading to Keen 4" below.
+
+## Upgrading to Keen 4
+
+Atrium requires `refactor-circus/keen` `^4.0`. Keen 4 stops adding a history route and MCP tool to every package; Atrium opts in to its own:
+
+- `GET {atrium.routes.prefix}/history` (`atrium.history.index`) is registered while `atrium.keen.history.routes` is `true` (`ATRIUM_KEEN_HISTORY_ROUTES`).
+- `list-atrium-history-tool` is on Atrium's MCP server while `atrium.keen.history.mcp` is `true` (`ATRIUM_KEEN_HISTORY_MCP`).
+
+Both default to `true`. If you published `config/atrium.php`, add the section, or the route and tool are gone:
+
+```php
+'keen' => [
+    'history' => [
+        'routes' => filter_var(env('ATRIUM_KEEN_HISTORY_ROUTES', true), FILTER_VALIDATE_BOOLEAN),
+        'mcp' => filter_var(env('ATRIUM_KEEN_HISTORY_MCP', true), FILTER_VALIDATE_BOOLEAN),
+    ],
+],
+```
+
+Keen reads them strictly: only the boolean `true` serves. Remove `routes`, `mcp` and `except` from the `history` section of a published `config/keen.php` (Keen 4 dropped them); `keen.history.enabled` still turns history off for every package. Re-run `php artisan route:cache` after upgrading and after changing the flags. Keen 4 also refuses history to guests everywhere; Atrium's rule (`atrium.audit.view`) is unchanged.
+
 ## Upgrading to 3.2 from 3.1
 
 ### Atrium's migrations are published, not loaded

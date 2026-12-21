@@ -423,7 +423,9 @@ final class SuiteStandIn
         $seed = "{$ctx['seed']}:{$name}:{$index}";
 
         if (($name === 'associations' || $name === 'quantified_associations') && str_starts_with($ctx['seed'], 'showroom')) {
-            return ['related' => ['products' => [strtoupper(substr((string) self::pick(self::WORDS, $seed), 0, 3)).'-2041'], 'product_models' => [], 'groups' => []]];
+            $identifier = strtoupper(substr((string) self::pick(self::WORDS, $seed), 0, 3)).'-2041';
+
+            return ['related' => ['products' => [$name === 'quantified_associations' ? ['identifier' => $identifier, 'quantity' => 2] : $identifier], 'product_models' => [], 'groups' => []]];
         }
 
         if ($name === 'values' && str_starts_with($ctx['seed'], 'showroom')) {

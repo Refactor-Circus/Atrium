@@ -26,6 +26,7 @@ final class RegisteredIntegration
      * @param  array<string, ScreenDeclaration>  $screens  By screen key.
      * @param  list<stdClass>  $hooks  Its manifest's `hooks`, run by IntegrationHooks.
      * @param  list<string>  $defaultFeatures  Its manifest's `features`, which Atrium defines as on in Pennant until the host defines them.
+     * @param  list<ShellActionDeclaration>  $actions  Its global actions in the shell's top bar.
      */
     public function __construct(
         public private(set) string $key,
@@ -39,6 +40,7 @@ final class RegisteredIntegration
         public private(set) array $screens,
         public private(set) array $hooks = [],
         public private(set) array $defaultFeatures = [],
+        public private(set) array $actions = [],
     ) {}
 
     /**

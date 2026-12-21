@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AtriumPlacement } from '../src/types/atrium'
 import fixture from './fixtures/dashboard.json'
 import { AtriumWidget, useAtrium } from '../src/index'
-import { httpError, mockAtriumApi, mountSuspended, settle, withSetup } from '../src/testing/index'
+import { expectAccessible, httpError, mockAtriumApi, mountSuspended, settle, withSetup } from '../src/testing/index'
 
 const { api } = vi.hoisted(() => ({
   api: vi.fn<(path: string, options?: unknown) => Promise<unknown>>()
@@ -34,6 +34,8 @@ describe('AtriumWidget', () => {
 
     expect(api).toHaveBeenCalledExactlyOnceWith(`/dashboards/019ab000-0000-7000-8000-000000000001/widgets/${lazy.uuid}`)
     expect(wrapper.find('[data-testid="services"]').text()).toBe('APIQueue')
+
+    await expectAccessible(wrapper)
   })
 
   it('does not fetch a placement that is not lazy', async () => {
@@ -50,6 +52,8 @@ describe('AtriumWidget', () => {
 
     expect(wrapper.find('[data-testid="atrium-error-card"]').text()).toContain('This widget failed to load.')
     expect(wrapper.find('[data-testid="services"]').exists()).toBe(false)
+
+    await expectAccessible(wrapper)
   })
 
   it('renders an error card when a lazy placement comes back with an error', async () => {
@@ -59,6 +63,8 @@ describe('AtriumWidget', () => {
     await settle()
 
     expect(wrapper.find('[data-testid="atrium-error-card"]').exists()).toBe(true)
+
+    await expectAccessible(wrapper)
   })
 
   it('renders an error card when the lazy request fails, without breaking anything else', async () => {
@@ -68,5 +74,7 @@ describe('AtriumWidget', () => {
     await settle()
 
     expect(wrapper.find('[data-testid="atrium-error-card"]').exists()).toBe(true)
+
+    await expectAccessible(wrapper)
   })
 })

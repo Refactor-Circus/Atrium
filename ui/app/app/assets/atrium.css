@@ -46,7 +46,8 @@
   --ui-secondary: var(--atrium-token-secondary, var(--ui-color-secondary-500));
   --ui-info: var(--atrium-token-info, var(--ui-color-info-600));
   --ui-success: var(--atrium-token-success, var(--ui-color-success-600));
-  --ui-warning: var(--atrium-token-warning, var(--ui-color-warning-600));
+  /* 700, not 600: white on 600 is under WCAG AA's 4.5:1 (solid badges, alerts). */
+  --ui-warning: var(--atrium-token-warning, var(--ui-color-warning-700));
   --ui-error: var(--atrium-token-danger, var(--ui-color-error-600));
   --ui-radius: var(--atrium-token-radius, 0.25rem);
 
@@ -57,7 +58,8 @@
   --ui-text: var(--atrium-token-on-surface, #252b35);
   --ui-text-toned: var(--atrium-token-on-surface, #3d4654);
   --ui-text-muted: #5f6b7c;
-  --ui-text-dimmed: #8a95a5;
+  /* The lightest grey that keeps 4.5:1 (WCAG AA) on every light surface: placeholders and hints are read too. */
+  --ui-text-dimmed: #636e7d;
   --ui-text-highlighted: var(--atrium-token-on-surface-strong, #07090d);
   --ui-border: var(--atrium-token-outline, #d6dbe2);
   --ui-border-muted: var(--atrium-token-outline, #e9edf2);
@@ -135,7 +137,8 @@
   --ui-text: var(--atrium-token-on-surface-dark, #c3cad5);
   --ui-text-toned: var(--atrium-token-on-surface-dark, #b0b9c6);
   --ui-text-muted: #8893a4;
-  --ui-text-dimmed: #5d6778;
+  /* The darkest grey that keeps 4.5:1 (WCAG AA) on every dark surface. */
+  --ui-text-dimmed: #808b9c;
   --ui-text-highlighted: var(--atrium-token-on-surface-dark-strong, #f3f6fa);
   --ui-border: var(--atrium-token-outline-dark, #1b212c);
   --ui-border-muted: var(--atrium-token-outline-dark, #161b24);

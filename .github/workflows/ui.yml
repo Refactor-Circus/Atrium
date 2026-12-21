@@ -57,3 +57,19 @@ jobs:
 
       - name: Committed builds match a fresh build
         run: git diff --exit-code -- dist ui/workbench/dist ui/sdk/css ui/sdk/src/client
+
+      # A build that differs only on this runner (a minifier tie broken
+      # differently than on the machine that committed it) can be committed
+      # from here: the fresh builds, as this runner makes them.
+      - name: Build here for comparison
+        if: failure()
+        run: pnpm -C ui build
+
+      - name: Upload the fresh builds
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: fresh-builds
+          path: |
+            dist
+            ui/workbench/dist

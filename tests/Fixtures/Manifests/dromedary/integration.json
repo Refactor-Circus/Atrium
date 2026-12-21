@@ -1,0 +1,75 @@
+{
+  "$schema": "../node_modules/@refactor-circus/atrium/schema/integration.schema.json",
+  "version": 1,
+  "key": "dromedary",
+  "label": "Dromedary",
+  "features": [
+    "dromedary.atrium"
+  ],
+  "navigation": [
+    {
+      "label": "Ask",
+      "path": "/dromedary/conversations",
+      "icon": "i-lucide-message-circle-question",
+      "group": "Dromedary",
+      "sort": 60
+    },
+    {
+      "label": "Saved charts",
+      "path": "/dromedary/charts",
+      "icon": "i-lucide-bookmark",
+      "group": "Dromedary",
+      "sort": 61
+    },
+    {
+      "label": "Knowledge",
+      "path": "/dromedary/knowledge",
+      "icon": "i-lucide-book-open",
+      "group": "Dromedary",
+      "sort": 62
+    }
+  ],
+  "widgets": [
+    {
+      "key": "dromedary.chart",
+      "label": "Chart",
+      "description": "A saved Dromedary chart, table or figure, live from the rows its query returns now.",
+      "icon": "i-lucide-chart-column",
+      "size": {
+        "width": 6,
+        "height": 3
+      },
+      "min_size": {
+        "width": 3,
+        "height": 2
+      }
+    }
+  ],
+  "screens": [
+    {
+      "key": "dromedary.conversations",
+      "kind": "list",
+      "path": "/dromedary/conversations"
+    },
+    {
+      "key": "dromedary.conversation",
+      "kind": "detail",
+      "path": "/dromedary/conversations/:conversation"
+    },
+    {
+      "key": "dromedary.sources",
+      "kind": "list",
+      "path": "/dromedary/knowledge"
+    },
+    {
+      "key": "dromedary.knowledge",
+      "kind": "detail",
+      "path": "/dromedary/knowledge/:source"
+    },
+    {
+      "key": "dromedary.charts",
+      "kind": "list",
+      "path": "/dromedary/charts"
+    }
+  ]
+}

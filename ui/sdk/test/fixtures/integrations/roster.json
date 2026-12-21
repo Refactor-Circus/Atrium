@@ -114,6 +114,7 @@
             "icon": "i-lucide-building-2"
         }
     ],
+    "actions": [],
     "screens": [
         {
             "key": "roster.users",

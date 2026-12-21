@@ -139,22 +139,29 @@ arch('atrium requires only keystone and keen among the suite packages')
 arch('atrium uses no suite package\'s code, only its API (AC 45)')
     ->expect('RefactorCircus\Atrium')
     ->not->toUse([
+        'RefactorCircus\Almanac',
+        'RefactorCircus\BoxOffice',
+        'RefactorCircus\Callsheet',
         'RefactorCircus\Cortex',
+        'RefactorCircus\Dromedary',
         'RefactorCircus\Guardian',
+        'RefactorCircus\Heckler',
         'RefactorCircus\Impex',
         'RefactorCircus\PennantPlus',
         'RefactorCircus\Polycart',
         'RefactorCircus\Roster',
         'RefactorCircus\Showroom',
+        'RefactorCircus\Tarmac',
     ]);
 
-// AtriumServiceProvider registers Atrium's history rule with Keen (v3 D-002,
-// AC 11): the one file that may name it. `ignoring()` holds for this
-// expectation alone, so the rule above still covers the provider.
-arch('atrium uses keen only in its service provider (v3 D-002)')
+// AtriumServiceProvider registers Atrium's history rule and route with Keen
+// (v3 D-002, AC 11) and AtriumServer offers Keen's history tool (Keen 4): the
+// two files that may name it. `ignoring()` holds for this expectation alone,
+// so the rule above still covers both.
+arch('atrium uses keen only in its service provider and MCP server (v3 D-002, Keen 4)')
     ->expect('RefactorCircus\Atrium')
     ->not->toUse('RefactorCircus\Keen')
-    ->ignoring(AtriumServiceProvider::class);
+    ->ignoring([AtriumServiceProvider::class, AtriumServer::class]);
 
 arch('scramble stays in the workbench: the package source uses nothing from Dedoc (AC 72)')
     ->expect('RefactorCircus\Atrium')
@@ -268,7 +275,7 @@ arch('the shell reaches other domains through their data and services, never the
 arch('no domain uses another domain\'s requests')
     ->expect(fn (): array => array_values(array_filter(
         array_map(function (string $path): ?string {
-            $domain = explode('/', substr($path, strlen(ATRIUM_DOMAINS) + 1))[0];
+            $domain = explode('/', str_replace('\\', '/', substr($path, strlen(ATRIUM_DOMAINS) + 1)))[0];
             preg_match_all('/RefactorCircus\\\\Atrium\\\\Domains\\\\(\w+)\\\\Http\\\\Requests\\\\/', (string) file_get_contents($path), $matches);
             $foreign = array_values(array_diff(array_unique($matches[1]), [$domain]));
 
@@ -359,7 +366,7 @@ arch('tables are named through Tables, never as literals')
     ->expect(fn (): array => Arch::literalTableNames(
         [...array_values(array_filter(
             array_map(fn (SplFileInfo $file): string => $file->getPathname(), iterator_to_array(new RecursiveIteratorIterator(new RecursiveDirectoryIterator(__DIR__.'/../src', FilesystemIterator::SKIP_DOTS)))),
-            fn (string $path): bool => str_ends_with($path, '.php') && ! str_ends_with($path, 'Support/Tables.php'),
+            fn (string $path): bool => str_ends_with($path, '.php') && ! str_ends_with(str_replace('\\', '/', $path), 'Support/Tables.php'),
         )), ...(array) glob(__DIR__.'/../database/migrations/*.php')],
         array_values(Tables::DEFAULTS),
     ))

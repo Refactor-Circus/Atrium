@@ -42,6 +42,12 @@ beforeEach(function (): void {
 
     $this->skeletonConfig = is_file(skeletonConfigPath()) ? file_get_contents(skeletonConfigPath()) : null;
 
+    // PHP's realpath cache can still resolve the skeleton's vendor path
+    // through a link another process (OpenApiTest's `testbench` run) has
+    // since removed, and symlink() then fails with "File exists" against
+    // that stale target, so the link would silently not be made.
+    clearstatcache(true);
+
     $this->vendor = new UsesVendor;
     $this->vendor->beforeEach($this->app);
 });
@@ -111,6 +117,10 @@ function pidSources(string ...$keys): void
 function useProcessDriver(): void
 {
     config()->set('atrium.search.concurrency', 'process');
+
+    // A child process boots the skeleton app first, which can outrun the
+    // 5-second default on a slow CI runner; timeout tests set their own.
+    config()->set('atrium.search.timeout', 30);
 
     file_put_contents(skeletonConfigPath(), "providers:\n  - ".AtriumServiceProvider::class."\n");
 

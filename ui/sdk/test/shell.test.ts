@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { h, ref } from 'vue'
 import { AtriumErrorCard, AtriumNoAccess, AtriumPageHeader, AtriumStat, AtriumState, AtriumStatusBar, AtriumTopbar, useAtriumNavigation, useAtriumPalette, useAtriumShellStore } from '../src/index'
 import { UBadge } from '../src/ui'
-import { inApp, mountSuspended, shell, withSetup, useRouter } from '../src/testing/index'
+import { expectAccessible, inApp, mountSuspended, shell, useRouter, withSetup } from '../src/testing/index'
 
 /*
  * The deck's shell pieces (D-077): the navigation model, the top bar with its
@@ -51,6 +51,8 @@ describe('AtriumTopbar', () => {
 
     expect(crumb.text()).toContain('Workspace')
     expect(crumb.find('[aria-current="page"]').text()).toBe('Orders')
+
+    await expectAccessible(wrapper)
   })
 
   it('toggles the section panel and asks for the drawer', async () => {
@@ -61,12 +63,16 @@ describe('AtriumTopbar', () => {
 
     expect(wrapper.emitted('update:collapsed')).toEqual([[true]])
     expect(wrapper.emitted('menu')).toHaveLength(1)
+
+    await expectAccessible(wrapper)
   })
 
   it('codes where you are: CTL/PRD for Catalog / Products', async () => {
     const wrapper = await mountSuspended(inApp(AtriumTopbar), { route: '/demo/orders' })
 
     expect(wrapper.find('[data-testid="atrium-code"]').text()).toBe('WRK/ORD')
+
+    await expectAccessible(wrapper)
   })
 })
 
@@ -90,6 +96,8 @@ describe('AtriumStatusBar', () => {
     expect(wrapper.find('[data-testid="atrium-latency"]').text()).toBe('42 ms')
     expect(wrapper.text()).toContain('API v2.0')
     expect(wrapper.find('[data-testid="atrium-clock"]').text()).toMatch(/^\d{2}:\d{2}:\d{2} UTC$/)
+
+    await expectAccessible(wrapper)
   })
 })
 
@@ -148,6 +156,8 @@ describe('the shared deck blocks', () => {
     expect(state.text()).toContain('Nothing loaded')
     expect(state.text()).toContain('Try again.')
     expect(state.text()).toContain('Retry')
+
+    await expectAccessible(wrapper)
   })
 
   it('renders a stat with its label, value, hint and tone', async () => {
@@ -158,6 +168,8 @@ describe('the shared deck blocks', () => {
     expect(stat.text()).toContain('Inbound')
     expect(stat.text()).toContain('12')
     expect(stat.text()).toContain('last 24h')
+
+    await expectAccessible(wrapper)
   })
 
   it('draws a stat\'s series as a sparkline and its delta as a chip', async () => {
@@ -165,12 +177,16 @@ describe('the shared deck blocks', () => {
 
     expect(wrapper.find('[data-testid="atrium-stat-delta"]').text()).toBe('+8.1%')
     expect(wrapper.find('[data-testid="atrium-stat-spark"] path[stroke]').attributes('d')).toMatch(/^M0\.0,/)
+
+    await expectAccessible(wrapper)
   })
 
   it('draws no sparkline for fewer than two points', async () => {
     const wrapper = await mountSuspended(AtriumStat, { props: { label: 'Orders', value: 1, series: [3] } })
 
     expect(wrapper.find('[data-testid="atrium-stat-spark"]').exists()).toBe(false)
+
+    await expectAccessible(wrapper)
   })
 
   it('reads a failure as a coded fault alert and a 403 as a restricted one', async () => {
@@ -182,6 +198,8 @@ describe('the shared deck blocks', () => {
     expect(error.find('[data-testid="atrium-error-card"]').attributes('data-code')).toBe('ERR')
     expect(locked.find('[data-testid="atrium-no-access"]').attributes('data-code')).toBe('403')
     expect(locked.text()).toContain('No access')
+
+    await expectAccessible(error)
   })
 
   it('renders a page header with its overline, title and actions', async () => {
@@ -194,6 +212,8 @@ describe('the shared deck blocks', () => {
     expect(wrapper.text()).toContain('Catalog')
     expect(wrapper.text()).toContain('42 products')
     expect(wrapper.text()).toContain('New product')
+
+    await expectAccessible(wrapper)
   })
 
   it('puts a page header\'s title slot (a status badge beside the text) in its <h1>', async () => {
@@ -205,6 +225,8 @@ describe('the shared deck blocks', () => {
     expect(wrapper.find('h1').text()).toContain('orders.sync')
     expect(wrapper.find('h1 [data-testid="status"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="atrium-page-header-back"]').exists()).toBe(false)
+
+    await expectAccessible(wrapper)
   })
 
   it('leads a page header\'s title with a back button, or the leading slot', async () => {
@@ -220,6 +242,8 @@ describe('the shared deck blocks', () => {
 
     const leading = await mountSuspended(AtriumPageHeader, { props: { title: 'Run' }, slots: { leading: () => h('span', { 'data-testid': 'lead' }, '<') } })
     expect(leading.find('h1 [data-testid="lead"]').exists()).toBe(true)
+
+    await expectAccessible(back)
   })
 
   it('takes a page header\'s description, meta, headline and links slots, and the page\'s own test id', async () => {
@@ -238,6 +262,8 @@ describe('the shared deck blocks', () => {
     expect(wrapper.find('[data-testid="description"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="meta"]').exists()).toBe(true)
     expect(wrapper.text()).toContain('Docs')
+
+    await expectAccessible(wrapper)
   })
 
   it('merges a page header\'s `ui` into its own slot classes instead of replacing them (D-094)', async () => {
@@ -251,5 +277,7 @@ describe('the shared deck blocks', () => {
 
     const composed = await mountSuspended(AtriumPageHeader, { props: { title: 'Run', back: '/runs', ui: { title: 'text-lg' } } })
     expect(composed.find('h1').classes()).toEqual(expect.arrayContaining(['flex', 'flex-wrap', 'text-lg']))
+
+    await expectAccessible(plain)
   })
 })

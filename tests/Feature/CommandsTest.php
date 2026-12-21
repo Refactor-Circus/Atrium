@@ -3,7 +3,13 @@
 declare(strict_types=1);
 
 use RefactorCircus\Atrium\Domains\Plugins\Services\PluginRegistry;
+use RefactorCircus\Atrium\Tests\Concerns\PublishesIntoScratchPaths;
 use RefactorCircus\Atrium\Tests\Fixtures\AlphaPlugin;
+
+// atrium:install and atrium:plugin write into the host's config/ and app/:
+// a scratch copy of each, never Testbench's skeleton, which the suite's
+// other parallel workers load their config from.
+uses(PublishesIntoScratchPaths::class);
 
 it('publishes config and assets and explains the gate', function (): void {
     $this->artisan('atrium:install')
@@ -11,9 +17,8 @@ it('publishes config and assets and explains the gate', function (): void {
         ->expectsOutputToContain("Gate::define('atrium.view'")
         ->assertSuccessful();
 
-    // The published copy would otherwise outlive the run in Testbench's
-    // skeleton and be loaded, stale, in place of config/atrium.php.
-    @unlink(config_path('atrium.php'));
+    expect(config_path('atrium.php'))->toBeFile()
+        ->and(config_path())->not->toStartWith(base_path());
 });
 
 it('lists registered plugins', function (): void {
@@ -41,7 +46,6 @@ it('generates a plugin class from the stub', function (): void {
 
     expect($contents)->toContain('class BillingPlugin extends Plugin')
         ->toContain('public function navigation(): array')
-        ->toContain('public function widgets(): array');
-
-    @unlink($path);
+        ->toContain('public function widgets(): array')
+        ->and(app_path())->not->toStartWith(base_path());
 });
