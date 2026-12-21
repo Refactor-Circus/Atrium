@@ -118,6 +118,10 @@ function useProcessDriver(): void
 {
     config()->set('atrium.search.concurrency', 'process');
 
+    // A child process boots the skeleton app first, which can outrun the
+    // 5-second default on a slow CI runner; timeout tests set their own.
+    config()->set('atrium.search.timeout', 30);
+
     file_put_contents(skeletonConfigPath(), "providers:\n  - ".AtriumServiceProvider::class."\n");
 
     Process::path(base_path())->run(Application::formatCommandString('--version'))->throw();

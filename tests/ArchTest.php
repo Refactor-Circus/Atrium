@@ -275,7 +275,7 @@ arch('the shell reaches other domains through their data and services, never the
 arch('no domain uses another domain\'s requests')
     ->expect(fn (): array => array_values(array_filter(
         array_map(function (string $path): ?string {
-            $domain = explode('/', substr($path, strlen(ATRIUM_DOMAINS) + 1))[0];
+            $domain = explode('/', str_replace('\\', '/', substr($path, strlen(ATRIUM_DOMAINS) + 1)))[0];
             preg_match_all('/RefactorCircus\\\\Atrium\\\\Domains\\\\(\w+)\\\\Http\\\\Requests\\\\/', (string) file_get_contents($path), $matches);
             $foreign = array_values(array_diff(array_unique($matches[1]), [$domain]));
 
