@@ -72,3 +72,15 @@ it('accepts the morph types a host stores: a screen\'s subject model, an alias, 
 it('leaves a request without a typed reference alone', function (): void {
     expect(SuiteStandIn::unresolvedReference(Request::create('/', 'GET', ['owner_type' => '', 'page' => '2'])))->toBeNull();
 });
+
+it('answers Showroom\'s associations as identifiers and its quantified associations as an identifier with a quantity, as its API does', function (): void {
+    $generate = new ReflectionMethod(SuiteStandIn::class, 'generate');
+    $ctx = ['seed' => 'showroom/products/{product}:1', 'depth' => 0, 'params' => []];
+
+    $plain = $generate->invoke(new SuiteStandIn, [], 'associations', $ctx);
+    $quantified = $generate->invoke(new SuiteStandIn, [], 'quantified_associations', $ctx);
+
+    expect($plain['related']['products'][0])->toBeString()->not->toBe('')
+        ->and($quantified['related']['products'][0])->toMatchArray(['quantity' => 2])
+        ->and($quantified['related']['products'][0]['identifier'])->toBeString()->not->toBe('');
+});
