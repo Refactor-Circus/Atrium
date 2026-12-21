@@ -730,7 +730,7 @@ it('has the upgrade guide to 3.2, copying migrations a host already ran', functi
         ->toContain('cp vendor/refactor-circus/atrium/database/migrations/*.php database/migrations/')
         ->toContain('do not publish them')
         ->toContain('php artisan vendor:publish --tag="atrium-migrations"')
-        ->and(docsSection(docsPath('CHANGELOG.md'), '[Unreleased](https://github.com/Refactor-Circus/Atrium/compare/v3.1.1...HEAD)'))
+        ->and(docsSection(docsPath('CHANGELOG.md'), '[v3.2.0](https://github.com/Refactor-Circus/Atrium/compare/v3.1.1...v3.2.0) - 2026-12-18'))
         ->toContain('cp vendor/refactor-circus/atrium/database/migrations/*.php database/migrations/')
         ->toContain('Atrium only publishes its migrations');
 });
@@ -829,7 +829,7 @@ it('has the Keen 4 upgrade guide, with the opt-in flags', function (): void {
         ->toContain('ATRIUM_KEEN_HISTORY_ROUTES')
         ->toContain('ATRIUM_KEEN_HISTORY_MCP')
         ->toContain('route:cache')
-        ->and(docsSection(docsPath('CHANGELOG.md'), '[Unreleased](https://github.com/Refactor-Circus/Atrium/compare/v3.1.1...HEAD)'))
+        ->and(docsSection(docsPath('CHANGELOG.md'), '[v4.0.0](https://github.com/Refactor-Circus/Atrium/compare/v3.2.0...v4.0.0) - 2026-12-21'))
         ->toContain('Keen `^4.0`')
         ->toContain('`atrium.keen.history.routes`');
 });
