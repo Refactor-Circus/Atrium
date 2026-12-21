@@ -1,8 +1,10 @@
 # Release Notes
 
-## [Unreleased](https://github.com/Refactor-Circus/Atrium/compare/v3.1.1...HEAD)
+## [Unreleased](https://github.com/Refactor-Circus/Atrium/compare/v4.0.0...HEAD)
 
-To be released as v4.0.0, a major release: Atrium moves to Keystone 4 and Keen 4. See [UPGRADE.md](UPGRADE.md).
+## [v4.0.0](https://github.com/Refactor-Circus/Atrium/compare/v3.2.0...v4.0.0) - 2026-12-21
+
+Released as v4.0.0, a major release: Atrium moves to Keystone 4 and Keen 4. See [UPGRADE.md](UPGRADE.md).
 
 ### Upgrading to Keen 4
 
@@ -22,23 +24,21 @@ Atrium now requires Keen `^4.0`. Keen 4 no longer adds a history route and tool 
 - The test suite refuses stray HTTP requests (`Http::preventStrayRequests()`).
 - `bin/composer-local.php` adds `@dev` to the constraint of every package it links from a sibling checkout, so a local install resolves the checkout.
 
+## [v3.2.0](https://github.com/Refactor-Circus/Atrium/compare/v3.1.1...v3.2.0) - 2026-12-18
+
 ### Upgrading from v3.1
 
-Atrium no longer loads its migrations: `php artisan migrate` runs them only once they are in your `database/migrations`. [UPGRADE.md](UPGRADE.md) has the steps.
+Atrium no longer loads its migrations: `php artisan migrate` runs them only once they are in your `database/migrations`. [UPGRADE.md](https://github.com/Refactor-Circus/Atrium/blob/main/UPGRADE.md) has the steps.
 
-- **Already ran them from the package?** Do not run `php artisan vendor:publish --tag=atrium-migrations`: publishing re-dates every file, and `migrate` would then try to create the tables you already have. Copy the files with their original names instead, so the `migrations` table already lists them:
-
-  ```bash
-  cp vendor/refactor-circus/atrium/database/migrations/*.php database/migrations/
-  ```
-
+- **Already ran them from the package?** Do not run `php artisan vendor:publish --tag=atrium-migrations`: publishing re-dates every file, and `migrate` would then try to create the tables you already have. Copy the files with their original names instead, so the `migrations` table already lists them: `cp vendor/refactor-circus/atrium/database/migrations/*.php database/migrations/`.
 - **New install?** Publish them, then migrate: `php artisan vendor:publish --tag="atrium-migrations"` and `php artisan migrate`.
 - **Keen's migrations too.** Atrium now requires Keen `^3.1`, which no longer loads its migrations either. Copy them the same way if you already ran them (`cp vendor/refactor-circus/keen/database/migrations/*.php database/migrations/`); on a new install, publish them with `php artisan vendor:publish --tag="keen-migrations"`.
 
 ### Changed
 
-- **Atrium only publishes its migrations.** `AtriumServiceProvider` no longer calls `loadMigrationsFrom()`; the migrations are published with the `atrium-migrations` (or `atrium`) tag and run as the host's own, as every Refactor Circus package now does. A host that ran them from the package copies them with their original names (above).
-- **Requires Keen `^3.1`.** `refactor-circus/keen` is raised from `^3.0` to `^3.1`, the first Keen release that only publishes its migrations, so the `keen-migrations` tag the install steps name exists. Publish Keen's migrations on a new install; a host that already ran them from the package copies them with their original names (above).
+- **Atrium only publishes its migrations.** `AtriumServiceProvider` no longer calls `loadMigrationsFrom()`; the migrations are published with the `atrium-migrations` (or `atrium`) tag and run as the host's own, as every Refactor Circus package now does.
+- **Requires Keen `^3.1`**, the first Keen release that only publishes its migrations.
+- `main` is aliased as `3.2.x-dev`.
 
 ## [v3.1.1](https://github.com/Refactor-Circus/Atrium/compare/v3.1.0...v3.1.1) - 2026-12-10
 
