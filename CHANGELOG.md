@@ -1,6 +1,15 @@
 # Release Notes
 
-## [Unreleased](https://github.com/Refactor-Circus/Atrium/compare/v4.0.0...HEAD)
+## [Unreleased](https://github.com/Refactor-Circus/Atrium/compare/v4.0.1...HEAD)
+
+## [v4.0.1](https://github.com/Refactor-Circus/Atrium/compare/v4.0.0...v4.0.1) - 2026-12-30
+
+Released as v4.0.1, a patch release with no change for consumers.
+
+### Changed
+
+- Development tooling: the agent workflow plugin and its shared standards package are no longer dev dependencies (`require-dev`, the Composer repositories and plugins, CI, `.gitignore` and the agent hooks), and `AGENTS.md` points only at the package's own standards in `docs/agent/`.
+- The old agent spec records under `docs/agent/specs/` are removed; git history keeps them.
 
 ## [v4.0.0](https://github.com/Refactor-Circus/Atrium/compare/v3.2.0...v4.0.0) - 2026-12-21
 
@@ -112,8 +121,8 @@ The module API is unchanged: `defineAtriumModule()` takes the same `routes`, `wi
 
 ```json
 "devDependencies": { "@refactor-circus/atrium": "github:refactor-circus/atrium#v2.1.0&path:ui/sdk" }
-```
 
+```
 Then `vite build` and commit the new `dist/atrium/`, whose `build.json` records `shared_api` `2.0`. The suite packages' modules each need this release of their own.
 
 #### is_shared removed
@@ -151,8 +160,8 @@ Global dashboards are managed by nobody until you say who: with the ability gran
 
 ```php
 Gate::define('atrium.dashboards.manage-global', fn ($user) => $user->is_admin);
-```
 
+```
 `Gate::define('manageAtriumGlobalDashboards', ...)` works too, as the old name.
 
 #### Permissions
@@ -219,9 +228,11 @@ Atrium serves the dashboard as a JSON API and renders it with a front end it shi
 Work through these in order.
 
 1. **Require the new release** and refresh caches: `composer require refactor-circus/atrium:^2`, then `php artisan optimize:clear`.
+   
 2. **Run the new migration**: `php artisan migrate`. `add_uuid_and_version_to_atrium_dashboards` adds a unique, non-null `uuid` to every widget placement (backfilling existing rows in chunks) and a `version` to every dashboard. It reads the table names from `atrium.tables`, so renamed tables are migrated too, and its `down()` drops both columns. CI runs it on SQLite; it is written for MySQL and Postgres as well.
+   
 3. **Replace the removed config keys.** Republish (`php artisan vendor:publish --tag=atrium-config --force`) or edit `config/atrium.php` by hand:
-
+   
    | Removed key | Replacement |
    | --- | --- |
    | `atrium.path` | `atrium.routes.prefix` (default `atrium/api`) for the API, and `atrium.client_path` (default `/atrium`) for the page. |
@@ -229,13 +240,19 @@ Work through these in order.
    | `atrium.middleware` | `atrium.routes.middleware` for the API and `atrium.client.middleware` for the page, both defaulting to `['web', 'auth', Authorize::class]` (the session). Neither inherits the old key. Keep `Authorize::class` last, after your guard; a client on another origin swaps the guard for `auth:sanctum` or `auth:api`. A guest gets 401 JSON from the API and is sent to your login route by the page. |
    | `atrium.alpine` | None: the front end bundles everything it needs. |
    | `atrium.logout_route` | None: signing out belongs to the host. The shell and the page's boot data send the user's name and email. |
-
+   
    `atrium.routes.enabled` (default `true`) turns every route off. While any removed key is still present, Atrium logs one warning per process naming it.
+   
 4. **Clean up published files.** Delete `resources/views/vendor/atrium` (published with the `atrium-views` tag): Laravel would look there first for the page's `atrium::app` view. Delete `public/vendor/atrium` (published with the `atrium-assets` tag): Atrium now serves its files itself from the `/vendor/atrium/{owner}/{version}/...` route (`atrium.assets.path`), and a web server would serve the stale v1 files in that folder before the route is reached. Neither tag exists any more, and nothing needs publishing. The `atrium-config`, `atrium-lang` and `atrium-migrations` tags are unchanged.
+   
 5. **Choose your auth.** Atrium ships no authentication. By default the page and its API share the session the page is served in (`web`, `auth`, then `Authorize`), with CSRF headers sent by the front end, so there is nothing to configure. A client on another origin uses `['api', 'auth:sanctum', Authorize::class]` (or `auth:api`) and the host's CORS setup; token auth sends the `Authorization` header from an auth adapter (`useAtrium().auth()`), and the host owns where the token is stored. Define the `viewAtrium` gate, or implement `RefactorCircus\Atrium\Domains\Access\Contracts\AtriumUser` (`canAccessAtrium()`) on the user model (D-086). See the README's "Authentication".
+   
 6. **Open the front end.** Nothing to install or build: open `/atrium` (`atrium.client_path`), where Atrium serves `atrium::app`. Every widget, screen extension and settings panel key renders the Vue component a module registers for it with `defineAtriumModule({ key, widgets, extensions, settingsPanels, routes, … })`. A package ships its module prebuilt and declares it in its `composer.json` under `extra.atrium` (`scripts`, `styles`), discovered by `php artisan atrium:discover`; an application loads its own with `Atrium::module(base_path('atrium'))`, `Atrium::script('resources/js/atrium.ts')` and `Atrium::style()` (or `atrium.scripts` and `atrium.styles`). Set `atrium.client.enabled` to `false` to serve a front end of your own against the JSON API instead. See the README's "The front end" and MODULES.md.
+   
 7. **Update your plugins and packages** as listed below: icons become Iconify names, `view()` becomes a client component key, and plugin routes return JSON.
+   
 8. **Move the suite packages to v2 together.** Cortex, Impex, Keen, PennantPlus, Polycart, Roster and Showroom v2 ship only their JSON API and MCP server; their Atrium UI now lives in their own Atrium module and integration manifest (see "Suite integrations" below). Upgrade them with Atrium, move their old Atrium keys to `atrium.integrations` as the table below lists, then delete the `ui` and `atrium` sections from each published package config. Turn on the Polycart and Roster APIs (`polycart.routes.enabled`, `roster.routes.enabled`, both off by default) behind your auth middleware, or their integrations do not register.
+   
 
 #### Routes
 
@@ -276,13 +293,19 @@ Every route answers JSON under `atrium.routes.prefix` and `atrium.routes.middlew
 #### Changed behavior
 
 - **`DashboardManager`'s constructor takes `PlacementResolver $placements` and Keystone's `PackageRegistry $packages`** (it had none). Resolve it from the container (`app(DashboardManager::class)`) rather than with `new DashboardManager()`; a subclass that declares its own constructor must accept and pass both on.
-
+  
 - **Layout saves are full layouts.** `SaveDashboardLayoutAction` no longer deletes and recreates every placement. A `WidgetPlacementData` with a `uuid` updates that placement in place, one without is created, and a placement the layout leaves out is deleted, except orphans (placements whose widget is no longer registered), which are kept. A `uuid` from another dashboard fails validation (422). A v1-style payload with no uuids therefore replaces every non-orphan placement with new ones, with new uuids.
+  
 - **Optimistic locking.** `SaveDashboardLayoutData` and `UpdateDashboardData` take a `version`, required over HTTP; a stale one throws a `ValidationException` with status 409, keyed `version`, and changes nothing. Code that vouches for the dashboard's state may leave it out. Every update and layout save moves the dashboard's `version` on, and `DashboardResource` sends it.
+  
 - **Reads never write.** No GET request creates a dashboard; `GET dashboard` answers `{"data": null}` for a user with none.
+  
 - **Guests get 401 JSON** from `Authorize` itself, on every route and whatever the `Accept` header, even with no guard configured; a user the gate refuses gets 403. `Authorize` runs before route model binding.
+  
 - **Resolver output must be JSON-serializable.** Every widget, tab, section and settings panel resolver's output passes through `Support\JsonData::check()`. A closure, an `Htmlable` or another non-serializable object, a cycle or too deep a structure throws `RefactorCircus\Atrium\Exceptions\UnserializableDataException` (status 500). Outside `local` and `testing`, a failing eager resolver no longer fails the response: that placement, tab, section or panel is sent with `data: null` and an `error`, and the exception is reported.
+  
 - **Links are `{path, external}`.** Navigation items and search results are sent with `link`, computed by `Support\ClientPath` against `atrium.client_path` and the host of `app.url`; a `javascript:`, `data:`, `//host` or other unsafe URL is sent as `link: null`. A nav item that links to a page of the front end declares it with `NavItem::path('/billing/invoices')`: it is sent as `{path, external: false}` whatever `client_path` is, while `url()` stays a host URL (a relative `url('/billing/invoices')` is external unless it sits under `client_path`). Every suite integration's nav uses `path()`, and the registry refuses an integration nav item declared with `url()` or `route()`.
+  
 
 ### Suite integrations
 
@@ -371,14 +394,17 @@ The packages' Blade pages (`atrium.{pkg}.*` routes under `/atrium/{pkg}/...`) ar
   - Redirect domains: the read-only list of domains configured in `cortex.redirect_domains` (config); the API lists stored domains only.
   - Redirect domains: paging of the stored domains; `redirect-domains.index` answers every stored domain at once.
   - Redirect domains: the "redirect domains are turned off" warning; no route reports whether they are enabled.
+  
 - **Impex**
   - Operator mode (`impex.atrium.show_all`): every list shows what the API returns for the signed-in user.
   - The channel form's list of installed transports: the v2 API lists none, so the form offers http, mail and file.
   - Hiding nav items, widgets and the search source by permission (D-031): a screen shows its no-access state on Impex's 403 instead.
+  
 - **Keen**: nothing. Browsing and filtering the log, one entry, recording an event and each package's history all have v2 routes.
 - **PennantPlus**
   - The "needs a Pennant store that uses the database driver" notice: no v2 route reports whether the store can list stored values, so on another driver `values.index` answers an empty list.
   - The `row.actions` section slot on each stored value: `atrium.screens.show` loads no records.
+  
 - **Polycart**
   - Operator mode (`polycart.atrium.show_all`): Polycart's API lists only the carts the user can access, and has no operator route.
   - Hiding each control the user may not use (v1's `@polycartCan` checks): no v2 route reports a cart's abilities, so every control shows and Polycart's 403 answers with the no-access notice (D-031).
@@ -388,18 +414,21 @@ The packages' Blade pages (`atrium.{pkg}.*` routes under `/atrium/{pkg}/...`) ar
   - A line's options: `CartLineResource.options` is typed as an empty object, so the screen shows only the purchasable, or "Custom".
   - The `row.actions` section slot on each cart and type row: `atrium.screens.show` loads no records.
   - The cart type's PHP class on the types screen: `CartTypeResource` does not carry it.
+  
 - **Cross-package hooks**: nothing. Cortex's `redirect-domains` index, store and destroy, and Keen's `packages.index` and `entries.index` and Guardian's role assignment, user security, SSO and SCIM routes all have v2 routes; the run link makes no request.
 - **Guardian SSO and SCIM** (v1's Atrium UI: the SSO and SCIM tabs, the SSO identities section and the connection page)
   - Hiding the SSO and SCIM forms, the connection's settings and delete, and the unlink buttons from a viewer without `guardian.sso.manage` or `guardian.scim.manage`: v1 asked Roster's `Authorizer`, and no v2 route reports these abilities, so the controls show and a 403 shows the no-access notice (D-031).
   - The connection page's organization name in its header: the v2 connection carries the organization's slug only.
   - `guardian.atrium.organization_route`, the connection page's back link: the module links to `/roster/organizations/:organization?tab=guardian.sso` while the Roster integration is active.
   - The flashed status messages after each action: each form shows its result in place.
+  
 - **Roster users and impersonations**
   - The deleted user's page: v2's `roster.users.show` answers 404 for a deleted user. Restore and purge are offered on the Deleted tab, and on the user page right after a delete.
   - The "I understand" checkbox before delete and purge (v1's `confirm` field): the v2 routes take no confirmation field, so a browser confirmation replaces it.
   - Roster's impersonation banner (`roster::impersonation-banner`) on each screen: it is Roster's own view, with no API route.
   - Hiding each card and button by the viewer's permissions (v1's `@rosterCan`): a 403 shows the no-access notice instead (D-031).
   - v1's single status route (`users.status`) maps to `roster.users.suspend`, `roster.users.deactivate` and `roster.users.reactivate`, and is ported as that mapping.
+  
 - **Roster organizations, teams and invitations**
   - The deleted organization's page: v2's `roster.organizations.show` answers 404 for one. Restore and purge are offered on the Deleted tab, and on the organization page right after a delete.
   - The "I understand" checkbox before delete and purge: a browser confirmation replaces it.
@@ -408,14 +437,17 @@ The packages' Blade pages (`atrium.{pkg}.*` routes under `/atrium/{pkg}/...`) ar
   - Hiding each card and button by the viewer's permissions (v1's `@rosterCan`) (D-031).
   - Screen extensions on the public invitation page: it loads neither the shell nor `atrium.screens.show`, which need a signed-in user (D-038).
   - The session-based accept and decline forms of the invitation page (`roster.invitations.page.accept` / `.decline`): they map to the API's `roster.invitations.accept` / `.decline`, which need a signed-in user.
+  
 - **Roster transfers**
   - Roster's impersonation banner (`roster::impersonation-banner`) on each screen.
   - Offering only the import and export types the viewer may start, and the transfer page's "may confirm" check: every type is offered and a 403 shows the no-access notice.
   - The "transfers need Impex" notice (v1's `Transfers::available()`): starting a transfer without Impex shows Roster's error message.
   - The transfers page's organization name in its header: the v2 list carries the organization's slug only.
+  
 - **Showroom widgets and search**
   - Hiding the nav items, widgets and the search source by policy (D-031): the widgets show their no-access card on Showroom's 403, and the search source is dropped from ⌘K.
   - The recent-changes widget's author names: Showroom's v2 stats name an author by type and id only, so the widget shows the id.
+  
 - **Showroom products, product models and families**
   - Hiding buttons, cards and the read-only form by the viewer's abilities (v1's `@showroomCan` and `ScreenAccess::allows()`) (D-031).
   - Showing the own-flags field only to those who may assign flags (`FlagScreen::mayAssign()`): the field always shows, and Showroom answers 403 when an unassignable flag changes.
@@ -425,14 +457,17 @@ The packages' Blade pages (`atrium.{pkg}.*` routes under `/atrium/{pkg}/...`) ar
   - v1's `associations.add` and `associations.remove` routes: ported as an update of the record (`products.update`, `product-models.update`) that replaces the type's own targets.
   - Links from associations and a model's variant products straight to a product's page: they name products by identifier, so they link to the product list searched for it.
   - The flash messages after each action: the page reloads instead.
+  
 - **Showroom attributes, categories, channels and flags**
   - Hiding the create, save and delete controls, and the read-only attribute form, by the viewer's abilities (D-031).
   - Hiding the channels screen's locales card from those who may not list locales: the card shows its own no-access state when `locales.index` answers 403.
   - The flash messages after each action: the page reloads instead.
+  
 - **Showroom assets, owners and transfers**
   - Hiding each form and button by policy (`@showroomCan`) (D-031).
   - The transfers list's result column (an export's file asset and record count, an import's counts): `impex.runs.index` sends no step results. A failed run still shows its error message.
   - The owner type beside each code of an owner's chain and children: `owners.show` names them by code only.
+  
 
 #### The packages' own modules (D-089)
 
@@ -496,49 +531,78 @@ The pull request template carries these as release items.
   - the `x-atrium::audit-trail` component, `x-atrium::audit.entries`, `x-atrium::audit.changes` and the rest of `resources/views/components/audit/`, with their `@source` lines in `resources/css/atrium.css`;
   - `RefactorCircus\Atrium\Domains\Plugins\Support\Plugin::historyNavItem()`: stop calling it from a plugin's `navigation()`; Keen adds the links;
   - the 24 `atrium::atrium.audit_*` translation keys (`audit_history`, `audit_empty`, `audit_when`, `audit_action`, `audit_subject`, `audit_actor`, `audit_surface`, `audit_source_app`, `audit_none`, `audit_system`, `audit_no_changes`, `audit_field`, `audit_before`, `audit_after`, `audit_view_all`, `audit_log`, `audit_log_for`, `audit_action_hint`, `audit_subject_type`, `audit_subject_id`, `audit_filter`, `audit_clear`, `audit_newest`, `audit_older`): a view or a published `lang/vendor/atrium` file that still uses them should take Keen's strings instead.
+  
 
 ### Added
 
 - **Screen extensions**: any package can add tabs and sections to any screen that declares itself, registered from its `boot()` with `Atrium::screens()` (`Domains\Screens\Services\ScreenExtensions`, a singleton) for one screen (`{package}.{screen}`), every screen of a package (`{package}.*`) or every screen (`*`). Definitions are `Domains\Screens\Data\TabDefinition` and `SectionDefinition`, visible only through a `permission()` the screen's `access` closure grants, an `authorize()` closure or `public()`; their `authorize` and `resolve` closures receive the `Screen` last. Hosts declare a screen per request with `Screen::standard()` (the `header.actions`, `before`, `after` slots, plus `aside` or the row slot `row.actions`), resolve it with `ScreenExtensions::resolve()` into a `ResolvedScreen`, and render it with the new `x-atrium::screen-tabs`, `x-atrium::screen-sections` and `x-atrium::screen-tab-panel` components. Answers and data are memoized per request in the `scoped()` `ScreenVisibility`; a failing section is reported once and renders nothing. A same-key duplicate on one target throws in `local` and `testing` and is reported and skipped elsewhere; across targets the most specific wins. See the README's "Screen extensions".
+  
 - `Screen::reserve(string ...$keys)` reserves tab keys a host does not render, such as built-in tabs the viewer may not open: a registered tab with a reserved key is skipped and reported like one using a built-in key, and `?tab=` naming one opens the default tab.
+  
 - Atrium's own pages declare themselves as screens: `atrium.dashboard`, `atrium.named-dashboard`, `atrium.dashboard-widget`, `atrium.settings` (with `row.actions` per settings panel, as a `Domains\Settings\Data\SettingsPanelRow`) and `atrium.settings-panel`. With nothing registered they render as before.
+  
 - `RefactorCircus\Atrium\Testing\ResetsScreenExtensions`, a test case trait that snapshots the screen extensions after boot and restores them after each test (`ScreenExtensions::snapshot()` and `restore()`).
-
+  
 - **Lazy widgets**: `WidgetDefinition::lazy()` renders a placeholder with the dashboard and fetches the widget's body afterwards from the new `atrium.dashboards.widgets.show` route (`GET {path}/dashboards/{dashboard}/widgets/{widget}`), which answers whoever may see the dashboard. Widgets stay eager unless marked lazy.
+  
 - **Configurable table names**: both tables are named under the new `atrium.tables` config key (`dashboards`, `dashboard_widgets`) and read by the migrations and models through `Support\Tables` (on refactor-circus/keystone's `Database\Tables`). Rename them before migrating; keys a published config leaves out keep their default.
+  
 - Four more themes - **Sunset**, **Forest**, **Midnight** and **Ledger** - and theme layouts: `Theme::layout('top')` (or `'layout' => 'top'` in config) lays the shell out with sections across a bar under the topbar and the current section's pages as tabs beneath, as Ledger does.
+  
 - A two-level sidebar: a rail of sections (the app's own pages, then one icon per group) and a docked panel with the current section's pages. Clicking a section shows its pages without leaving the page, and hovering previews them. `NavGroup` gains `icon()` and `sort()` for its place in the rail. `Atrium::navigationSections()` lists the rail's entries.
+  
 - Themes: a second built-in theme, **Harbor**, beside the default **Atrium**; themes from `atrium.themes.available` and `Atrium::theme()`; and a theme switcher beside the light/dark toggle, shown behind the `atrium.themes.switcher_feature` feature (Atrium's own `Domains\Themes\Features\ThemeSwitcherFeature` by default, a Pennant feature that is on until turned off, globally or per user, once a feature resolver such as refactor-circus/pennantplus is registered).
+  
 - Shared components so the packages of the suite need no markup or styles of their own: `description-list`, `chip`, `search-input`, `flash`, `banner`, `guest`, `form.combobox`, `form.actions`, a `bare` mode for form controls, and `prefix`/`suffix` slots on `form.input`.
+  
 - `Plugin::featuresFromConfig()`, `RefactorCircus\Atrium\Support\ScreenAccess` and the `AuthorizesScreens` controller trait, so a package's plugin and screens stop copying the same feature loading and policy checks.
+  
 - A safelist of layout utilities in the compiled stylesheet, and `RefactorCircus\Atrium\Testing\AtriumStyles` for checking a package's views use only Atrium's styles.
+  
 
 ### Fixed
 
 - The search box cancels the search in flight when the query changes, so a slow, stale response can no longer replace the results of a newer query.
+  
 - A missing record on an Atrium route (`atrium.*`), asked for as JSON, answers a plain `{"message": "Not found."}` 404 instead of Laravel's message naming the model class. Pages keep their usual 404.
-
+  
 - A page beneath a navigation item now counts as that item's: an item on a resource's `*.index` route stays active on its `*.show` and `*.edit` pages, and a URL item on the paths beneath it. The sidebar's panel and Ledger's tabs no longer disappear on a record's own page.
+  
 - Ledger's top bar no longer has a hover menu as well as its row of tabs.
+  
 - Form controls no longer render an `id` twice when one is passed.
+  
 - `form.input` and `form.select` no longer use `null` as an array offset when no `wrapper` is passed, which PHP 8.5 deprecates.
+  
 
 ### Changed
 
 - `DashboardWidgetPolicy` asks the dashboard's policy through refactor-circus/keystone's `Policy::allowsOn()`, and its methods take the user as `Model&Authenticatable` (it was `Model`): an application subclass typed `Model $user` still works, but a model that is not `Authenticatable` is refused by the type.
+  
 - The architecture tests now fail on a table named as a literal string and on a model without a policy in `atrium.policies`.
+  
 - `tests/ArchTest.php` also checks that every action writes inside a transaction and that every model fires an event for every Eloquent lifecycle hook (refactor-circus/keystone's `Arch::writesOutsideTransactions()` and `Arch::modelEventGaps()`).
+  
 - Updating a dashboard over HTTP may leave out its `name` and change only `is_default`.
+  
 - **Faster global search by default**: `atrium.search.concurrency` now defaults to `sync`, running sources inside the request, instead of null (the application's default, usually `process`, which booted a PHP process per source on every keystroke). Set it to `process` for per-source timeouts and concurrency, or to null for the old behaviour.
+  
 - The search box waits for `atrium.search.min_length` characters (new, 2 by default) before asking for results, and the search endpoint runs no source for a shorter query.
+  
 - Discovered plugins are cached in `bootstrap/cache/atrium-plugins.php` instead of reading Composer's `installed.json` on every boot. `package:discover` and `optimize` rebuild the cache (new `atrium:discover` command), `optimize:clear` removes it (new `atrium:clear-discovered`), and without it discovery reads the packages live as before.
+  
 - A page decides which plugins the request may see once (`PluginRegistry::authorized()` answers per request), builds the sidebar's sections from one pass over the groups and items, works out each navigation item's active state and URL once (`Domains\Navigation\Services\NavigationState`, a scoped service), asks whether the theme switcher shows once, and reads the visible dashboards once (`DashboardManager::pick()`).
+  
 - An `audit.enabled` config key: set it to false to keep Atrium's own dashboard changes out of Keen's audit log.
+  
 - Guests get 401 rather than 403 from Atrium's requests (refactor-circus/keystone's request base).
+  
 - With the `process` search driver, each source's results come back from its child process as JSON through the new hidden `atrium:search-source` command, so `SearchRegistry` no longer calls `unserialize()`. Only a result's `title`, `url`, `subtitle`, `icon` and `group` come back: a `SearchResult` subclass, or extra state on one, is no longer preserved. Failures and timeouts are reported as `SearchSourceFailedException` and `SearchSourceTimedOutException` (both `RuntimeException`s). Rebuild caches on upgrade (`php artisan optimize:clear`), or every source fails with the command not defined.
-
+  
 - Atrium now stands on [refactor-circus/keystone](https://github.com/Refactor-Circus/Keystone), the shared runtime of the suite. The `Action` base, the `ActionStartingEvent`, `ActionFinishedEvent` and `ModelLifecycleEvent` contracts and the `DispatchesModelEvents` trait moved there: import them from `RefactorCircus\Keystone\...` instead of `RefactorCircus\Atrium\...`. Atrium registers itself as the `atrium` package.
+  
 - Atrium now requires PHP 8.5. CI runs on PHP 8.5 only, and the development dependencies are raised to their latest releases (Playwright 1.64, Alpine.js 3.17.4).
+  
 
 ### Fixed
 
@@ -549,7 +613,7 @@ The pull request template carries these as release items.
 ### Breaking
 
 - The source is reorganised into domain modules under `src/Domains/{Domain}` (`Access`, `Dashboard`, `Navigation`, `Plugins`, `Search`, `Settings`, `Widgets`), mirroring the `mono` application. Almost every class moved; there are no aliases for the old names, so update `use` statements, `extends`/`implements` clauses, and any class names in a published `config/atrium.php` (`middleware`, `policies`). The models are renamed `DashboardModel` and `DashboardWidgetModel`, value objects moved into `Data\`, registries into `Services\`, and model and action events now sit together in `Domains\Dashboard\Events`. `AtriumServiceProvider`, the `Atrium` class and facade, `Actions\Action`, `Http\Requests\Request`, the event contracts (`Contracts\Action*Event`, `Contracts\ModelLifecycleEvent`), `Support\Icons` and `Console\Commands\InstallCommand` keep their names. Config keys, route names, view and component names, translation keys, publish tags, table names and the `atrium.feature` middleware alias are unchanged. The models keep their old class names (`RefactorCircus\Atrium\Models\Dashboard`, `RefactorCircus\Atrium\Models\DashboardWidget`) as morph aliases, so stored polymorphic values still resolve and new rows store the same strings. The full map:
-
+  
   | Old | New |
   | --- | --- |
   | `RefactorCircus\Atrium\Access\Concerns\Gated` | `RefactorCircus\Atrium\Domains\Access\Concerns\Gated` |
@@ -623,27 +687,44 @@ The pull request template carries these as release items.
   | `RefactorCircus\Atrium\Support\Discovery\ComposerPluginDiscovery` | `RefactorCircus\Atrium\Domains\Plugins\Services\ComposerPluginDiscovery` |
   | `RefactorCircus\Atrium\Widgets\WidgetDefinition` | `RefactorCircus\Atrium\Domains\Widgets\Data\WidgetDefinition` |
   | `RefactorCircus\Atrium\Widgets\WidgetRegistry` | `RefactorCircus\Atrium\Domains\Widgets\Services\WidgetRegistry` |
+  
 - The bundled Pennant plugin (the Feature flags page, `FeatureFlagManager`, its requests, actions and `Feature*ActionEvent` events, and the `atrium.pennant` config) moved to `refactor-circus/pennantplus` under `RefactorCircus\PennantPlus\Atrium`. Install that package to keep the page; its settings now live under `pennantplus.atrium`.
+  
 - The PHP namespace changed from `Atrium\Atrium` to `RefactorCircus\Atrium`, matching the other `refactor-circus/*` packages. Update `use` statements, the service provider and facade references, and any class names in your config (such as `atrium.php` middleware). The package name `refactor-circus/atrium`, the `atrium::` view namespace, `atrium.*` config keys, route names and `atrium-*` publish tags are unchanged.
+  
 - Event classes moved and were renamed. Model events now live in `RefactorCircus\Atrium\Events\Model` (`Events\Dashboard\DashboardCreatedEvent` is now `Events\Model\DashboardCreatedEvent`, and `Events\DashboardWidget\*` moved the same way). Action events moved from `Atrium\Atrium\Events\Actions` to `RefactorCircus\Atrium\Events\Action`. Update the `use` statements of your listeners.
+  
 - The `Atrium\Atrium\Events\Event` base class was removed. Events are now final classes implementing `Contracts\ModelLifecycleEvent`, `Contracts\ActionStartingEvent` or `Contracts\ActionFinishedEvent`.
+  
 - Model events now fire synchronously as Eloquent fires the hook, rather than after commit, so `creating`, `updating`, `saving` and `deleting` listeners can cancel a write. Action finish events still wait for the commit.
+  
 - Dashboard requests are authorized through model policies. Guests can no longer create a dashboard through `POST dashboards`.
+  
 - The `Plugin` contract gained `features()` and `navigationGroups()`. Plugins extending `RefactorCircus\Atrium\Plugins\Plugin` inherit empty defaults; classes implementing the contract directly must add both.
+  
 - Child navigation items are now filtered by their own rules. A parent without a link of its own is hidden once all of its children are.
+  
 
 ### Added
 
 - `Atrium::css()` and `Atrium::stylesheet()` let packages add styles to the dashboard's `<head>`, after Atrium's own stylesheet.
+  
 - `icon-button`, `icon` and `status-dot` components and the Heroicons outline set (`RefactorCircus\Atrium\Support\Icons`, extensible with `Icons::register()`), with screen conventions in the README: icon-only actions, status dots with `info` kept for pending, and navigation icons.
+  
 - Navigation gating: `NavItem::can()` and `feature()` beside `authorize()`, `NavGroup` rules for whole sidebar groups (from a plugin's `navigationGroups()` or `Atrium::navigationGroup()`), and plugin `features()` that hide a plugin and 404 its routes while a feature is off.
+  
 - `Atrium::resolvePermissionsUsing()` and `Atrium::resolveFeaturesUsing()` to plug in any permission or feature-flag system. Permissions default to the Gate; features are on until a resolver is registered.
+  
 - `atrium.feature:{features}` route middleware and `Atrium::featureEnabled()`.
-
+  
 - Every action now fires a start event before its work, carrying its input: `DashboardCreatingActionEvent`, `DashboardUpdatingActionEvent`, `DashboardDeletingActionEvent` and `DashboardLayoutSavingActionEvent`.
+  
 - `ModelLifecycleEvent`, `ActionStartingEvent` and `ActionFinishedEvent` contracts, to listen to a whole family of events at once. Model events expose `model()` and `hook()`.
+  
 - The `DispatchesModelEvents` trait, so an application's subclass of `Dashboard` fires the package's `Dashboard*` events.
+  
 - `DashboardPolicy` and `DashboardWidgetPolicy`, registered from the new `atrium.policies` config key. The owner of a dashboard may do anything, everyone may view a shared dashboard, and widget placements defer to their dashboard through the Gate. Every dashboard request, and the dashboard's edit controls, check them on top of the `atrium.gate` gate.
+  
 
 ### Changed
 
