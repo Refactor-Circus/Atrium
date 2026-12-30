@@ -3,8 +3,7 @@
 A package's (or an app's) front end in Atrium is a **module**: Vue code built
 with Atrium's Vite preset into one ES module and a stylesheet, committed to the
 package, declared in its `composer.json`, and loaded by Atrium's page next to
-Atrium's own prebuilt front end (decisions D-079 to D-088 in
-`docs/agent/specs/2026-11-22-1823-atrium-v2-headless/decisions.md`). What
+Atrium's own prebuilt front end (decisions D-079 to D-088). What
 Atrium's PHP shows of the package (its nav items, widgets, settings panel,
 search sources, screens, feature flags and the tabs it adds to other
 packages' screens) is the module's **integration manifest**, a JSON file
