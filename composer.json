@@ -36,8 +36,6 @@
         "pestphp/pest-plugin-laravel": "^5.0.1",
         "pestphp/pest-plugin-type-coverage": "^5.0.3",
         "phpstan/extension-installer": "^1.4.3",
-        "refactor-circus/ringside": "dev-main",
-        "refactor-circus/standards": "dev-main",
         "symfony/translation": "^6.4.3 || ^7.0.3 || ^8.0"
     },
     "suggest": {
@@ -141,8 +139,7 @@
         "allow-plugins": {
             "pestphp/pest-plugin": true,
             "php-http/discovery": false,
-            "phpstan/extension-installer": true,
-            "refactor-circus/ringside": true
+            "phpstan/extension-installer": true
         }
     },
     "minimum-stability": "stable",
@@ -155,14 +152,6 @@
         {
             "type": "vcs",
             "url": "https://github.com/Refactor-Circus/Keystone.git"
-        },
-        {
-            "type": "vcs",
-            "url": "https://github.com/Refactor-Circus/Ringside.git"
-        },
-        {
-            "type": "vcs",
-            "url": "https://github.com/Refactor-Circus/Standards.git"
         }
     ],
     "scripts-descriptions": {
