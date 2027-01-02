@@ -6,9 +6,11 @@ namespace RefactorCircus\Atrium\Domains\Dashboard\Actions;
 
 use RefactorCircus\Atrium\Domains\Dashboard\Events\DashboardDeletedActionEvent;
 use RefactorCircus\Atrium\Domains\Dashboard\Events\DashboardDeletingActionEvent;
+use RefactorCircus\Atrium\Domains\Dashboard\Events\DashboardDeletingFailedActionEvent;
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardModel;
 use RefactorCircus\Atrium\Support\Tables;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 class DeleteDashboardAction extends Action
 {
@@ -16,7 +18,13 @@ class DeleteDashboardAction extends Action
     {
         DashboardDeletingActionEvent::dispatch($dashboard);
 
-        $this->perform($dashboard);
+        try {
+            $this->perform($dashboard);
+        } catch (Throwable $exception) {
+            DashboardDeletingFailedActionEvent::dispatch($exception, $dashboard);
+
+            throw $exception;
+        }
 
         DashboardDeletedActionEvent::dispatch($dashboard);
     }

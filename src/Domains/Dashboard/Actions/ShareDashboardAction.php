@@ -9,11 +9,13 @@ use Illuminate\Validation\ValidationException;
 use RefactorCircus\Atrium\Domains\Dashboard\Data\ShareDashboardData;
 use RefactorCircus\Atrium\Domains\Dashboard\Events\DashboardSharedActionEvent;
 use RefactorCircus\Atrium\Domains\Dashboard\Events\DashboardSharingActionEvent;
+use RefactorCircus\Atrium\Domains\Dashboard\Events\DashboardSharingFailedActionEvent;
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardModel;
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardShareModel;
 use RefactorCircus\Atrium\Domains\Dashboard\Support\AudienceTypes;
 use RefactorCircus\Atrium\Support\Tables;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 class ShareDashboardAction extends Action
 {
@@ -35,7 +37,13 @@ class ShareDashboardAction extends Action
     {
         DashboardSharingActionEvent::dispatch($dashboard, $data);
 
-        $share = $this->perform($dashboard, $data);
+        try {
+            $share = $this->perform($dashboard, $data);
+        } catch (Throwable $exception) {
+            DashboardSharingFailedActionEvent::dispatch($exception, $dashboard, $data);
+
+            throw $exception;
+        }
 
         DashboardSharedActionEvent::dispatch($share);
 
