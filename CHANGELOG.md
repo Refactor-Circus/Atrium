@@ -4,6 +4,7 @@
 
 ### Added
 
+- Keen's audit of Atrium is behind the `atrium.keen` feature, on by default: with Pennant the flag decides, without it `atrium.audit.enabled` (`ATRIUM_AUDIT_ENABLED`) does, as before.
 - Every feature can be turned on and off with a [Laravel Pennant](https://laravel.com/docs/pennant) flag, `atrium.{feature}`, starting at its config switch. Without Pennant the config switches decide, as before. See "Features" in the README.
 - A suite integration is hidden from users its package's `{pkg}.api` flag is off for.
 - Every action fires a failed event, `...FailedActionEvent`, when it throws. The exception still reaches the caller.

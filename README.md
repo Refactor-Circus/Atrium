@@ -1236,6 +1236,7 @@ Atrium declares its abilities in Keystone's `Abilities` registry (`RefactorCircu
 | `atrium.view` | Opening Atrium: its page, its API and its MCP server, with the user's own dashboards and those shared with them. | `admin`, `member` |
 | `atrium.dashboards.manage-global` | Creating, editing, laying out, sharing and deleting global dashboards, and turning a dashboard global or back. | nobody by default: it changes what every user sees, so grant it on purpose (a super-admin always has it) |
 | `atrium.audit.view` | Reading Atrium's whole history, which Keen serves (`GET history`, `list-atrium-history-tool`). | `admin` |
+| `atrium.keen` | `audit.enabled` | on |
 | `atrium.spotlight` | `spotlight.enabled` | on |
 
 `atrium.gate` and `atrium.abilities.manage_global_dashboards` default to the first two, so an app can still point either key at an ability of its own; `atrium.audit.view` has no config key. Each is asked of the Gate when the app defines it there, otherwise of Keystone's bound `Permissions` (the role store, or, without one, the Gate and its `Gate::before` hooks). Without a role store, define them on the Gate (`Gate::define('atrium.view', ...)`). The v2.0 gates, `viewAtrium` and `manageAtriumGlobalDashboards`, still grant them while an app defines them.

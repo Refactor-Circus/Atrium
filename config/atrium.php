@@ -232,6 +232,9 @@ return [
     |          audit log and also hides the history: the route answers 404
     |          and the tool is not listed.
     |
+    | With Laravel Pennant, `audit.enabled` is only the starting value of the
+    | `atrium.keen` flag, which then decides, for everyone.
+    |
     */
 
     'audit' => [
