@@ -11,10 +11,12 @@ use RefactorCircus\Atrium\Domains\Dashboard\Actions\Concerns\ClaimsDashboardVers
 use RefactorCircus\Atrium\Domains\Dashboard\Data\UpdateDashboardData;
 use RefactorCircus\Atrium\Domains\Dashboard\Events\DashboardUpdatedActionEvent;
 use RefactorCircus\Atrium\Domains\Dashboard\Events\DashboardUpdatingActionEvent;
+use RefactorCircus\Atrium\Domains\Dashboard\Events\DashboardUpdatingFailedActionEvent;
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardModel;
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardShareModel;
 use RefactorCircus\Atrium\Support\Tables;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 class UpdateDashboardAction extends Action
 {
@@ -37,7 +39,13 @@ class UpdateDashboardAction extends Action
     {
         DashboardUpdatingActionEvent::dispatch($dashboard, $data);
 
-        $result = $this->perform($dashboard, $data, $actor);
+        try {
+            $result = $this->perform($dashboard, $data, $actor);
+        } catch (Throwable $exception) {
+            DashboardUpdatingFailedActionEvent::dispatch($exception, $dashboard, $data);
+
+            throw $exception;
+        }
 
         DashboardUpdatedActionEvent::dispatch($result);
 

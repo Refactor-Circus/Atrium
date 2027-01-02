@@ -2,6 +2,14 @@
 
 declare(strict_types=1);
 use RefactorCircus\Atrium\Domains\Access\Http\Middleware\Authorize;
+use RefactorCircus\Atrium\Domains\Dashboard\Events\DashboardClonedActionEvent;
+use RefactorCircus\Atrium\Domains\Dashboard\Events\DashboardCreatedActionEvent;
+use RefactorCircus\Atrium\Domains\Dashboard\Events\DashboardDeletedActionEvent;
+use RefactorCircus\Atrium\Domains\Dashboard\Events\DashboardLayoutSavedActionEvent;
+use RefactorCircus\Atrium\Domains\Dashboard\Events\DashboardSharedActionEvent;
+use RefactorCircus\Atrium\Domains\Dashboard\Events\DashboardShareUpdatedActionEvent;
+use RefactorCircus\Atrium\Domains\Dashboard\Events\DashboardUnsharedActionEvent;
+use RefactorCircus\Atrium\Domains\Dashboard\Events\DashboardUpdatedActionEvent;
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardModel;
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardShareModel;
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardWidgetModel;
@@ -253,6 +261,40 @@ return [
 
     'cortex' => [
         'enabled' => filter_var(env('ATRIUM_CORTEX_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Spotlight
+    |--------------------------------------------------------------------------
+    |
+    | refactor-circus/spotlight, the suite's analytics, tracks these events
+    | for signed-in users when it is installed. Without it, nothing reads
+    | this section.
+    |
+    | enabled: On by default (ATRIUM_SPOTLIGHT_ENABLED). With Laravel Pennant
+    |          this is only the starting value of `atrium.spotlight`.
+    | events:  The events to track, by class, and the name of each in your
+    |          analytics. Each stores the keys of its models and its enums,
+    |          numbers and booleans, never text. Remove a line to stop
+    |          tracking it, or add any other event of Atrium's, such as a
+    |          failed one (`...FailedActionEvent`). `spotlight.events` in
+    |          Spotlight's own config wins over this list.
+    |
+    */
+
+    'spotlight' => [
+        'enabled' => filter_var(env('ATRIUM_SPOTLIGHT_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+        'events' => [
+            DashboardCreatedActionEvent::class => 'Dashboard Created',
+            DashboardUpdatedActionEvent::class => 'Dashboard Updated',
+            DashboardDeletedActionEvent::class => 'Dashboard Deleted',
+            DashboardClonedActionEvent::class => 'Dashboard Cloned',
+            DashboardLayoutSavedActionEvent::class => 'Dashboard Layout Saved',
+            DashboardSharedActionEvent::class => 'Dashboard Shared',
+            DashboardShareUpdatedActionEvent::class => 'Dashboard Share Updated',
+            DashboardUnsharedActionEvent::class => 'Dashboard Unshared',
+        ],
     ],
 
     /*

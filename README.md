@@ -1236,6 +1236,7 @@ Atrium declares its abilities in Keystone's `Abilities` registry (`RefactorCircu
 | `atrium.view` | Opening Atrium: its page, its API and its MCP server, with the user's own dashboards and those shared with them. | `admin`, `member` |
 | `atrium.dashboards.manage-global` | Creating, editing, laying out, sharing and deleting global dashboards, and turning a dashboard global or back. | nobody by default: it changes what every user sees, so grant it on purpose (a super-admin always has it) |
 | `atrium.audit.view` | Reading Atrium's whole history, which Keen serves (`GET history`, `list-atrium-history-tool`). | `admin` |
+| `atrium.spotlight` | `spotlight.enabled` | on |
 
 `atrium.gate` and `atrium.abilities.manage_global_dashboards` default to the first two, so an app can still point either key at an ability of its own; `atrium.audit.view` has no config key. Each is asked of the Gate when the app defines it there, otherwise of Keystone's bound `Permissions` (the role store, or, without one, the Gate and its `Gate::before` hooks). Without a role store, define them on the Gate (`Gate::define('atrium.view', ...)`). The v2.0 gates, `viewAtrium` and `manageAtriumGlobalDashboards`, still grant them while an app defines them.
 
@@ -1347,6 +1348,24 @@ At boot, Atrium logs one warning per process if the v1 keys `path`, `domain`, `m
 | `atrium:discover` | Cache the plugins and front-end modules installed packages declare (also run by `package:discover` and `optimize`). |
 | `atrium:clear-discovered` | Remove both caches (also run by `optimize:clear`). |
 | `atrium:plugin` | Generate a new plugin class. |
+
+## Failed actions and analytics
+
+Every action that fires an event when it starts and when it finishes also fires one when it fails: `...FailedActionEvent`, named after the starting event. It carries the exception first, then what the starting event carried, and the exception still reaches the caller. Failed events fire at once, not after a commit, since the action's own work was rolled back.
+
+```php
+use RefactorCircus\Atrium\Domains\Dashboard\Events\DashboardCreatingFailedActionEvent;
+
+Event::listen(function (DashboardCreatingFailedActionEvent $event): void {
+    report_to_ops($event->exception);
+});
+```
+
+An exception often cannot be serialized, so in a queued listener copy what you need from it first. Listen for every failure in the suite with `RefactorCircus\Keystone\Contracts\ActionFailedEvent`.
+
+With `keen.failures` on, [Keen](https://github.com/Refactor-Circus/Keen) records failed actions in the audit log too, without the message or the input.
+
+With [Spotlight](https://github.com/Refactor-Circus/Spotlight) installed, the events named in `atrium.spotlight.events` are tracked for signed-in users. Set `ATRIUM_SPOTLIGHT_ENABLED=false`, or turn off the `atrium.spotlight` flag, to stop. Atrium does not require Spotlight.
 
 ## Testing
 

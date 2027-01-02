@@ -7,9 +7,11 @@ namespace RefactorCircus\Atrium\Domains\Dashboard\Actions;
 use RefactorCircus\Atrium\Domains\Dashboard\Data\UpdateDashboardShareData;
 use RefactorCircus\Atrium\Domains\Dashboard\Events\DashboardShareUpdatedActionEvent;
 use RefactorCircus\Atrium\Domains\Dashboard\Events\DashboardShareUpdatingActionEvent;
+use RefactorCircus\Atrium\Domains\Dashboard\Events\DashboardShareUpdatingFailedActionEvent;
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardShareModel;
 use RefactorCircus\Atrium\Support\Tables;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 class UpdateDashboardShareAction extends Action
 {
@@ -21,7 +23,13 @@ class UpdateDashboardShareAction extends Action
     {
         DashboardShareUpdatingActionEvent::dispatch($share, $data);
 
-        $result = $this->perform($share, $data);
+        try {
+            $result = $this->perform($share, $data);
+        } catch (Throwable $exception) {
+            DashboardShareUpdatingFailedActionEvent::dispatch($exception, $share, $data);
+
+            throw $exception;
+        }
 
         DashboardShareUpdatedActionEvent::dispatch($result);
 

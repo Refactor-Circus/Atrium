@@ -29,6 +29,7 @@ use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardWidgetModel;
 use RefactorCircus\Atrium\Domains\Plugins\Services\PluginRegistry;
 use RefactorCircus\Atrium\Tests\Fixtures\AlphaPlugin;
 use RefactorCircus\Atrium\Tests\Fixtures\Models\TeamDashboard;
+use RefactorCircus\Keystone\Contracts\ActionFailedEvent;
 use RefactorCircus\Keystone\Contracts\ActionFinishedEvent;
 use RefactorCircus\Keystone\Contracts\ActionStartingEvent;
 use RefactorCircus\Keystone\Contracts\ModelLifecycleEvent;
@@ -154,7 +155,7 @@ it('starts and finishes every action once, in order', function (): void {
     ]);
 });
 
-it('gives every action exactly one start and one finish event', function (): void {
+it('gives every action exactly one start, one finish and one failed event', function (): void {
     $actions = glob(dirname(__DIR__, 2).'/src/Domains/*/Actions/*Action.php') ?: [];
 
     $unpaired = [];
@@ -165,13 +166,17 @@ it('gives every action exactly one start and one finish event', function (): voi
         preg_match_all('/([A-Za-z]+ActionEvent)::dispatch/', $source, $matches);
 
         $kinds = array_map(
-            fn (string $event): string => is_subclass_of('RefactorCircus\\Atrium\\Domains\\'.$domain.'\\Events\\'.$event, ActionStartingEvent::class) ? 'start' : 'finish',
+            fn (string $event): string => match (true) {
+                is_subclass_of('RefactorCircus\\Atrium\\Domains\\'.$domain.'\\Events\\'.$event, ActionStartingEvent::class) => 'start',
+                is_subclass_of('RefactorCircus\\Atrium\\Domains\\'.$domain.'\\Events\\'.$event, ActionFailedEvent::class) => 'failed',
+                default => 'finish',
+            },
             $matches[1],
         );
 
         sort($kinds);
 
-        if ($kinds !== ['finish', 'start']) {
+        if ($kinds !== ['failed', 'finish', 'start']) {
             $unpaired[] = basename($path, '.php');
         }
     }

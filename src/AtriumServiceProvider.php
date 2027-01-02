@@ -45,7 +45,8 @@ class AtriumServiceProvider extends PackageServiceProvider
             ->feature('history.api', config: 'keen.history.routes', default: false, strict: true)
             ->feature('history.mcp', config: 'keen.history.mcp', default: false, strict: true)
             ->feature('client', config: 'client.enabled', default: true)
-            ->feature('search-classification', config: 'search.classification.enabled', default: false, strict: true);
+            ->feature('search-classification', config: 'search.classification.enabled', default: false, strict: true)
+            ->feature('spotlight', config: 'spotlight.enabled', default: true);
     }
 
     /**

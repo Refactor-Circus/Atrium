@@ -11,11 +11,13 @@ use RefactorCircus\Atrium\Domains\Dashboard\Data\SaveDashboardLayoutData;
 use RefactorCircus\Atrium\Domains\Dashboard\Data\WidgetPlacementData;
 use RefactorCircus\Atrium\Domains\Dashboard\Events\DashboardLayoutSavedActionEvent;
 use RefactorCircus\Atrium\Domains\Dashboard\Events\DashboardLayoutSavingActionEvent;
+use RefactorCircus\Atrium\Domains\Dashboard\Events\DashboardLayoutSavingFailedActionEvent;
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardModel;
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardWidgetModel;
 use RefactorCircus\Atrium\Domains\Widgets\Services\WidgetRegistry;
 use RefactorCircus\Atrium\Support\Tables;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 class SaveDashboardLayoutAction extends Action
 {
@@ -55,7 +57,13 @@ class SaveDashboardLayoutAction extends Action
     {
         DashboardLayoutSavingActionEvent::dispatch($dashboard, $data);
 
-        $result = $this->perform($dashboard, $data, $mayUse);
+        try {
+            $result = $this->perform($dashboard, $data, $mayUse);
+        } catch (Throwable $exception) {
+            DashboardLayoutSavingFailedActionEvent::dispatch($exception, $dashboard, $data);
+
+            throw $exception;
+        }
 
         DashboardLayoutSavedActionEvent::dispatch($result, array_map(
             fn (WidgetPlacementData $widget): string => $widget->widgetKey,

@@ -9,9 +9,11 @@ use Illuminate\Validation\ValidationException;
 use RefactorCircus\Atrium\Domains\Dashboard\Data\CreateDashboardData;
 use RefactorCircus\Atrium\Domains\Dashboard\Events\DashboardCreatedActionEvent;
 use RefactorCircus\Atrium\Domains\Dashboard\Events\DashboardCreatingActionEvent;
+use RefactorCircus\Atrium\Domains\Dashboard\Events\DashboardCreatingFailedActionEvent;
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardModel;
 use RefactorCircus\Atrium\Support\Tables;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 class CreateDashboardAction extends Action
 {
@@ -25,7 +27,13 @@ class CreateDashboardAction extends Action
     {
         DashboardCreatingActionEvent::dispatch($data, $owner);
 
-        $dashboard = $this->perform($data, $owner);
+        try {
+            $dashboard = $this->perform($data, $owner);
+        } catch (Throwable $exception) {
+            DashboardCreatingFailedActionEvent::dispatch($exception, $data, $owner);
+
+            throw $exception;
+        }
 
         DashboardCreatedActionEvent::dispatch($dashboard);
 

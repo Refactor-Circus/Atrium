@@ -9,10 +9,12 @@ use Illuminate\Validation\ValidationException;
 use RefactorCircus\Atrium\Domains\Dashboard\Data\CloneDashboardData;
 use RefactorCircus\Atrium\Domains\Dashboard\Events\DashboardClonedActionEvent;
 use RefactorCircus\Atrium\Domains\Dashboard\Events\DashboardCloningActionEvent;
+use RefactorCircus\Atrium\Domains\Dashboard\Events\DashboardCloningFailedActionEvent;
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardModel;
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardWidgetModel;
 use RefactorCircus\Atrium\Support\Tables;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 class CloneDashboardAction extends Action
 {
@@ -37,7 +39,13 @@ class CloneDashboardAction extends Action
     {
         DashboardCloningActionEvent::dispatch($dashboard, $data, $actor);
 
-        $copy = $this->perform($dashboard, $data, $actor);
+        try {
+            $copy = $this->perform($dashboard, $data, $actor);
+        } catch (Throwable $exception) {
+            DashboardCloningFailedActionEvent::dispatch($exception, $dashboard, $data, $actor);
+
+            throw $exception;
+        }
 
         DashboardClonedActionEvent::dispatch($copy, $dashboard);
 

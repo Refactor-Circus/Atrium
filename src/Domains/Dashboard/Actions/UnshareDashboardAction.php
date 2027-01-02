@@ -6,9 +6,11 @@ namespace RefactorCircus\Atrium\Domains\Dashboard\Actions;
 
 use RefactorCircus\Atrium\Domains\Dashboard\Events\DashboardUnsharedActionEvent;
 use RefactorCircus\Atrium\Domains\Dashboard\Events\DashboardUnsharingActionEvent;
+use RefactorCircus\Atrium\Domains\Dashboard\Events\DashboardUnsharingFailedActionEvent;
 use RefactorCircus\Atrium\Domains\Dashboard\Models\DashboardShareModel;
 use RefactorCircus\Atrium\Support\Tables;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 class UnshareDashboardAction extends Action
 {
@@ -20,7 +22,13 @@ class UnshareDashboardAction extends Action
     {
         DashboardUnsharingActionEvent::dispatch($share);
 
-        $this->perform($share);
+        try {
+            $this->perform($share);
+        } catch (Throwable $exception) {
+            DashboardUnsharingFailedActionEvent::dispatch($exception, $share);
+
+            throw $exception;
+        }
 
         DashboardUnsharedActionEvent::dispatch($share);
     }
