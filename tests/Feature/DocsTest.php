@@ -376,7 +376,8 @@ it('describes the API, page and modules model in the agent docs', function (stri
 ]);
 
 it('mentions no history screen or audit component', function (string $path): void {
-    expect((string) file_get_contents($path))
+    // The flags of Atrium's own history route and tool are not screens.
+    expect(str_replace(['`atrium.history.api`', '`atrium.history.mcp`'], '', (string) file_get_contents($path)))
         ->not->toContain('atrium.history')
         ->not->toContain('x-atrium::audit')
         ->not->toContain('audit-trail')

@@ -1013,6 +1013,8 @@ Each of these can be turned on and off. With [Laravel Pennant](https://laravel.c
 |---|---|---|---|
 | `atrium.api` | `routes.enabled` | on | The JSON API |
 | `atrium.mcp` | `mcp.web.enabled` | on | The web MCP server |
+| `atrium.history.api` | `keen.history.routes` | on | The route that lists this package's history, served through Keen |
+| `atrium.history.mcp` | `keen.history.mcp` | on | The history tool on the MCP server |
 | `atrium.client` | `client.enabled` | on | The front end, at `atrium.client_path` |
 | `atrium.search-classification` | `search.classification.enabled` | off | Choosing the search sources with a model |
 

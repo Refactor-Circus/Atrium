@@ -9,7 +9,7 @@ use Laravel\Pennant\Feature;
 use RefactorCircus\Keystone\Features\Features;
 
 it('defines a flag for each of its features', function (): void {
-    expect(Feature::defined())->toContain('atrium.api', 'atrium.mcp', 'atrium.client', 'atrium.search-classification');
+    expect(Feature::defined())->toContain('atrium.api', 'atrium.mcp', 'atrium.history.api', 'atrium.history.mcp', 'atrium.client', 'atrium.search-classification');
 });
 
 it('answers 404 on the front end while its flag is off', function (): void {
