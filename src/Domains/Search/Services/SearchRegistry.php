@@ -26,6 +26,7 @@ use RefactorCircus\Atrium\Domains\Search\Data\SearchResult;
 use RefactorCircus\Atrium\Domains\Search\Data\SearchSource;
 use RefactorCircus\Atrium\Domains\Search\Exceptions\SearchSourceFailedException;
 use RefactorCircus\Atrium\Domains\Search\Exceptions\SearchSourceTimedOutException;
+use RefactorCircus\Keystone\Packages\PackageRegistry;
 use Throwable;
 
 class SearchRegistry
@@ -380,7 +381,7 @@ class SearchRegistry
     {
         $limit = max(1, (int) config('atrium.search.classification.sources', 3));
 
-        if (config('atrium.search.classification.enabled') !== true || ! class_exists(Classification::class)) {
+        if (! app(PackageRegistry::class)->get('atrium')->active('search-classification') || ! class_exists(Classification::class)) {
             return null;
         }
 

@@ -1005,6 +1005,21 @@ Without classification every source runs, so `atrium.search.concurrency_limit` c
 
 With [laravel/ai](https://github.com/laravel/ai) installed, set `atrium.search.classification.enabled` to `true` and Atrium classifies each query against the sources' labels and descriptions (with Jev, laravel/ai's default classifier), then only runs the `atrium.search.classification.sources` (3) most likely sources, most likely first. If classification fails, every source runs.
 
+## Features
+
+Each of these can be turned on and off. With [Laravel Pennant](https://laravel.com/docs/pennant) installed the flag decides, for everyone or for one user, and the config switch is only its starting value: once Pennant has stored a flag, change the flag and not the config. Without Pennant the config switch decides.
+
+| Flag | Config switch in `config/atrium.php` | Default | What it covers |
+|---|---|---|---|
+| `atrium.api` | `routes.enabled` | on | The JSON API |
+| `atrium.mcp` | `mcp.web.enabled` | on | The web MCP server |
+| `atrium.client` | `client.enabled` | on | The front end, at `atrium.client_path` |
+| `atrium.search-classification` | `search.classification.enabled` | off | Choosing the search sources with a model |
+
+`Feature::for(null)->activate('atrium.api')` sets a flag for everyone, and `Feature::for($user)->activate(...)` for one user. Pennant's own `database` store keeps what it has already given each user, so there also call `Feature::activateForEveryone('atrium.api')`. With Pennant every route is registered and answers 404 while its flag is off. A flag says whether a feature exists; permissions still decide who may use it. The front end's prebuilt files (`atrium.assets`) are public and stay served whatever `atrium.client` says; the OAuth routes MCP clients sign in through follow the value of `atrium.mcp` for everyone.
+
+A suite integration also follows its package's own `{pkg}.api` flag: its screens show only to users the API is on for. See [Feature flags (Pennant)](#feature-flags-pennant) for the integrations' other flags.
+
 ## The API
 
 Every route sits under `atrium.routes.prefix` and `atrium.routes.middleware`, is named `atrium.*`, and answers JSON. Set `atrium.routes.enabled` to `false` to register none.

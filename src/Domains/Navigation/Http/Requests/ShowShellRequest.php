@@ -61,7 +61,7 @@ final class ShowShellRequest extends Request
 
             return [
                 'integration' => $integration,
-                'active' => ! in_array(false, $states, true),
+                'active' => $features->active($integration, $this),
                 'features' => $states,
             ];
         }, app(IntegrationRegistry::class)->all()));

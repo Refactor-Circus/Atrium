@@ -37,7 +37,12 @@ class AtriumServiceProvider extends PackageServiceProvider
      */
     protected function definition(): Package
     {
-        return Package::make('atrium', __NAMESPACE__)->label('Atrium')->authorization();
+        return Package::make('atrium', __NAMESPACE__)
+            ->label('Atrium')
+            ->authorization()
+            ->feature('mcp', config: 'mcp.web.enabled', default: true)
+            ->feature('client', config: 'client.enabled', default: true)
+            ->feature('search-classification', config: 'search.classification.enabled', default: false, strict: true);
     }
 
     /**
