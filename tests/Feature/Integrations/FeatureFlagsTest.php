@@ -130,6 +130,23 @@ it('keeps a feature the host defined', function (): void {
     expect(featureFlagsCortexSurfaces($this)['integration']['active'])->toBeFalse();
 });
 
+it('follows the package\'s own API flag, unless the host points it at another API', function (): void {
+    featureFlagsWithPennant();
+
+    IntegrationFixture::registerFakes('keen');
+
+    $active = fn (): bool => collect($this->actingAs($this->user)->getJson(route('atrium.shell'))->json('data.integrations'))->firstWhere('key', 'keen')['active'];
+
+    Feature::for($this->user)->activate('keen.api');
+    expect($active())->toBeTrue();
+
+    Feature::for($this->user)->deactivate('keen.api');
+    expect($active())->toBeFalse();
+
+    config()->set('atrium.integrations.keen.api_base', '/elsewhere');
+    expect($active())->toBeTrue();
+});
+
 it('needs every listed feature to be on', function (): void {
     featureFlagsWithPennant();
 

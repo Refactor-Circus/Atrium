@@ -25,6 +25,8 @@ use RefactorCircus\Atrium\Domains\Settings\Data\SettingsPanel;
 use RefactorCircus\Atrium\Domains\Settings\Services\SettingsRegistry;
 use RefactorCircus\Atrium\Domains\Widgets\Data\WidgetDefinition;
 use RefactorCircus\Atrium\Domains\Widgets\Services\WidgetRegistry;
+use RefactorCircus\Keystone\Features\Features;
+use RefactorCircus\Keystone\Packages\PackageRegistry;
 use stdClass;
 
 /**
@@ -482,11 +484,22 @@ final class IntegrationRegistry
 
         $prefix = $this->config->get($key.'.routes.prefix');
 
-        if (filter_var($this->config->get($key.'.routes.enabled', false), FILTER_VALIDATE_BOOLEAN) && is_string($prefix)) {
+        if ($this->servesApi($key) && is_string($prefix)) {
             return '/'.trim($prefix, '/');
         }
 
         return null;
+    }
+
+    /**
+     * Whether the package's API routes exist. With Pennant they always do,
+     * and IntegrationFeatures asks its `{pkg}.api` flag per request.
+     */
+    private function servesApi(string $key): bool
+    {
+        return isset(app(PackageRegistry::class)->find($key)?->features['api'])
+            ? app(Features::class)->registers($key.'.api')
+            : filter_var($this->config->get($key.'.routes.enabled', false), FILTER_VALIDATE_BOOLEAN);
     }
 
     /**

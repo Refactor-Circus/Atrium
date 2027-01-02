@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace RefactorCircus\Atrium\Domains\Integrations\Services;
 
 use Closure;
+use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Http\Request;
 use Laravel\Pennant\Feature;
 use Laravel\Pennant\FeatureManager;
 use RefactorCircus\Atrium\Domains\Integrations\Data\RegisteredIntegration;
+use RefactorCircus\Keystone\Features\Features;
+use RefactorCircus\Keystone\Packages\PackageRegistry;
 
 /**
  * Whether a registered integration is active for a request: every feature
@@ -90,7 +93,23 @@ final class IntegrationFeatures
 
     public function active(RegisteredIntegration $integration, Request $request): bool
     {
-        return ! in_array(false, $this->states($integration, $request), true);
+        return ! in_array(false, $this->states($integration, $request), true) && $this->apiActive($integration, $request);
+    }
+
+    /**
+     * With Pennant, whether the package's own `{pkg}.api` flag is on for the
+     * user: while it is off, the screens would call an API that answers 404.
+     * An integration pointed at another API (`api_base`) does not follow it.
+     */
+    private function apiActive(RegisteredIntegration $integration, Request $request): bool
+    {
+        $override = $this->app->make(Repository::class)->get("atrium.integrations.{$integration->key}.api_base");
+
+        if (! $this->pennantAvailable() || filled($override) || ! isset($this->app->make(PackageRegistry::class)->find($integration->key)?->features['api'])) {
+            return true;
+        }
+
+        return $this->app->make(Features::class)->activeFor($integration->key.'.api', $request->user());
     }
 
     /**

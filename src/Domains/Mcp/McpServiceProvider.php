@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Route;
 use Laravel\Mcp\Facades\Mcp;
 use RefactorCircus\Atrium\Domains\Access\Http\Middleware\Authorize;
 use RefactorCircus\Atrium\Support\ServiceProvider;
+use RefactorCircus\Keystone\Features\Features;
 
 /**
  * Atrium's MCP server, read from the suite's shared `mcp` config shape
@@ -40,14 +41,20 @@ class McpServiceProvider extends ServiceProvider
         $route = $config->get('atrium.mcp.web.route', 'mcp/atrium');
         $middleware = $config->get('atrium.mcp.web.middleware', ['api', 'auth:api', Authorize::class]);
 
-        if (! $this->package()->flag('mcp.web.enabled', true) || ! is_string($route) || $route === '' || $this->routesAreCached()) {
+        $features = $this->app->make(Features::class);
+
+        if (! $features->registers('atrium.mcp') || ! is_string($route) || $route === '' || $this->routesAreCached()) {
             return;
         }
 
-        Mcp::oauthRoutes();
+        // They include an open client registration, so they close with the
+        // server. No one is signed in there: everyone's value decides.
+        Route::middleware($features->middleware('atrium.mcp'))->group(function (): void {
+            Mcp::oauthRoutes();
+        });
 
         Mcp::web($route, AtriumServer::class)
-            ->middleware(is_array($middleware) ? array_values(array_filter($middleware, is_string(...))) : [])
+            ->middleware($features->guard(is_array($middleware) ? array_filter($middleware, is_string(...)) : [], ['atrium.mcp']))
             ->name('atrium.mcp');
 
         // The name is given after the route joined the collection.

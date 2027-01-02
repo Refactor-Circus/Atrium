@@ -16,6 +16,7 @@ use RefactorCircus\Atrium\Domains\Frontend\Services\FrontendAssets;
 use RefactorCircus\Atrium\Domains\Frontend\Services\ModuleDiscovery;
 use RefactorCircus\Atrium\Domains\Frontend\Services\ModuleRegistry;
 use RefactorCircus\Atrium\Support\ServiceProvider;
+use RefactorCircus\Keystone\Features\Features;
 
 /**
  * Atrium's front end (D-079, D-081, D-082): the one Blade page every path
@@ -53,7 +54,9 @@ final class FrontendServiceProvider extends ServiceProvider
     {
         $config = $this->app->make(Repository::class);
 
-        if (! filter_var($config->get('atrium.client.enabled', true), FILTER_VALIDATE_BOOLEAN)) {
+        $features = $this->app->make(Features::class);
+
+        if (! $features->registers('atrium.client')) {
             return;
         }
 
@@ -70,7 +73,7 @@ final class FrontendServiceProvider extends ServiceProvider
         // the gate: the front end calls the API (`auth:api`) with it.
         Route::get(($base === '' ? '' : $base.'/').'{path?}', [FrontendController::class, 'show'])
             ->where('path', $this->pagePaths($base, [$assets, (string) $config->get('atrium.routes.prefix', 'atrium/api')]))
-            ->middleware([...(is_array($middleware) ? $middleware : []), CreateFreshApiToken::class])
+            ->middleware([...$features->guard(is_array($middleware) ? $middleware : [], ['atrium.client']), CreateFreshApiToken::class])
             ->name('atrium.app')
             ->fallback();
     }
